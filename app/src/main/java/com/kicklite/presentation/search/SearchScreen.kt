@@ -3,7 +3,6 @@ package com.kicklite.presentation.search
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +16,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,19 +153,19 @@ fun SearchScreen(
                         item {
                             SearchSectionHeading("Channels", state.channels.size)
                         }
-                        items(state.channels, key = { "channel_${it.id}" }) { channel ->
+                        items(items = state.channels, key = { channel: ChannelSearchResult -> "channel_${channel.id}" }) { channel ->
                             ChannelSearchItem(channel) { onChannelClick(channel.username) }
                         }
                     }
                     if (state.categories.isNotEmpty()) {
                         item { SearchSectionHeading("Categories", state.categories.size) }
-                        items(state.categories, key = { "category_${it.id}" }) { category ->
+                        items(items = state.categories, key = { category: CategorySearchResult -> "category_${category.id}" }) { category ->
                             CategorySearchItem(category) { onCategoryClick(category.slug) }
                         }
                     }
                     if (state.tags.isNotEmpty()) {
                         item { SearchSectionHeading("Tags", state.tags.size) }
-                        items(state.tags, key = { "tag_${it.id}" }) { TagSearchItem(it) }
+                        items(items = state.tags, key = { tag: TagSearchResult -> "tag_${tag.id}" }) { tag -> TagSearchItem(tag) }
                     }
                 }
             }

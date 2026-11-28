@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -155,7 +156,7 @@ fun ChatSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0x99233B30))
+                    .background(Color(0xCC233B30))
                     .padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -165,11 +166,11 @@ fun ChatSection(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { showSettings = true }) {
+                IconButton(onClick = { showSettings = true }, modifier = Modifier.size(38.dp)) {
                     Icon(
-                        imageVector = Icons.Filled.Settings,
+                        imageVector = Icons.Filled.Tune,
                         contentDescription = "Chat settings",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = Color(0xFFA9B69A), modifier = Modifier.size(19.dp)
                     )
                 }
                 if (onClose != null) {
@@ -309,40 +310,32 @@ private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
         title = { Text("Chat settings") },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Text size: ${textSize.toInt()}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = textSize, onValueChange = { prefs.setTextSize(it.toInt().toFloat()) }, valueRange = 11f..24f)
+            var showAdvanced by remember { mutableStateOf(false) }
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                SettingSwitch("Show Kick badges", showBadges, prefs::setShowBadges)
                 SettingSwitch("Compact messages", compact, prefs::setCompact)
-                SettingSwitch("Show badges", showBadges, prefs::setShowBadges)
-                Text("Emote size: ${"%.1f".format(emoteScale)}x", style = MaterialTheme.typography.labelLarge)
-                Slider(value = emoteScale, onValueChange = { prefs.setEmoteScale(Math.round(it * 10f) / 10f) }, valueRange = 1.0f..3.2f)
                 SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
-                SettingSwitch("Show timestamps", showTimestamps, prefs::setShowTimestamps)
-                SettingSwitch("Hide ! commands", hideCommands, prefs::setHideCommands)
-                SettingSwitch("Hide bot messages", hideBots, prefs::setHideBots)
-                Spacer(Modifier.height(8.dp))
-                Text("Performance", style = MaterialTheme.typography.titleSmall)
-                SettingSwitch("Performance mode (no animations, lighter chat)", performanceMode, prefs::setPerformanceMode)
-                Text("Messages kept in memory: ${maxMessages.toInt()}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = maxMessages, onValueChange = { prefs.setMaxMessages((it / 50f).toInt() * 50f) }, valueRange = 50f..500f)
-                Spacer(Modifier.height(8.dp))
-                Text("Fullscreen chat width: ${sideWidth.toInt()}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = sideWidth, onValueChange = { prefs.setSideWidth(it.toInt().toFloat()) }, valueRange = 220f..440f)
-                SettingSwitch("Fullscreen chat on the left", chatLeft, prefs::setChatLeft)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = highlightWords,
-                    onValueChange = prefs::setHighlightWords,
-                    label = { Text("Highlight words (comma separated)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = mutedUsers,
-                    onValueChange = prefs::setMutedUsers,
-                    label = { Text("Muted users (comma separated)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                SettingSwitch("Low-resource mode", performanceMode, prefs::setPerformanceMode)
+                HorizontalDivider(color = Color(0x3371866B))
+                TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                    Text(if (showAdvanced) "Hide advanced settings" else "Advanced settings")
+                }
+                if (showAdvanced) {
+                    Text("Text size: ${textSize.toInt()}", style = MaterialTheme.typography.labelLarge)
+                    Slider(value = textSize, onValueChange = { prefs.setTextSize(it.toInt().toFloat()) }, valueRange = 11f..24f)
+                    Text("Emote size: ${"%.1f".format(emoteScale)}x", style = MaterialTheme.typography.labelLarge)
+                    Slider(value = emoteScale, onValueChange = { prefs.setEmoteScale(Math.round(it * 10f) / 10f) }, valueRange = 1.0f..3.2f)
+                    SettingSwitch("Show timestamps", showTimestamps, prefs::setShowTimestamps)
+                    SettingSwitch("Hide ! commands", hideCommands, prefs::setHideCommands)
+                    SettingSwitch("Hide bot messages", hideBots, prefs::setHideBots)
+                    Text("Messages kept: ${maxMessages.toInt()}", style = MaterialTheme.typography.labelLarge)
+                    Slider(value = maxMessages, onValueChange = { prefs.setMaxMessages((it / 50f).toInt() * 50f) }, valueRange = 50f..500f)
+                    Text("Fullscreen chat width: ${sideWidth.toInt()} dp", style = MaterialTheme.typography.labelLarge)
+                    Slider(value = sideWidth, onValueChange = { prefs.setSideWidth(it.toInt().toFloat()) }, valueRange = 220f..440f)
+                    SettingSwitch("Chat on left in fullscreen", chatLeft, prefs::setChatLeft)
+                    OutlinedTextField(value = highlightWords, onValueChange = prefs::setHighlightWords, label = { Text("Highlight words") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = mutedUsers, onValueChange = prefs::setMutedUsers, label = { Text("Muted usernames") }, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
     )
@@ -448,14 +441,14 @@ private fun buildChatText(
         if (showBadges) {
             for (b in message.sender.identity.badges) {
                 if (!isKnownBadge(b.type)) continue
-                val key = "b_${b.type}"
+                val key = "b_${b.type.lowercase().replace('-', '_')}"
                 appendInlineContent(key, "[badge]")
                 append(" ")
                 if (!inline.containsKey(key)) {
                     inline[key] = InlineTextContent(
                         Placeholder(badgeSize, badgeSize, PlaceholderVerticalAlign.Center)
                     ) {
-                        KickBadgeIcon(b.type, Modifier.fillMaxSize())
+                        KickBadgeIcon(badgeAssetType(b.type), Modifier.fillMaxSize())
                     }
                 }
             }
@@ -508,4 +501,11 @@ private fun AnnotatedString.Builder.appendWithMentions(s: String, color: Color) 
         i = m.range.last + 1
     }
     if (i < s.length) append(s.substring(i))
+}
+
+
+private fun badgeAssetType(raw: String): String = when (raw.lowercase().replace('-', '_').replace(' ', '_')) {
+    "mod", "moderator" -> "moderator"
+    "mvp", "top_gifter", "gifter" -> "sub_gifter"
+    else -> raw.lowercase().replace('-', '_').replace(' ', '_')
 }

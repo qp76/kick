@@ -1,6 +1,7 @@
 package com.kicklite.presentation.player.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.kicklite.domain.model.ChannelDetails
@@ -58,7 +60,8 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xE82B2A36), Color(0xE814151D))), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -157,7 +160,7 @@ fun VideoPlayerControls(
                     )
                 }
                 
-                // PiP button removed - now automatic on app background
+                // PiP is intentionally disabled; leaving the player never opens a floating window.
                 }
             }
 
@@ -176,13 +179,14 @@ fun VideoPlayerControls(
                         onClick = onPlayPause,
                         modifier = Modifier
                             .size(80.dp)
-                            .background(Color.Black.copy(alpha = 0.46f), CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFF8BFF63), Color(0xFF53FC18))), CircleShape)
+                            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
                             .align(Alignment.Center)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color.White,
+                            tint = Color(0xFF071006),
                             modifier = Modifier.size(48.dp)
                         )
                     }
@@ -197,7 +201,8 @@ fun VideoPlayerControls(
                         .fillMaxWidth()
                         .padding(16.dp)
                         .safeDrawingPadding()
-                        .background(Color.Black.copy(alpha = 0.46f), RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xE82B2A36), Color(0xE814151D))), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                         .align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,

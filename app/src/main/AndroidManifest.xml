@@ -25,7 +25,7 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.KickLite"
-            android:supportsPictureInPicture="true"
+            android:supportsPictureInPicture="false"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

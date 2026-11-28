@@ -50,19 +50,17 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
-
       - name: Build optimized release APK
         env:
           ENABLE_R8: 'true'
         run: gradle --no-daemon assembleRelease
 
-      - name: Upload APKs
+      - name: Prepare single installable APK
+        run: cp app/build/outputs/apk/release/app-release.apk kick-lite.apk
+
+      - name: Upload single APK
         uses: actions/upload-artifact@v4
         with:
-          name: kick-lite-apks
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release.apk
+          name: kick-lite-apk
+          path: kick-lite.apk
           if-no-files-found: error

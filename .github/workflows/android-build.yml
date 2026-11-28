@@ -21,6 +21,9 @@ jobs:
       KICK_OAUTH_GATEWAY_URL: https://kick.boy82102.workers.dev
       KICK_CLIENT_ID: ${{ vars.KICK_CLIENT_ID }}
       ANDROID_HOME: /usr/local/lib/android/sdk
+      # Keep R8/resource shrinking disabled until release builds are proven
+      # equivalent to the tested debug app. A tiny APK is not a successful build.
+      ENABLE_R8: 'false'
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -31,9 +34,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's Ubuntu runner already contains Android command-line tools.
-      # Avoid android-actions/setup-android: its legacy "tools" install fails
-      # against current Google SDK repositories.
       - name: Install Android SDK packages
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
@@ -50,17 +50,34 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build optimized release APK
-        env:
-          ENABLE_R8: 'true'
-        run: gradle --no-daemon assembleRelease
+      - name: Build installable release APK without code/resource shrinking
+        run: gradle --no-daemon clean assembleRelease
 
-      - name: Prepare single installable APK
-        run: cp app/build/outputs/apk/release/app-release.apk kick-lite.apk
+      - name: Verify and prepare the single installable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$SOURCE_APK"
+          APK_BYTES="$(stat -c '%s' "$SOURCE_APK")"
+          echo "Release APK size: $((APK_BYTES / 1024 / 1024)) MiB ($APK_BYTES bytes)"
+          # This app's tested debug package is about 20 MB. Reject an unexpectedly
+          # tiny release artifact rather than handing the user a stripped app.
+          if [ "$APK_BYTES" -lt $((8 * 1024 * 1024)) ]; then
+            echo "::error::Release APK is unexpectedly small ($APK_BYTES bytes). Check shrinking/packaging."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$SOURCE_APK" | tee apk-badging.txt
+          grep -q "package: name='com.kicklite'" apk-badging.txt
+          unzip -t "$SOURCE_APK" >/dev/null
+          unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\.dex' >/dev/null
+          cp "$SOURCE_APK" kick-lite.apk
+          sha256sum kick-lite.apk
+          ls -lh kick-lite.apk
 
-      - name: Upload single APK
+      - name: Upload the one installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: kick-lite-apk
+          name: kick-lite-release
           path: kick-lite.apk
           if-no-files-found: error

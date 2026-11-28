@@ -60,8 +60,8 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0xE82B2A36), Color(0xE814151D))), RoundedCornerShape(22.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xA6233B30), Color(0x74101C18))), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color(0xFFE1E5D5).copy(alpha = 0.22f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -179,14 +179,14 @@ fun VideoPlayerControls(
                         onClick = onPlayPause,
                         modifier = Modifier
                             .size(80.dp)
-                            .background(Brush.linearGradient(listOf(Color(0xFF8BFF63), Color(0xFF53FC18))), CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFFE1E5D5), Color(0xFFA9B69A))), CircleShape)
                             .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
                             .align(Alignment.Center)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color(0xFF071006),
+                            tint = Color(0xFF101C18),
                             modifier = Modifier.size(48.dp)
                         )
                     }
@@ -213,9 +213,9 @@ fun VideoPlayerControls(
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isLiveBehind) 
-                                    Color.Gray.copy(alpha = 0.8f) 
+                                    Color(0xFF71866B).copy(alpha = 0.92f) 
                                 else 
-                                    Color.Red.copy(alpha = 0.8f)
+                                    Color(0xFF3F5D48).copy(alpha = 0.96f)
                             ),
                             modifier = Modifier.clickable { onLiveClick() }
                         ) {

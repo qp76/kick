@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -41,8 +43,10 @@ import com.kicklite.designsystem.tokens.KdsColor
 fun KdsFloatingNavBar(
     selectedTab: String,
     onTabSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hapticsEnabled: Boolean = true
 ) {
+    val haptic = LocalHapticFeedback.current
     val items = listOf(
         NavItem("home", "Home", Icons.Default.Home),
         NavItem("search", "Search", Icons.Default.Search),
@@ -55,10 +59,10 @@ fun KdsFloatingNavBar(
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 9.dp)
             .clip(RoundedCornerShape(30.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xF2334A3D), Color(0xF2101C18))))
+            .background(Brush.verticalGradient(listOf(Color(0xBFE1E5D5), Color(0x6B71866B), Color(0xA6101C18))))
             .border(
                 1.dp,
-                Brush.verticalGradient(listOf(KdsColor.DarkOutline.copy(alpha = 0.68f), KdsColor.DarkOutline.copy(alpha = 0.22f))),
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), KdsColor.DarkOutline.copy(alpha = 0.20f))),
                 RoundedCornerShape(30.dp)
             )
             .padding(5.dp),
@@ -75,7 +79,7 @@ fun KdsFloatingNavBar(
                     .clip(RoundedCornerShape(23.dp))
                     .background(
                         if (selected) Brush.linearGradient(
-                            listOf(KdsColor.BrandContainer.copy(alpha = 0.92f), KdsColor.DarkSurface.copy(alpha = 0.96f))
+                            listOf(Color(0x8871866B), Color(0x66233B30))
                         ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     )
                     .border(
@@ -83,7 +87,10 @@ fun KdsFloatingNavBar(
                         if (selected) KdsColor.Brand.copy(alpha = 0.58f) else Color.Transparent,
                         RoundedCornerShape(23.dp)
                     )
-                    .clickable { onTabSelected(item.route) }
+                    .clickable {
+                        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onTabSelected(item.route)
+                    }
                     .padding(horizontal = 2.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

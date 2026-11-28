@@ -41,6 +41,9 @@ fun SettingsScreen(
     val dataSaverVm: DataSaverViewModel = hiltViewModel()
     val dataSaver by dataSaverVm.prefs.enabled.collectAsState()
     val previews by dataSaverVm.prefs.previews.collectAsState()
+    val autoHideNavigation by dataSaverVm.prefs.autoHideNavigation.collectAsState()
+    val keepScreenOn by dataSaverVm.prefs.keepScreenOn.collectAsState()
+    val hapticsEnabled by dataSaverVm.prefs.hapticsEnabled.collectAsState()
     val themeOptions = listOf(
         stringResource(R.string.settings_theme_option_auto),
         stringResource(R.string.settings_theme_option_light),
@@ -110,6 +113,31 @@ fun SettingsScreen(
                             description = "Allow muted live previews in native discovery screens.",
                             checked = previews,
                             onCheckedChange = { dataSaverVm.prefs.setPreviews(it) }
+                        )
+                    }
+                }
+            }
+            item {
+                KdsSectionHeader(title = "Interface & experience")
+                KdsSurfaceCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                        PreferenceSwitchRow(
+                            title = "Auto-hide navigation",
+                            description = "Hide the floating navigation while scrolling down on Home; reveal it when scrolling up.",
+                            checked = autoHideNavigation,
+                            onCheckedChange = { dataSaverVm.prefs.setAutoHideNavigation(it) }
+                        )
+                        PreferenceSwitchRow(
+                            title = "Keep screen awake",
+                            description = "Prevent the display from sleeping while a stream or video is open.",
+                            checked = keepScreenOn,
+                            onCheckedChange = { dataSaverVm.prefs.setKeepScreenOn(it) }
+                        )
+                        PreferenceSwitchRow(
+                            title = "Navigation haptics",
+                            description = "Use a subtle vibration when switching app tabs.",
+                            checked = hapticsEnabled,
+                            onCheckedChange = { dataSaverVm.prefs.setHapticsEnabled(it) }
                         )
                     }
                 }

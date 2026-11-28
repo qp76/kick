@@ -65,7 +65,7 @@ fun VideoPlayerControls(
                             colors = listOf(
                                 Color.Black.copy(alpha = 0.2f),
                                 Color.Transparent,
-                                Color.Black.copy(alpha = 0.6f)
+                                Color(0x99233B30)
                             )
                         )
                     )
@@ -83,7 +83,7 @@ fun VideoPlayerControls(
                     modifier = Modifier
                         .size(56.dp)
                         .background(
-                            Color.Black.copy(alpha = 0.7f),
+                            Color(0xB3233B30),
                             CircleShape
                         )
                 ) {
@@ -295,9 +295,9 @@ fun VideoSeekBar(
             isDragging = false
         },
         colors = SliderDefaults.colors(
-            thumbColor = Color.White,
-            activeTrackColor = Color.Red,
-            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+            thumbColor = Color(0xFFE1E5D5),
+            activeTrackColor = Color(0xFFA9B69A),
+            inactiveTrackColor = Color(0xFFA9B69A).copy(alpha = 0.34f)
         ),
         modifier = modifier
     )

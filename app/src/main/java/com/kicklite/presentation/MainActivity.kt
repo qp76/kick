@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.collectAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -60,6 +63,7 @@ import com.kicklite.presentation.search.SearchScreen
 import com.kicklite.presentation.channel_profile.ChannelProfileScreen
 import com.kicklite.presentation.settings.SettingsScreen
 import com.kicklite.presentation.settings.ThemeViewModel
+import com.kicklite.presentation.settings.DataSaverViewModel
 import com.kicklite.presentation.video_player.VideoPlayerScreen
 import com.kicklite.presentation.MiniPlayerNew
 import com.kicklite.presentation.shared.SharedDataViewModel
@@ -143,6 +147,10 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
+            val appPreferencesViewModel: DataSaverViewModel = hiltViewModel()
+            val autoHideNavigation by appPreferencesViewModel.prefs.autoHideNavigation.collectAsState()
+            val keepScreenOn by appPreferencesViewModel.prefs.keepScreenOn.collectAsState()
+            val hapticsEnabled by appPreferencesViewModel.prefs.hapticsEnabled.collectAsState()
             val themePreference by themeViewModel.themePreference.collectAsState()
             val systemDarkTheme = isSystemInDarkTheme()
             val useDarkTheme = when (themePreference) {
@@ -247,11 +255,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         var selectedTab by remember { mutableStateOf("home") }
+                    var navBarVisible by remember { mutableStateOf(true) }
                     var isKickChatFocused by remember { mutableStateOf(false) }
                     
                     // Update selected tab based on current route
                     LaunchedEffect(currentRoute) {
                         Log.d("Navigation", "Current route changed to: $currentRoute")
+                        navBarVisible = true
                         when (currentRoute) {
                             "home" -> selectedTab = "home"
                             "following" -> selectedTab = "following"
@@ -279,6 +289,21 @@ class MainActivity : ComponentActivity() {
                     val isChannelProfileScreen = currentRoute?.startsWith("channel_profile") == true
                     val shouldShowMiniPlayer = isMiniPlayerVisible && miniPlayerContent != null && !isPlayerScreen && !isPipMode
                     val shouldShowBottomBar = !isPipMode && !isKickChatFocused && (isMainScreen || (shouldShowMiniPlayer && (isMainScreen || isChannelProfileScreen)))
+
+                    // Keep the display awake only while the user is actively watching media.
+                    DisposableEffect(currentRoute, keepScreenOn) {
+                        val isWatchingMedia = currentRoute == "player" ||
+                            currentRoute?.startsWith("video_player") == true ||
+                            currentRoute?.startsWith("clip_player") == true
+                        if (keepScreenOn && isWatchingMedia) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        onDispose {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                    }
                     
                     // Debug messages
                     println("DEBUG: Route='$currentRoute', isMainScreen=$isMainScreen, isPlayerScreen=$isPlayerScreen, isChannelProfile=$isChannelProfileScreen, isMiniPlayerVisible=$isMiniPlayerVisible, hasContent=${miniPlayerContent != null}, shouldShowMiniPlayer=$shouldShowMiniPlayer, shouldShowBottomBar=$shouldShowBottomBar, isPipMode=$isPipMode")
@@ -339,9 +364,15 @@ class MainActivity : ComponentActivity() {
                                         }
                                         
                                         // Navigation Bar - only show on main screens
-                                        if (isMainScreen) {
+                                        AnimatedVisibility(
+                                            visible = isMainScreen &&
+                                                (currentRoute != "home" || !autoHideNavigation || navBarVisible),
+                                            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
+                                            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
+                                        ) {
                                             KdsFloatingNavBar(
                                                 selectedTab = selectedTab,
+                                                hapticsEnabled = hapticsEnabled,
                                                 onTabSelected = { destination ->
                                                     if (selectedTab != destination) {
                                                         selectedTab = destination
@@ -377,7 +408,10 @@ class MainActivity : ComponentActivity() {
                                     onChannelClick = { username: String ->
                                         navController.navigate("channel_profile/$username")
                                     },
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.fillMaxSize(),
+                                    onScrollDirectionChanged = { scrollingDown ->
+                                        if (autoHideNavigation) navBarVisible = !scrollingDown
+                                    }
                                 )
                             }
                             composable("following") {

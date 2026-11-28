@@ -40,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,7 +69,8 @@ fun HomeScreen(
     onChannelClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
-    sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel()
+    sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel(),
+    onScrollDirectionChanged: (Boolean) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
@@ -98,6 +101,23 @@ fun HomeScreen(
             .toList()
             .sortedByDescending { entry -> entry.second.maxOfOrNull { it.viewerCount } ?: 0 }
             .take(6)
+    }
+
+    LaunchedEffect(listState) {
+        var previousIndex = 0
+        var previousOffset = 0
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                if (index == 0 && offset < 8) {
+                    onScrollDirectionChanged(false)
+                } else if (index > previousIndex || (index == previousIndex && offset > previousOffset + 8)) {
+                    onScrollDirectionChanged(true)
+                } else if (index < previousIndex || (index == previousIndex && offset < previousOffset - 8)) {
+                    onScrollDirectionChanged(false)
+                }
+                previousIndex = index
+                previousOffset = offset
+            }
     }
 
     LaunchedEffect(state.streams.size, state.nextCursor, state.isLoadingMore) {

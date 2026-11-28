@@ -51,7 +51,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.kicklite.presentation.home.KickOfficialHomeScreen
+import com.kicklite.presentation.home.HomeScreen
 import com.kicklite.designsystem.components.KdsFloatingNavBar
 import com.kicklite.presentation.player.PlayerScreenWithStream
 import com.kicklite.presentation.player.PipModeManager
@@ -368,15 +368,12 @@ class MainActivity : ComponentActivity() {
                             popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { it / 18 } }
                         ) {
                             composable("home") {
-                                KickOfficialHomeScreen(
+                                HomeScreen(
                                     onStreamClick = { stream: LiveStream ->
                                         sharedDataViewModel.setSelectedStream(stream)
                                         navController.navigate("player")
                                     },
-                                    onChatFocusChanged = { focused -> isKickChatFocused = focused },
-                                    bottomOverlayHeight = if (shouldShowBottomBar) {
-                                        if (shouldShowMiniPlayer) 156.dp else 84.dp
-                                    } else 0.dp,
+                                    onSettingsClick = { navController.navigate("settings") },
                                     onChannelClick = { username: String ->
                                         navController.navigate("channel_profile/$username")
                                     },

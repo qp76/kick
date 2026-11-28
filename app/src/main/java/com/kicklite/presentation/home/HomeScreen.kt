@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -148,6 +149,17 @@ fun HomeScreen(
             IconButton(onClick = { viewModel.toggleLanguageFilter() }) {
                 Icon(Icons.Default.Language, contentDescription = "Language", tint = PageText)
             }
+            IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
+                if (state.isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = KickAccent,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh streams", tint = PageText)
+                }
+            }
             IconButton(onClick = onSettingsClick) {
                 Icon(Icons.Default.Settings, contentDescription = "Settings", tint = PageText)
             }
@@ -247,7 +259,7 @@ fun HomeScreen(
                                 subtitle = "The biggest streams right now"
                             )
                             Spacer(Modifier.height(12.dp))
-                            HeroStreamCard(featured.first(), onClick = { onStreamClick(featured.first()) })
+                            HeroStreamCard(featured.first(), onClick = { onStreamClick(featured.first()) }, onChannelClick = { onChannelClick(featured.first().channel.slug) })
                         }
                     }
                 }
@@ -265,7 +277,7 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
                                 items(visibleStreams.take(12), key = { "trending_${it.id}" }) { stream ->
-                                    LiveStreamCard(stream, onClick = { onStreamClick(stream) })
+                                    LiveStreamCard(stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) })
                                 }
                             }
                         }
@@ -311,7 +323,7 @@ private fun SectionHeading(title: String, subtitle: String) {
 }
 
 @Composable
-private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit) {
+private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -357,7 +369,10 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.clickable(onClick = onChannelClick),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AsyncImage(
                     model = stream.channel.profilePic,
                     contentDescription = null,
@@ -369,14 +384,21 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit) {
                     Text(stream.channel.username, color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text(stream.category.name, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
                 }
-                Text("WATCH", color = KickAccent, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(KickAccent)
+                        .padding(horizontal = 13.dp, vertical = 8.dp)
+                ) {
+                    Text("WATCH", color = Color(0xFF071006), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit) {
+private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelClick: () -> Unit) {
     Column(
         modifier = Modifier.width(248.dp).clickable(onClick = onClick)
     ) {
@@ -394,7 +416,14 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onChannelClick)
+                .padding(vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             AsyncImage(
                 model = stream.channel.profilePic,
                 contentDescription = null,

@@ -32,16 +32,18 @@ class StreamRepositoryImpl @Inject constructor(
                 if (body == null) {
                     emit(Resource.Error("KICK API returned an empty response"))
                 } else {
-                    val parsed = OfficialApiParser.livestreams(body)
-                    emit(Resource.Success(parsed))
+                    emit(Resource.Success(OfficialApiParser.livestreams(body)))
                 }
             } else {
+                val upstreamDetails = runCatching { response.errorBody()?.string()?.take(500) }.getOrNull()
+                    ?.takeIf { it.isNotBlank() }
                 val message = when (response.code()) {
-                    401 -> "KICK API authorization is missing or expired. Configure a valid app/user access token or your API gateway."
-                    403 -> "KICK API denied this request. Check the app scopes/token."
+                    401 -> "KICK API authorization is missing or expired. Check the gateway app credentials."
+                    403 -> "KICK API denied this request. Check the app token and required scopes."
                     429 -> "KICK API rate limit reached. Try again in a moment."
+                    502, 503, 504 -> "KICK API gateway is temporarily unavailable (HTTP ${response.code()})."
                     else -> "KICK API HTTP ${response.code()}: ${response.message()}"
-                }
+                } + (upstreamDetails?.let { " — $it" } ?: "")
                 emit(Resource.Error(message))
             }
         } catch (e: HttpException) {

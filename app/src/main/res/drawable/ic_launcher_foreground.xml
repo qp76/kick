@@ -4,8 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Bold "K" glyph inside the adaptive-icon safe zone -->
     <path
         android:fillColor="#53FC18"
-        android:pathData="M36,30h10v19.5l17,-19.5h13l-19,21.5l20,26.5h-13l-14,-19l-4,4.5v14.5h-10z" />
+        android:pathData="M29,23h13v25l24,-25h17L55,53l29,32H67L46,61l-4,4v20H29z" />
+    <path
+        android:fillColor="#B8FF9D"
+        android:pathData="M29,23h13v4H29z" />
+    <path
+        android:fillColor="#53FC18"
+        android:pathData="M72,20h8v5h-8z" />
 </vector>

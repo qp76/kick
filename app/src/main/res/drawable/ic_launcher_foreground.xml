@@ -1,36 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Transparent adaptive foreground: a bold, custom Kick Lite K mark. -->
-    <path
-        android:fillColor="#53FC18"
-        android:pathData="M28,20
-            C28,17.8 29.8,16 32,16
-            H42
-            C44.2,16 46,17.8 46,20
-            V44
-            L67.8,18
-            C69,16.7 70.6,16 72.3,16
-            H85
-            C88.5,16 90.2,20.2 87.9,22.8
-            L61.2,52.5
-            L89,84.8
-            C91.2,87.4 89.4,91.5 86,91.5
-            H72.2
-            C70.6,91.5 69,90.8 67.9,89.5
-            L46,63.2
-            V88
-            C46,90.2 44.2,92 42,92
-            H32
-            C29.8,92 28,90.2 28,88
-            Z" />
-    <path
-        android:fillColor="#B8FF9D"
-        android:pathData="M31,20 H39 V24 H31 Z" />
-    <path
-        android:fillColor="#53FC18"
-        android:pathData="M73,16 H85 C88.5,16 90.2,20.2 87.9,22.8 L80,31.5 Z" />
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/kick_lite_icon"
+    android:gravity="center" />

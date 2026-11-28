@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -112,8 +113,27 @@ fun PlayerScreenWithStream(
     }
 
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF171722), Color(0xFF0C0E0D), Color(0xFF090B0A))
+                )
+            )
     ) {
+        // Soft ambient brand glow behind the portrait player and chat surface.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(340.dp)
+                .offset(x = 150.dp, y = (-130).dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Color(0x3053FC18), Color(0x1053FC18), Color.Transparent)
+                    ),
+                    CircleShape
+                )
+        )
         when {
             state.isPipMode -> {
                 // Picture-in-Picture mode - video only without any controls or chat

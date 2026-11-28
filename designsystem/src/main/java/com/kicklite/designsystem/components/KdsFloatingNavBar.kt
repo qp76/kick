@@ -55,10 +55,10 @@ fun KdsFloatingNavBar(
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 9.dp)
             .clip(RoundedCornerShape(30.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xE82A302D), Color(0xF20D100E))))
+            .background(Brush.verticalGradient(listOf(Color(0xF2334A3D), Color(0xF2101C18))))
             .border(
                 1.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.055f))),
+                Brush.verticalGradient(listOf(KdsColor.DarkOutline.copy(alpha = 0.68f), KdsColor.DarkOutline.copy(alpha = 0.22f))),
                 RoundedCornerShape(30.dp)
             )
             .padding(5.dp),
@@ -70,35 +70,35 @@ fun KdsFloatingNavBar(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 66.dp)
+                    .heightIn(min = 68.dp)
                     .animateContentSize(spring(dampingRatio = 0.82f, stiffness = 420f))
                     .clip(RoundedCornerShape(23.dp))
                     .background(
                         if (selected) Brush.linearGradient(
-                            listOf(KdsColor.Brand.copy(alpha = 0.24f), Color.White.copy(alpha = 0.045f))
+                            listOf(KdsColor.BrandContainer.copy(alpha = 0.92f), KdsColor.DarkSurface.copy(alpha = 0.96f))
                         ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     )
                     .border(
                         if (selected) 1.dp else 0.dp,
-                        if (selected) KdsColor.Brand.copy(alpha = 0.42f) else Color.Transparent,
+                        if (selected) KdsColor.Brand.copy(alpha = 0.58f) else Color.Transparent,
                         RoundedCornerShape(23.dp)
                     )
                     .clickable { onTabSelected(item.route) }
-                    .padding(horizontal = 3.dp, vertical = 8.dp),
+                    .padding(horizontal = 2.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = item.icon,
                     contentDescription = item.label,
-                    modifier = Modifier.size(21.dp),
-                    tint = if (selected) KdsColor.Brand else Color(0xFFA0AAA4)
+                    modifier = Modifier.size(22.dp),
+                    tint = if (selected) KdsColor.DarkText else KdsColor.DarkTextMuted
                 )
                 Text(
                     text = item.label,
                     modifier = Modifier.padding(top = 4.dp),
-                    color = if (selected) Color.White else Color(0xFFA0AAA4),
-                    fontSize = 10.sp,
+                    color = if (selected) KdsColor.DarkText else KdsColor.DarkTextMuted,
+                    fontSize = 11.sp,
                     lineHeight = 12.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,

@@ -37,9 +37,9 @@ import com.kicklite.domain.model.TagSearchResult
 import com.kicklite.presentation.components.ErrorMessage
 import com.kicklite.presentation.components.LoadingIndicator
 
-private val SearchAccent = Color(0xFF53FC18)
-private val SearchCard = Color(0xFF151C18)
-private val SearchMuted = Color(0xFF9AA69F)
+private val SearchAccent = Color(0xFFA9B69A)
+private val SearchCard = Color(0xFF233B30)
+private val SearchMuted = Color(0xFFA9B69A)
 
 @Composable
 fun SearchScreen(
@@ -52,7 +52,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF090D0A))
+            .background(Color(0xFF101C18))
             .padding(horizontal = 18.dp)
     ) {
         Spacer(Modifier.height(18.dp))
@@ -79,7 +79,7 @@ fun SearchScreen(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
                 focusedBorderColor = SearchAccent.copy(alpha = 0.75f),
-                unfocusedBorderColor = Color(0xFF344139),
+                unfocusedBorderColor = Color(0xFF71866B),
                 cursorColor = SearchAccent,
                 focusedContainerColor = SearchCard,
                 unfocusedContainerColor = SearchCard
@@ -198,7 +198,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(
-                Brush.linearGradient(listOf(Color(0xFF1A241E), Color(0xFF121814)))
+                Brush.linearGradient(listOf(Color(0xFF3F5D48), Color(0xFF233B30)))
             )
             .border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
@@ -207,7 +207,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF253329)),
+            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF3F5D48)),
             contentAlignment = Alignment.Center
         ) {
             if (!channel.profileImageUrl.isNullOrBlank()) {
@@ -226,7 +226,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     channel.username,
-                    color = Color(0xFFF4F7F4),
+                    color = Color(0xFFE1E5D5),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
@@ -253,7 +253,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
         if (channel.isLive) {
             Spacer(Modifier.width(8.dp))
             Row(
-                Modifier.clip(CircleShape).background(Color(0xFFE84B55)).padding(horizontal = 11.dp, vertical = 7.dp),
+                Modifier.clip(CircleShape).background(Color(0xFFE36B70)).padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(6.dp).background(Color.White, CircleShape))
@@ -288,7 +288,7 @@ fun CategorySearchItem(category: CategorySearchResult, onClick: () -> Unit) {
             }
         }
         if (category.isLive) {
-            Text("LIVE", color = Color(0xFF071006), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall,
+            Text("LIVE", color = Color(0xFF101C18), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.clip(CircleShape).background(SearchAccent).padding(horizontal = 9.dp, vertical = 6.dp))
         }
     }

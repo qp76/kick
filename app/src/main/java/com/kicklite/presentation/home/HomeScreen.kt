@@ -55,9 +55,9 @@ import com.kicklite.domain.model.LiveStream
 import com.kicklite.domain.model.StreamCategory
 import com.kicklite.presentation.home.components.LanguageFilter
 
-private val KickAccent = Color(0xFF53FC18)
-private val PageText = Color(0xFFF4F7F4)
-private val MutedText = Color(0xFFA0AAA3)
+private val KickAccent = Color(0xFFA9B69A)
+private val PageText = Color(0xFFE1E5D5)
+private val MutedText = Color(0xFFA9B69A)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +114,7 @@ fun HomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF090D0A))
+            .background(Color(0xFF101C18))
     ) {
         Row(
             modifier = Modifier
@@ -329,7 +329,7 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
             .clip(RoundedCornerShape(26.dp))
-            .background(Color(0xFF151B17))
+            .background(Color(0xFF233B30))
             .clickable(onClick = onClick)
     ) {
         AsyncImage(
@@ -390,7 +390,7 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
                         .background(KickAccent)
                         .padding(horizontal = 13.dp, vertical = 8.dp)
                 ) {
-                    Text("WATCH", color = Color(0xFF071006), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                    Text("WATCH", color = Color(0xFF101C18), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -443,7 +443,7 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
 @Composable
 private fun LivePill() {
     Row(
-        Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0xFFE83B4B)).padding(horizontal = 8.dp, vertical = 5.dp),
+        Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0xFFE36B70)).padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))

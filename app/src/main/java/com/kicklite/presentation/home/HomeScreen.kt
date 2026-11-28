@@ -294,7 +294,7 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
                                 items(streams.distinctBy { it.channel.slug }.take(10), key = { "row_${it.id}" }) { stream ->
-                                    LiveStreamCard(stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) })
+                                    LiveStreamCard(stream, onClick = { onStreamClick(stream) })
                                 }
                             }
                         }

@@ -316,7 +316,7 @@ private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
                 SettingSwitch("Compact messages", compact, prefs::setCompact)
                 SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
                 SettingSwitch("Low-resource mode", performanceMode, prefs::setPerformanceMode)
-                HorizontalDivider(color = Color(0x3371866B))
+                Divider(color = Color(0x3371866B))
                 TextButton(onClick = { showAdvanced = !showAdvanced }) {
                     Text(if (showAdvanced) "Hide advanced settings" else "Advanced settings")
                 }

@@ -148,6 +148,13 @@ class PlayerViewModel @Inject constructor(
                                 isPlaying = true, // Auto-start playback
                                 error = null
                             )
+                            // The chatroom ID is separate from the channel ID. Resolve it from
+                            // channel metadata so live chat still connects when history is empty
+                            // (for example, a quiet or newly opened chat).
+                            channel.chatroomId?.let { roomId ->
+                                chatroomId = roomId
+                                if (_state.value.isChatEnabled) ensureSocket()
+                            }
                             println("DEBUG: Auto-starting playback")
                             
                             // Load available qualities
@@ -491,10 +498,10 @@ class PlayerViewModel @Inject constructor(
         
         chatRefreshJob = viewModelScope.launch {
             while (coroutineContext[Job]?.isActive == true && currentChannelId == channelId) {
-                // Keep a low-frequency history fallback running even when the socket claims to
-                // be connected: some mobile networks silently stall long-lived WebSockets.
-                delay(5000)
-                loadChatHistory(channelId)
+                // WebSocket is the live path. History is only a recovery path: poll slowly
+                // while connected, and more frequently only while the socket is reconnecting.
+                delay(if (socketConnected) 30_000L else 2_500L)
+                if (!socketConnected) loadChatHistory(channelId)
             }
         }
     }

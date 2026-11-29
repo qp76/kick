@@ -169,6 +169,10 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        var showLaunchSplash by remember { mutableStateOf(savedInstanceState == null) }
+                        if (showLaunchSplash) {
+                            LaunchSplashOverlay(onFinished = { showLaunchSplash = false })
+                        }
                         val showNotifEdu = remember { mutableStateOf(false) }
                         
                         // Show one-time education sheet on first launch (Android 13+ and permission not granted)
@@ -393,10 +397,10 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             startDestination = "home",
                             modifier = Modifier.fillMaxSize(),
-                            enterTransition = { fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 18 } },
-                            exitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { -it / 24 } },
-                            popEnterTransition = { fadeIn(tween(180)) + slideInHorizontally(tween(180)) { -it / 24 } },
-                            popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { it / 18 } }
+                            enterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 22 } },
+                            exitTransition = { fadeOut(tween(210)) + slideOutHorizontally(tween(210)) { -it / 28 } },
+                            popEnterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { -it / 28 } },
+                            popExitTransition = { fadeOut(tween(210)) + slideOutHorizontally(tween(210)) { it / 22 } }
                         ) {
                             composable("home") {
                                 HomeScreen(
@@ -404,7 +408,6 @@ class MainActivity : ComponentActivity() {
                                         sharedDataViewModel.setSelectedStream(stream)
                                         navController.navigate("player")
                                     },
-                                    onSettingsClick = { navController.navigate("settings") },
                                     onChannelClick = { username: String ->
                                         navController.navigate("channel_profile/$username")
                                     },

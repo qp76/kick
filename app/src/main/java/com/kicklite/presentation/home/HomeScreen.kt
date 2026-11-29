@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,7 +64,6 @@ private val MutedText = Color(0xFFA9B69A)
 @Composable
 fun HomeScreen(
     onStreamClick: (LiveStream) -> Unit,
-    onSettingsClick: () -> Unit,
     onChannelClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -179,9 +177,6 @@ fun HomeScreen(
                 } else {
                     Icon(Icons.Default.Refresh, contentDescription = "Refresh streams", tint = PageText)
                 }
-            }
-            IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = PageText)
             }
         }
 

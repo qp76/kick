@@ -1,6 +1,13 @@
 package com.kicklite.presentation.player
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +44,7 @@ fun PlayerScreenWithStream(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var showSideChat by remember(stream.channel.slug) { mutableStateOf(false) }
 
     // Track player screen state in MainActivity
     DisposableEffect(Unit) {
@@ -78,7 +86,9 @@ fun PlayerScreenWithStream(
 
     // Handle back button
     BackHandler {
-        if (state.isFullscreen) {
+        if (state.isFullscreen && showSideChat) {
+            showSideChat = false
+        } else if (state.isFullscreen) {
             viewModel.onFullscreenToggle()
             // Orientation will be handled by LaunchedEffect
         } else {
@@ -102,6 +112,7 @@ fun PlayerScreenWithStream(
     // Handle fullscreen orientation changes
     LaunchedEffect(state.isFullscreen) {
         onFullscreenChange(state.isFullscreen)
+        if (!state.isFullscreen) showSideChat = false
     }
 
     // Auto-hide controls after 3 seconds
@@ -174,7 +185,6 @@ fun PlayerScreenWithStream(
             else -> {
                 if (state.isFullscreen) {
                     // Fullscreen mode - video, with an optional chat panel on the side (like the official app)
-                    var showSideChat by remember { mutableStateOf(false) }
                     val chatPrefs = hiltViewModel<ChatSettingsViewModel>().prefs
                     val sideWidth by chatPrefs.sideWidth.collectAsState()
                     val chatLeft by chatPrefs.chatLeft.collectAsState()
@@ -189,8 +199,26 @@ fun PlayerScreenWithStream(
                             onClose = { showSideChat = false }
                         )
                     }
+                    val chatEnterLeft = slideInHorizontally(
+                        animationSpec = tween(260, easing = FastOutSlowInEasing)
+                    ) { -it } + fadeIn(animationSpec = tween(220))
+                    val chatExitLeft = slideOutHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing)
+                    ) { -it } + fadeOut(animationSpec = tween(180))
+                    val chatEnterRight = slideInHorizontally(
+                        animationSpec = tween(260, easing = FastOutSlowInEasing)
+                    ) { it } + fadeIn(animationSpec = tween(220))
+                    val chatExitRight = slideOutHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing)
+                    ) { it } + fadeOut(animationSpec = tween(180))
                     Row(modifier = Modifier.fillMaxSize()) {
-                    if (chatLeft && showSideChat) sideChatContent()
+                    if (chatLeft) {
+                        AnimatedVisibility(
+                            visible = showSideChat,
+                            enter = chatEnterLeft,
+                            exit = chatExitLeft
+                        ) { sideChatContent() }
+                    }
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         VideoPlayer(
                             streamUrl = state.streamUrl,
@@ -280,7 +308,13 @@ fun PlayerScreenWithStream(
                             }
                         }
                     }
-                    if (!chatLeft && showSideChat) sideChatContent()
+                    if (!chatLeft) {
+                        AnimatedVisibility(
+                            visible = showSideChat,
+                            enter = chatEnterRight,
+                            exit = chatExitRight
+                        ) { sideChatContent() }
+                    }
                     }
                 } else {
                     when (state.playbackMode) {
@@ -451,6 +485,24 @@ fun PlayerScreenWithStream(
                                         onPlayerClick = { viewModel.onControlsToggle() },
                                         modifier = Modifier.fillMaxSize()
                                     )
+
+                                    // One-tap chat opens the landscape player layout.
+                                    IconButton(
+                                        onClick = {
+                                            showSideChat = true
+                                            if (!state.isFullscreen) viewModel.onFullscreenToggle()
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.CenterEnd)
+                                            .padding(end = 12.dp)
+                                            .background(Color.Black.copy(alpha = 0.58f), CircleShape)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Chat,
+                                            contentDescription = stringResource(R.string.show_chat),
+                                            tint = Color.White
+                                        )
+                                    }
 
                                     // Video controls overlay
                                     VideoPlayerControls(

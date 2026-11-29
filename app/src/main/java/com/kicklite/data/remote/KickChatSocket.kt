@@ -86,7 +86,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                                 text.lineSequence().filter { it.isNotBlank() }.forEach { line ->
                                     val frame = JSONObject(line)
                                     if (provider == "pusher") {
-                                        handlePusherFrame(frame, webSocket) { event ->
+                                        handlePusherFrame(frame, webSocket, chatroomId) { event ->
                                             if (event is Event.Connected) connected = true
                                             trySend(event)
                                         }
@@ -214,6 +214,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
     private fun handlePusherFrame(
         frame: JSONObject,
         webSocket: WebSocket,
+        chatroomId: Long,
         emit: (Event) -> Unit
     ) {
         val name = frame.optString("event")
@@ -221,7 +222,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
             name == "pusher:connection_established" -> {
                 webSocket.send(
                     JSONObject().put("event", "pusher:subscribe")
-                        .put("data", JSONObject().put("auth", "").put("channel", "chatrooms.${frame.optString("chatroom_id")}.v2"))
+                        .put("data", JSONObject().put("auth", "").put("channel", "chatrooms.$chatroomId.v2"))
                         .toString()
                 )
             }

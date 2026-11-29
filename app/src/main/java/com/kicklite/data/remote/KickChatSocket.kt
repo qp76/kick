@@ -6,6 +6,7 @@ import com.kicklite.domain.model.ChatMessage
 import com.kicklite.domain.model.ChatSender
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -125,7 +126,8 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                                                 val payload = pub.optJSONObject("data") ?: return@forEach
                                                 dispatchKickEvent(
                                                     payload.optString("event"),
-                                                    payload.opt("data")
+                                                    payload.opt("data"),
+                                                    webSocket
                                                 ) { trySend(it) }
                                             }
                                             line.trim() == "{}" -> webSocket.send("{}")

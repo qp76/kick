@@ -25,6 +25,8 @@ import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -56,9 +58,11 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         val job = launch {
             while (isActive) {
                 val finished = CompletableDeferred<Unit>()
-                var connected = false
+                val connected = AtomicBoolean(false)
+                val lastFrameAt = AtomicLong(System.nanoTime())
                 var provider = "centrifugo"
                 var socket: WebSocket? = null
+                var heartbeatWatchdog: Job? = null
 
                 try {
                     val resolved = withContext(Dispatchers.IO) { resolveRealtime() }
@@ -81,37 +85,47 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                         }
 
                         override fun onMessage(webSocket: WebSocket, text: String) {
+                            lastFrameAt.set(System.nanoTime())
                             try {
                                 // Centrifugo may combine multiple JSON replies in one frame.
                                 text.lineSequence().filter { it.isNotBlank() }.forEach { line ->
                                     val frame = JSONObject(line)
                                     if (provider == "pusher") {
                                         handlePusherFrame(frame, webSocket, chatroomId) { event ->
-                                            if (event is Event.Connected) connected = true
+                                            if (event is Event.Connected) connected.set(true)
                                             trySend(event)
                                         }
                                     } else {
                                         when {
                                             frame.has("connect") -> {
-                                                if (!connected) {
-                                                    connected = true
-                                                    webSocket.send(
-                                                        JSONObject()
-                                                            .put("id", 2)
-                                                            .put("subscribe", JSONObject().put("channel", "chatrooms.$chatroomId.v2"))
-                                                            .toString()
-                                                    )
+                                                // A successful transport handshake is not enough: wait for
+                                                // the chatroom subscription acknowledgement before marking
+                                                // chat as live.
+                                                webSocket.send(
+                                                    JSONObject()
+                                                        .put("id", 2)
+                                                        .put("subscribe", JSONObject()
+                                                            .put("channel", "chatrooms.$chatroomId.v2")
+                                                            .put("flag", 1))
+                                                        .toString()
+                                                )
+                                            }
+                                            frame.has("subscribe") && frame.optInt("id") == 2 -> {
+                                                if (connected.compareAndSet(false, true)) {
                                                     trySend(Event.Connected)
                                                 }
                                             }
                                             frame.has("push") -> {
                                                 val push = frame.optJSONObject("push") ?: return@forEach
+                                                if (push.has("disconnect") || push.has("unsubscribe")) {
+                                                    webSocket.close(1011, "Centrifugo subscription ended")
+                                                    return@forEach
+                                                }
                                                 val pub = push.optJSONObject("pub") ?: return@forEach
                                                 val payload = pub.optJSONObject("data") ?: return@forEach
                                                 dispatchKickEvent(
                                                     payload.optString("event"),
-                                                    payload.opt("data"),
-                                                    webSocket
+                                                    payload.opt("data")
                                                 ) { trySend(it) }
                                             }
                                             line.trim() == "{}" -> webSocket.send("{}")
@@ -136,12 +150,25 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                         }
                     })
 
+                    heartbeatWatchdog = launch {
+                        // Centrifugo sends application-level "{}" pings. If frames stop
+                        // arriving, force a reconnect instead of leaving chat half-open.
+                        while (isActive) {
+                            delay(10_000)
+                            val silentFor = (System.nanoTime() - lastFrameAt.get()) / 1_000_000
+                            if (provider == "centrifugo" && silentFor > 60_000) {
+                                socket?.close(4000, "Realtime heartbeat timeout")
+                                break
+                            }
+                        }
+                    }
                     finished.await()
                 } catch (_: Exception) {
                     // A temporary provider/API/network failure is retried below.
                 } finally {
+                    heartbeatWatchdog?.cancel()
                     socket?.cancel()
-                    if (connected) trySend(Event.Disconnected)
+                    if (connected.get()) trySend(Event.Disconnected)
                 }
                 delay(1500)
             }

@@ -313,16 +313,38 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         val sender = o.optJSONObject("sender") ?: return null
         val identity = sender.optJSONObject("identity")
         val badges = ArrayList<ChatBadge>()
-        identity?.optJSONArray("badges")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val badge = arr.optJSONObject(i) ?: continue
+        val badgesV2 = identity?.optJSONArray("badges_v2")
+        if (badgesV2 != null && badgesV2.length() > 0) {
+            // New Kick payload: selected global/collectable badges include native artwork and levels.
+            for (i in 0 until badgesV2.length()) {
+                val badge = badgesV2.optJSONObject(i) ?: continue
+                if (badge.has("selected") && !badge.optBoolean("selected", true)) continue
+                val name = badge.optString("name").ifBlank { badge.optString("badge_type") }
+                if (name.isBlank()) continue
+                val metadata = badge.optJSONObject("metadata")
+                val level = metadata?.optInt("level")?.takeIf { it > 0 }
                 badges.add(
                     ChatBadge(
-                        badge.optString("type"),
-                        badge.optString("text"),
-                        if (badge.has("count")) badge.optInt("count") else null
+                        type = name,
+                        text = name,
+                        count = level,
+                        imageUrl = badge.optString("image_url").takeIf { it.startsWith("https://") },
+                        level = level
                     )
                 )
+            }
+        } else {
+            identity?.optJSONArray("badges")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val badge = arr.optJSONObject(i) ?: continue
+                    badges.add(
+                        ChatBadge(
+                            badge.optString("type"),
+                            badge.optString("text"),
+                            if (badge.has("count")) badge.optInt("count") else null
+                        )
+                    )
+                }
             }
         }
         val metadata = o.opt("metadata")?.takeIf { it != JSONObject.NULL }?.toString()

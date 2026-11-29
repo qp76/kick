@@ -99,7 +99,7 @@ fun ChatSection(
 
     // Newest message first (the list is drawn with reverseLayout, so index 0 is the bottom)
     val visible = remember(chatMessages, hideCommands, hideBots, mutedSet) {
-        chatMessages.asReversed().distinctBy { it.id }.filter {
+        chatMessages.asReversed().filter {
             (!hideCommands || !it.content.startsWith("!")) &&
                 (!hideBots || it.sender.username.lowercase() !in KNOWN_BOTS) &&
                 it.sender.username.lowercase() !in mutedSet
@@ -230,7 +230,7 @@ fun ChatSection(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 6.dp)
                     ) {
-                        items(visible, key = { it.id }) { message ->
+                        items(visible, key = { it.id }, contentType = { "chat_message" }) { message ->
                             ChatMessageItem(
                                 message = message,
                                 textSize = textSize,
@@ -439,16 +439,16 @@ private fun buildChatText(
             withStyle(SpanStyle(color = Color(0xFF8A968E))) { append(formatTime(message.createdAt)); append(" ") }
         }
         if (showBadges) {
-            for (b in message.sender.identity.badges) {
+            for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {
                 if (!isKnownBadge(b.type)) continue
-                val key = "b_${b.type.lowercase().replace('-', '_')}"
+                val key = "b_${b.type.lowercase().replace('-', '_')}_${b.level ?: b.count ?: 0}_$badgeIndex"
                 appendInlineContent(key, "[badge]")
                 append(" ")
                 if (!inline.containsKey(key)) {
                     inline[key] = InlineTextContent(
                         Placeholder(badgeSize, badgeSize, PlaceholderVerticalAlign.Center)
                     ) {
-                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize())
+                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize(), b.imageUrl)
                     }
                 }
             }

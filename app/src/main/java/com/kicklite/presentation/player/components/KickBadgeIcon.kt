@@ -40,18 +40,24 @@ private object BadgeAssets {
  * (that is how you plug in Kick's original artwork); otherwise a lookalike is drawn in code.
  */
 @Composable
-fun KickBadgeIcon(type: String, modifier: Modifier = Modifier) {
+fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String? = null) {
     val context = LocalContext.current
     val assetFile = remember(type) {
         if (BadgeAssets.has(context, type)) BadgeAssets.fileFor(context, type) else null
     }
-    val request = remember(assetFile, type) {
+    val request = remember(assetFile, type, imageUrl) {
         ImageRequest.Builder(context)
             .data(
-                assetFile?.let { "file:///android_asset/badges/$it" }
+                imageUrl?.takeIf { it.startsWith("https://") }
+                    ?: assetFile?.let { "file:///android_asset/badges/$it" }
                     ?: "https://www.kickdatabase.com/kickBadges/$type.svg"
             )
-            .decoderFactory(SvgDecoder.Factory())
+            .apply {
+                val source = imageUrl.orEmpty().ifBlank { assetFile.orEmpty() }
+                if (source.endsWith(".svg", ignoreCase = true) || source.isBlank()) {
+                    decoderFactory(SvgDecoder.Factory())
+                }
+            }
             .crossfade(false)
             .build()
     }
@@ -65,7 +71,7 @@ fun KickBadgeIcon(type: String, modifier: Modifier = Modifier) {
     )
 }
 
-fun isKnownBadge(type: String): Boolean = type in KNOWN_BADGES
+fun isKnownBadge(type: String): Boolean = type.isNotBlank()
 
 private val KNOWN_BADGES = setOf(
     "trainwreckstv", "broadcaster", "moderator", "vip", "og", "founder", "verified",

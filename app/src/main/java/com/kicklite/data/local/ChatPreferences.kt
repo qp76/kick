@@ -73,7 +73,7 @@ class ChatPreferences @Inject constructor(
     /** Effective values used by the chat engine (performance mode caps history and slows batching). */
     fun effectiveMaxMessages(): Int =
         if (_performanceMode.value) minOf(100, _maxMessages.value.toInt()) else _maxMessages.value.toInt()
-    fun batchDelayMs(): Long = if (_performanceMode.value) 500L else 250L
+    fun batchDelayMs(): Long = if (_performanceMode.value) 160L else 100L
 
     fun setTextSize(v: Float) { _textSize.value = v; prefs.edit().putFloat(TEXT_SIZE, v).apply() }
     fun setCompact(v: Boolean) { _compact.value = v; prefs.edit().putBoolean(COMPACT, v).apply() }

@@ -3,48 +3,28 @@ package com.kicklite.designsystem.tokens
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 
-/** One consistent, clean platform sans-serif family across every Material text style. */
+/** Consistent platform sans-serif typography across the complete Material scale. */
 object KdsTypography {
-    private val sansBase = Typography(defaultFontFamily = FontFamily.SansSerif)
+    private fun TextStyle.sans() = copy(fontFamily = FontFamily.SansSerif)
 
-    val material = sansBase.copy(
-        titleLarge = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 28.sp,
-            letterSpacing = 0.sp
-        ),
-        titleMedium = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-            letterSpacing = 0.1.sp
-        ),
-        bodyLarge = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Normal,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
-            letterSpacing = 0.3.sp
-        ),
-        bodyMedium = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Normal,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            letterSpacing = 0.2.sp
-        ),
-        labelSmall = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.4.sp
+    val material: Typography = Typography().let { t ->
+        t.copy(
+            displayLarge = t.displayLarge.sans(),
+            displayMedium = t.displayMedium.sans(),
+            displaySmall = t.displaySmall.sans(),
+            headlineLarge = t.headlineLarge.sans(),
+            headlineMedium = t.headlineMedium.sans(),
+            headlineSmall = t.headlineSmall.sans(),
+            titleLarge = t.titleLarge.sans(),
+            titleMedium = t.titleMedium.sans(),
+            titleSmall = t.titleSmall.sans(),
+            bodyLarge = t.bodyLarge.sans(),
+            bodyMedium = t.bodyMedium.sans(),
+            bodySmall = t.bodySmall.sans(),
+            labelLarge = t.labelLarge.sans(),
+            labelMedium = t.labelMedium.sans(),
+            labelSmall = t.labelSmall.sans()
         )
-    )
+    }
 }

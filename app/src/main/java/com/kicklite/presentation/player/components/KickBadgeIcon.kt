@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 
@@ -44,23 +46,34 @@ fun KickBadgeIcon(type: String, modifier: Modifier = Modifier) {
         if (BadgeAssets.has(context, type)) BadgeAssets.fileFor(context, type) else null
     }
     if (assetFile != null) {
-        val request = remember(assetFile) {
+        val request = remember(assetFile, type) {
             ImageRequest.Builder(context)
-                .data("file:///android_asset/badges/$assetFile")
+                .data(
+                    if (assetFile != null) "file:///android_asset/badges/$assetFile"
+                    else "https://www.kickdatabase.com/kickBadges/$type.svg"
+                )
                 .decoderFactory(SvgDecoder.Factory())
+                .crossfade(false)
                 .build()
         }
-        AsyncImage(model = request, contentDescription = type, modifier = modifier)
-    } else {
-        Canvas(modifier = modifier.fillMaxSize()) { drawLookalike(type) }
+        SubcomposeAsyncImage(
+            model = request,
+            contentDescription = type,
+            modifier = modifier,
+            loading = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
+            error = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
+            success = { SubcomposeAsyncImageContent() }
+        )
+    }
     }
 }
 
 fun isKnownBadge(type: String): Boolean = type in KNOWN_BADGES
 
 private val KNOWN_BADGES = setOf(
-    "broadcaster", "moderator", "vip", "og", "founder", "verified",
-    "subscriber", "sub_gifter", "staff", "sidekick"
+    "trainwreckstv", "broadcaster", "moderator", "vip", "og", "founder", "verified",
+    "subscriber", "sub_gifter", "subgifter", "subgifter25", "subgifter50",
+    "subgifter100", "subgifter200", "staff", "sidekick", "mvp"
 )
 
 private fun DrawScope.poly(points: List<Pair<Float, Float>>, color: Color) {

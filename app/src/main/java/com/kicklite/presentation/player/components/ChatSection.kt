@@ -448,7 +448,7 @@ private fun buildChatText(
                     inline[key] = InlineTextContent(
                         Placeholder(badgeSize, badgeSize, PlaceholderVerticalAlign.Center)
                     ) {
-                        KickBadgeIcon(badgeAssetType(b.type), Modifier.fillMaxSize())
+                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize())
                     }
                 }
             }
@@ -504,8 +504,17 @@ private fun AnnotatedString.Builder.appendWithMentions(s: String, color: Color) 
 }
 
 
-private fun badgeAssetType(raw: String): String = when (raw.lowercase().replace('-', '_').replace(' ', '_')) {
-    "mod", "moderator" -> "moderator"
-    "mvp", "top_gifter", "gifter" -> "sub_gifter"
-    else -> raw.lowercase().replace('-', '_').replace(' ', '_')
+private fun badgeAssetType(raw: String, count: Int? = null): String {
+    val normalized = raw.lowercase().replace('-', '_').replace(' ', '_')
+    val tier = count?.takeIf { it in setOf(25, 50, 100, 200) }
+    return when (normalized) {
+        "mod", "moderator" -> "moderator"
+        "sub_gifter", "subgifter", "top_gifter", "gifter" ->
+            tier?.let { "subgifter$it" } ?: "subgifter"
+        "sub_gifter_25", "subgifter_25" -> "subgifter25"
+        "sub_gifter_50", "subgifter_50" -> "subgifter50"
+        "sub_gifter_100", "subgifter_100" -> "subgifter100"
+        "sub_gifter_200", "subgifter_200" -> "subgifter200"
+        else -> normalized
+    }
 }

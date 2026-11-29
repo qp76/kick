@@ -313,35 +313,36 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         val sender = o.optJSONObject("sender") ?: return null
         val identity = sender.optJSONObject("identity")
         val badges = ArrayList<ChatBadge>()
-        val badgesV2 = identity?.optJSONArray("badges_v2")
-        if (badgesV2 != null && badgesV2.length() > 0) {
-            // New Kick payload: selected global/collectable badges include native artwork and levels.
-            for (i in 0 until badgesV2.length()) {
-                val badge = badgesV2.optJSONObject(i) ?: continue
-                if (badge.has("selected") && !badge.optBoolean("selected", true)) continue
-                val name = badge.optString("name").ifBlank { badge.optString("badge_type") }
-                if (name.isBlank()) continue
-                val metadata = badge.optJSONObject("metadata")
-                val level = metadata?.optInt("level")?.takeIf { it > 0 }
+        // Legacy channel roles (moderator/VIP/OG/subscriber/gifter) and v2
+        // global/collectable badges are separate lists in Kick's payload.
+        identity?.optJSONArray("badges")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val badge = arr.optJSONObject(i) ?: continue
                 badges.add(
                     ChatBadge(
-                        type = name,
-                        text = name,
-                        count = level,
-                        imageUrl = badge.optString("image_url").takeIf { it.startsWith("https://") },
-                        level = level
+                        type = badge.optString("type"),
+                        text = badge.optString("text"),
+                        count = if (badge.has("count")) badge.optInt("count") else null
                     )
                 )
             }
-        } else {
-            identity?.optJSONArray("badges")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val badge = arr.optJSONObject(i) ?: continue
+        }
+        identity?.optJSONArray("badges_v2")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val badge = arr.optJSONObject(i) ?: continue
+                if (badge.has("selected") && !badge.optBoolean("selected", true)) continue
+                val name = badge.optString("name").ifBlank { badge.optString("badge_type") }
+                if (name.isBlank()) continue
+                val level = badge.optJSONObject("metadata")?.optInt("level")?.takeIf { it > 0 }
+                val image = badge.optString("image_url").takeIf { it.startsWith("https://") }
+                if (badges.none { it.type.equals(name, ignoreCase = true) && it.imageUrl == image }) {
                     badges.add(
                         ChatBadge(
-                            badge.optString("type"),
-                            badge.optString("text"),
-                            if (badge.has("count")) badge.optInt("count") else null
+                            type = name,
+                            text = name,
+                            count = level,
+                            imageUrl = image,
+                            level = level
                         )
                     )
                 }

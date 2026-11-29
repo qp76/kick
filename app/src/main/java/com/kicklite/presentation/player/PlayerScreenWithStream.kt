@@ -489,6 +489,7 @@ fun PlayerScreenWithStream(
                                     // One-tap chat opens the landscape player layout.
                                     IconButton(
                                         onClick = {
+                                            viewModel.setChatEnabled(true)
                                             showSideChat = true
                                             if (!state.isFullscreen) viewModel.onFullscreenToggle()
                                         },

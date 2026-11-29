@@ -16,7 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,9 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.R
-import com.kicklite.designsystem.components.KdsSectionHeader
 import com.kicklite.designsystem.components.KdsSegmentedControl
 import com.kicklite.designsystem.components.KdsSurfaceCard
 import com.kicklite.domain.model.ThemePreference
@@ -56,8 +56,8 @@ fun SettingsScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(R.string.settings_title)) },
+        CenterAlignedTopAppBar(
+            title = { Text(stringResource(R.string.settings_title), textAlign = TextAlign.Center) },
             navigationIcon = {
                 IconButton(onClick = onNavigateBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -71,7 +71,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
-                KdsSectionHeader(title = stringResource(R.string.settings_theme_section_title))
+                SettingsSectionHeader(title = stringResource(R.string.settings_theme_section_title))
                 KdsSurfaceCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(18.dp),
@@ -80,7 +80,9 @@ fun SettingsScreen(
                         Text(
                             stringResource(R.string.settings_theme_section_description),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
                         )
                         KdsSegmentedControl(
                             options = themeOptions,
@@ -99,7 +101,7 @@ fun SettingsScreen(
                 }
             }
             item {
-                KdsSectionHeader(title = stringResource(R.string.settings_playback_data_section_title))
+                SettingsSectionHeader(title = stringResource(R.string.settings_playback_data_section_title))
                 KdsSurfaceCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                         PreferenceSwitchRow(
@@ -118,7 +120,7 @@ fun SettingsScreen(
                 }
             }
             item {
-                KdsSectionHeader(title = "Interface & experience")
+                SettingsSectionHeader(title = "Interface & experience")
                 KdsSurfaceCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                         PreferenceSwitchRow(
@@ -147,6 +149,17 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun SettingsSectionHeader(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
 private fun PreferenceSwitchRow(
     title: String,
     description: String,
@@ -159,10 +172,11 @@ private fun PreferenceSwitchRow(
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }

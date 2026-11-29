@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -164,9 +163,11 @@ fun HomeScreen(
                 )
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { viewModel.toggleLanguageFilter() }) {
-                Icon(Icons.Default.Language, contentDescription = "Language", tint = PageText)
-            }
+            LanguageFilter(
+                selectedLanguage = state.selectedLanguage,
+                onLanguageSelected = viewModel::selectLanguage,
+                onClearFilter = viewModel::clearLanguageFilter
+            )
             IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                 if (state.isRefreshing) {
                     CircularProgressIndicator(
@@ -205,16 +206,6 @@ fun HomeScreen(
                         "Explore creators streaming right now",
                         color = MutedText,
                         style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            if (state.showLanguageFilter) {
-                item {
-                    LanguageFilter(
-                        selectedLanguage = state.selectedLanguage,
-                        onLanguageSelected = viewModel::selectLanguage,
-                        onClearFilter = viewModel::clearLanguageFilter
                     )
                 }
             }

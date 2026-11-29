@@ -1,23 +1,29 @@
 package com.kicklite.presentation.home.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kicklite.R
 
-data class Language(
+private data class StreamLanguage(
     val code: String?,
     val name: String,
     val flag: String
@@ -30,99 +36,77 @@ fun LanguageFilter(
     onClearFilter: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expanded by remember { mutableStateOf(false) }
     val languages = listOf(
-        Language(null, stringResource(R.string.language_all), "🌍"),
-        Language("tr", stringResource(R.string.language_name_turkish), "🇹🇷"),
-        Language("en", stringResource(R.string.language_name_english), "🇺🇸"),
-        Language("es", stringResource(R.string.language_name_spanish), "🇪🇸"),
-        Language("de", stringResource(R.string.language_name_german), "🇩🇪"),
-        Language("fr", stringResource(R.string.language_name_french), "🇫🇷"),
-        Language("pt", stringResource(R.string.language_name_portuguese), "🇵🇹"),
-        Language("ru", stringResource(R.string.language_name_russian), "🇷🇺"),
-        Language("ja", stringResource(R.string.language_name_japanese), "🇯🇵"),
-        Language("ko", stringResource(R.string.language_name_korean), "🇰🇷")
+        StreamLanguage(null, stringResource(R.string.language_all), "🌍"),
+        StreamLanguage("en", "English", "🇺🇸"),
+        StreamLanguage("ar", "العربية", "🇩🇿"),
+        StreamLanguage("tr", "Türkçe", "🇹🇷"),
+        StreamLanguage("fr", "Français", "🇫🇷"),
+        StreamLanguage("es", "Español", "🇪🇸"),
+        StreamLanguage("de", "Deutsch", "🇩🇪"),
+        StreamLanguage("pt", "Português", "🇵🇹"),
+        StreamLanguage("it", "Italiano", "🇮🇹"),
+        StreamLanguage("ru", "Русский", "🇷🇺"),
+        StreamLanguage("uk", "Українська", "🇺🇦"),
+        StreamLanguage("pl", "Polski", "🇵🇱"),
+        StreamLanguage("nl", "Nederlands", "🇳🇱"),
+        StreamLanguage("sv", "Svenska", "🇸🇪"),
+        StreamLanguage("ja", "日本語", "🇯🇵"),
+        StreamLanguage("ko", "한국어", "🇰🇷"),
+        StreamLanguage("zh", "中文", "🇨🇳"),
+        StreamLanguage("th", "ไทย", "🇹🇭")
     )
+    val selected = languages.firstOrNull { it.code == selectedLanguage } ?: languages.first()
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        // Header with clear button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    androidx.compose.foundation.layout.Box(modifier = modifier) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            shape = RoundedCornerShape(14.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 11.dp, vertical = 7.dp)
         ) {
-            Text(
-                text = stringResource(R.string.filter_by_language_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            
-            if (selectedLanguage != null) {
-                IconButton(
-                    onClick = onClearFilter,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Clear,
-                        contentDescription = stringResource(R.string.clear_filter),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Language chips
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp)
-        ) {
-            items(languages) { language ->
-                LanguageChip(
-                    language = language,
-                    isSelected = selectedLanguage == language.code,
-                    onClick = { onLanguageSelected(language.code) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(selected.flag)
+                Text(
+                    selected.name,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LanguageChip(
-    language: Language,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // Stable custom chip implementation
-    val containerColor = if (isSelected) com.kicklite.ui.theme.KickGreen else MaterialTheme.colorScheme.surfaceVariant
-    val contentColor = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        modifier = modifier
-            .defaultMinSize(minHeight = 32.dp)
-            .padding(vertical = 2.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        tonalElevation = if (isSelected) 2.dp else 0.dp,
-        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.width(220.dp)
         ) {
-            Text(text = language.flag)
-            Text(
-                text = language.name,
-                style = MaterialTheme.typography.labelLarge
-            )
+            languages.forEach { language ->
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(language.flag)
+                            Text(language.name, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    },
+                    onClick = {
+                        expanded = false
+                        if (language.code == null) onClearFilter()
+                        else onLanguageSelected(language.code)
+                    },
+                    leadingIcon = if (language.code == selectedLanguage) {
+                        { Text("✓", color = MaterialTheme.colorScheme.primary) }
+                    } else null
+                )
+            }
         }
     }
 }

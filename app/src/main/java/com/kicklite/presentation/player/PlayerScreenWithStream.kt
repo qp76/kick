@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -13,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.*
@@ -45,6 +48,7 @@ fun PlayerScreenWithStream(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showSideChat by remember(stream.channel.slug) { mutableStateOf(false) }
+    var portraitChatVisible by remember(stream.channel.slug) { mutableStateOf(true) }
 
     // Track player screen state in MainActivity
     DisposableEffect(Unit) {
@@ -533,28 +537,53 @@ fun PlayerScreenWithStream(
                                     )
                                 }
 
-                                // Chat section (2/3 of screen)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(2f)
+                                // Chat slides completely below the player when dismissed.
+                                AnimatedVisibility(
+                                    visible = portraitChatVisible,
+                                    modifier = Modifier.fillMaxWidth().weight(2f),
+                                    enter = slideInVertically(
+                                        animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                    ) { fullHeight -> fullHeight } + fadeIn(animationSpec = tween(220)),
+                                    exit = slideOutVertically(
+                                        animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                    ) { fullHeight -> fullHeight } + fadeOut(animationSpec = tween(180))
                                 ) {
                                     ChatSection(
                                         chatMessages = state.chatMessages,
                                         pinnedMessage = state.pinnedMessage,
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
                                         modifier = Modifier.fillMaxSize(),
-                                        onClose = { viewModel.setChatEnabled(false) }
-                                    )
-                                    if (!state.isChatEnabled) {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Button(onClick = { viewModel.setChatEnabled(true) }) {
-                                                Text(stringResource(R.string.show_chat))
-                                            }
+                                        onClose = {
+                                            portraitChatVisible = false
+                                            viewModel.setChatEnabled(false)
                                         }
+                                    )
+                                }
+
+                                // Minimal handle appears only after the chat has fully slid away.
+                                AnimatedVisibility(
+                                    visible = !portraitChatVisible,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 14.dp),
+                                    enter = fadeIn(animationSpec = tween(180)),
+                                    exit = fadeOut(animationSpec = tween(120))
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            portraitChatVisible = true
+                                            viewModel.setChatEnabled(true)
+                                        },
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .background(Color.Black.copy(alpha = 0.68f), CircleShape)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = stringResource(R.string.show_chat),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(30.dp)
+                                        )
                                     }
                                 }
                             }

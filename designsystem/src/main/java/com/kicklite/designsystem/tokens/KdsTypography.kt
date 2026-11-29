@@ -6,9 +6,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Typography scale. Uses the platform sans family until bundled font assets are added. */
+/** One consistent, clean platform sans-serif family across every Material text style. */
 object KdsTypography {
-    val material = Typography(
+    private val sansBase = Typography(defaultFontFamily = FontFamily.SansSerif)
+
+    val material = sansBase.copy(
         titleLarge = TextStyle(
             fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.Bold,

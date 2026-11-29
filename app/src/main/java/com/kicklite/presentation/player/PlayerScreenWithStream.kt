@@ -536,20 +536,15 @@ fun PlayerScreenWithStream(
                                         modifier = Modifier.fillMaxSize()
                                     )
 // Minimal handle appears only after the chat has fully slid away.
-                                AnimatedVisibility(
-                                    visible = !portraitChatVisible,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 14.dp),
-                                    enter = fadeIn(animationSpec = tween(180)),
-                                    exit = fadeOut(animationSpec = tween(120))
-                                ) {
+                                if (!portraitChatVisible) {
                                     IconButton(
                                         onClick = {
                                             portraitChatVisible = true
                                             viewModel.setChatEnabled(true)
                                         },
                                         modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 14.dp)
                                             .size(44.dp)
                                             .background(Color.Black.copy(alpha = 0.68f), CircleShape)
                                     ) {

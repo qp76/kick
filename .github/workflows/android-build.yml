@@ -69,7 +69,7 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$SOURCE_APK" | tee apk-badging.txt
           grep -q "package: name='com.kicklite'" apk-badging.txt
           unzip -t "$SOURCE_APK" >/dev/null
-          unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\\.dex' >/dev/null
+          unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\.dex' >/dev/null
           cp "$SOURCE_APK" kick-lite.apk
           sha256sum kick-lite.apk
           ls -lh kick-lite.apk

@@ -4,10 +4,10 @@ import com.google.gson.annotations.SerializedName
 import com.kicklite.domain.model.ChatBadge
 
 data class ChatBadgeDto(
-    @SerializedName(value = "type", alternate = ["name", "badge_type"])
-    val type: String,
+    @SerializedName(value = "type", alternate = ["badge_type"])
+    val type: String = "",
     @SerializedName(value = "text", alternate = ["name"])
-    val text: String,
+    val text: String = "",
     @SerializedName("count")
     val count: Int? = null,
     @SerializedName("image_url")

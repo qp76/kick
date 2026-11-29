@@ -5,23 +5,36 @@ import com.kicklite.domain.model.ChatIdentity
 import com.kicklite.domain.model.ChatMessage
 import com.kicklite.domain.model.ChatSender
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONObject
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Live Kick chat over Kick's Pusher WebSocket. No login needed. Reconnects by itself. */
+/**
+ * Kick live chat transport.
+ *
+ * Kick now prefers Centrifugo and may still return Pusher for compatibility.
+ * Resolve the provider at connection time instead of pinning the app to the
+ * legacy Pusher endpoint. The channel is public and requires no user login.
+ */
 @Singleton
 class KickChatSocket @Inject constructor(client: OkHttpClient) {
 
@@ -32,105 +45,277 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         data class Pinned(val message: ChatMessage?) : Event
     }
 
-    private val wsClient: OkHttpClient = client.newBuilder()
+    private data class RealtimeConnection(val provider: String, val url: String, val appKey: String = "")
+
+    private val wsClient = client.newBuilder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .pingInterval(20, TimeUnit.SECONDS)
         .build()
 
     fun connect(chatroomId: Long): Flow<Event> = callbackFlow {
-        var socket: WebSocket? = null
-
         val job = launch {
             while (isActive) {
                 val finished = CompletableDeferred<Unit>()
-                val request = Request.Builder().url(URL).build()
-                socket = wsClient.newWebSocket(request, object : WebSocketListener() {
-                    override fun onMessage(webSocket: WebSocket, text: String) {
-                        try {
-                            val json = JSONObject(text)
-                            val name = json.optString("event")
-                            when {
-                                name == "pusher:connection_established" -> {
-                                    val sub = JSONObject()
-                                        .put("event", "pusher:subscribe")
-                                        .put(
-                                            "data",
-                                            JSONObject().put("auth", "").put("channel", "chatrooms.$chatroomId.v2")
-                                        )
-                                    webSocket.send(sub.toString())
-                                }
-                                name == "pusher_internal:subscription_succeeded" -> trySend(Event.Connected)
-                                name == "pusher:ping" ->
-                                    webSocket.send("""{"event":"pusher:pong","data":{}}""")
-                                name.endsWith("PinnedMessageCreatedEvent") -> {
-                                    val msg = JSONObject(json.optString("data")).optJSONObject("message")
-                                    trySend(Event.Pinned(msg?.let { parseMessageObject(it) }))
-                                }
-                                name.endsWith("PinnedMessageDeletedEvent") -> trySend(Event.Pinned(null))
-                                name.endsWith("ChatMessageEvent") -> {
-                                    parseMessage(json.optString("data"))?.let { trySend(Event.Message(it)) }
-                                }
+                var connected = false
+                var provider = "centrifugo"
+                var socket: WebSocket? = null
+
+                try {
+                    val resolved = withContext(Dispatchers.IO) { resolveRealtime() }
+                    provider = resolved.provider
+                    val token = if (provider == "centrifugo") {
+                        withContext(Dispatchers.IO) { fetchGuestToken() }
+                    } else ""
+                    val request = Request.Builder().url(resolved.url).build()
+
+                    socket = wsClient.newWebSocket(request, object : WebSocketListener() {
+                        override fun onOpen(webSocket: WebSocket, response: Response) {
+                            if (provider == "centrifugo") {
+                                webSocket.send(
+                                    JSONObject()
+                                        .put("id", 1)
+                                        .put("connect", JSONObject().put("token", token).put("name", "android"))
+                                        .toString()
+                                )
                             }
-                        } catch (_: Exception) {
-                            // Ignore malformed frames
                         }
-                    }
 
-                    override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                        finished.complete(Unit)
-                    }
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            try {
+                                // Centrifugo may combine multiple JSON replies in one frame.
+                                text.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+                                    val frame = JSONObject(line)
+                                    if (provider == "pusher") {
+                                        handlePusherFrame(frame, webSocket) { event ->
+                                            if (event is Event.Connected) connected = true
+                                            trySend(event)
+                                        }
+                                    } else {
+                                        when {
+                                            frame.has("connect") -> {
+                                                if (!connected) {
+                                                    connected = true
+                                                    webSocket.send(
+                                                        JSONObject()
+                                                            .put("id", 2)
+                                                            .put("subscribe", JSONObject().put("channel", "chatrooms.$chatroomId.v2"))
+                                                            .toString()
+                                                    )
+                                                    trySend(Event.Connected)
+                                                }
+                                            }
+                                            frame.has("push") -> {
+                                                val push = frame.optJSONObject("push") ?: return@forEach
+                                                val pub = push.optJSONObject("pub") ?: return@forEach
+                                                val payload = pub.optJSONObject("data") ?: return@forEach
+                                                dispatchKickEvent(
+                                                    payload.optString("event"),
+                                                    payload.opt("data"),
+                                                    webSocket
+                                                ) { trySend(it) }
+                                            }
+                                            line.trim() == "{}" -> webSocket.send("{}")
+                                            frame.has("error") -> {
+                                                // Let the reconnect loop obtain fresh credentials.
+                                                webSocket.close(1011, "Centrifugo command error")
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (_: Exception) {
+                                // Ignore malformed or non-chat protocol frames; keep the socket alive.
+                            }
+                        }
 
-                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                        finished.complete(Unit)
-                    }
-                })
-                finished.await()
-                trySend(Event.Disconnected)
-                delay(3000)
+                        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                            finished.complete(Unit)
+                        }
+
+                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                            finished.complete(Unit)
+                        }
+                    })
+
+                    finished.await()
+                } catch (_: Exception) {
+                    // A temporary provider/API/network failure is retried below.
+                } finally {
+                    socket?.cancel()
+                    if (connected) trySend(Event.Disconnected)
+                }
+                delay(1500)
             }
         }
 
-        awaitClose {
-            job.cancel()
-            socket?.cancel()
+        awaitClose { job.cancel() }
+    }.buffer(Channel.UNLIMITED)
+
+    private fun resolveRealtime(): RealtimeConnection {
+        val clientId = UUID.randomUUID().toString()
+        val accepted = org.json.JSONArray()
+            .put(JSONObject().put("provider", "centrifugo"))
+            .put(JSONObject().put("provider", "pusher"))
+        val body = JSONObject()
+            .put("client", JSONObject().put("id", clientId).put("type", "web"))
+            .put("capabilities", JSONObject().put("accepted_providers", accepted))
+        val response = postJson(CONNECTION_URL, body)
+        val connections = response.optJSONObject("data")?.optJSONArray("connections")
+        if (connections != null) {
+            for (i in 0 until connections.length()) {
+                val entry = connections.optJSONObject(i) ?: continue
+                val provider = entry.optString("provider")
+                val credentials = entry.optJSONObject("credentials") ?: continue
+                if (provider == "centrifugo") {
+                    val url = credentials.optString("url")
+                    if (url.startsWith("wss://")) return RealtimeConnection(provider, url)
+                }
+                if (provider == "pusher") {
+                    val key = credentials.optString("app_key")
+                    val cluster = credentials.optString("cluster")
+                    if (key.isNotBlank() && cluster.isNotBlank()) {
+                        return RealtimeConnection(
+                            provider,
+                            "wss://ws-$cluster.pusher.com/app/$key?protocol=7&client=js&version=8.4.0&flash=false",
+                            key
+                        )
+                    }
+                }
+            }
+        }
+        // If Kick's provider resolver is temporarily unavailable, try the legacy
+        // endpoint. The next reconnect asks Kick again and can switch providers.
+        return RealtimeConnection(
+            "pusher",
+            "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false"
+        )
+    }
+
+    private fun fetchGuestToken(): String {
+        val clientId = UUID.randomUUID().toString()
+        val response = postJson(TOKEN_URL, JSONObject().put("client_id", clientId))
+        return response.optJSONObject("data")?.optString("token")
+            ?.takeIf { it.isNotBlank() } ?: error("Kick realtime token missing")
+    }
+
+    private fun postJson(url: String, json: JSONObject): JSONObject {
+        val body = json.toString().toRequestBody(JSON_MEDIA_TYPE)
+        val request = Request.Builder()
+            .url(url)
+            .post(body)
+            .header("Accept", "application/json")
+            .header("User-Agent", "KickLite/1.0 (Android)")
+            .build()
+        wsClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("Kick realtime HTTP ${response.code}")
+            return JSONObject(response.body?.string().orEmpty())
         }
     }
 
-    private fun parseMessage(data: String): ChatMessage? = parseMessageObject(JSONObject(data))
+    private fun handlePusherFrame(
+        frame: JSONObject,
+        webSocket: WebSocket,
+        emit: (Event) -> Unit
+    ) {
+        val name = frame.optString("event")
+        when {
+            name == "pusher:connection_established" -> {
+                webSocket.send(
+                    JSONObject().put("event", "pusher:subscribe")
+                        .put("data", JSONObject().put("auth", "").put("channel", "chatrooms.${frame.optString("chatroom_id")}.v2"))
+                        .toString()
+                )
+            }
+            name == "pusher_internal:subscription_succeeded" -> emit(Event.Connected)
+            name == "pusher:ping" -> webSocket.send("""{"event":"pusher:pong","data":{}}""")
+            name.endsWith("PinnedMessageCreatedEvent") -> {
+                val payload = asJsonObject(frame.opt("data"))
+                val message = payload?.optJSONObject("message")?.let(::parseMessageObject)
+                emit(Event.Pinned(message))
+            }
+            name.endsWith("PinnedMessageDeletedEvent") -> emit(Event.Pinned(null))
+            name.endsWith("ChatMessageEvent") || name.endsWith("ChatMessageSentEvent") -> {
+                parseEventMessage(frame.opt("data"))?.let { emit(Event.Message(it)) }
+            }
+        }
+    }
+
+    private fun dispatchKickEvent(
+        name: String,
+        rawData: Any?,
+        webSocket: WebSocket,
+        emit: (Event) -> Unit
+    ) {
+        when {
+            name.endsWith("PinnedMessageCreatedEvent") -> {
+                val payload = asJsonObject(rawData)
+                emit(Event.Pinned(payload?.optJSONObject("message")?.let(::parseMessageObject)))
+            }
+            name.endsWith("PinnedMessageDeletedEvent") -> emit(Event.Pinned(null))
+            name.endsWith("ChatMessageEvent") || name.endsWith("ChatMessageSentEvent") -> {
+                parseEventMessage(rawData)?.let { emit(Event.Message(it)) }
+            }
+        }
+    }
+
+    private fun parseEventMessage(raw: Any?): ChatMessage? {
+        val payload = asJsonObject(raw) ?: return null
+        // Current Kick event is a direct ChatMessageEvent payload. Older clients
+        // sometimes wrapped the message one level deeper.
+        val message = payload.optJSONObject("message") ?: payload
+        return parseMessageObject(message)
+    }
+
+    private fun asJsonObject(raw: Any?): JSONObject? = try {
+        when (raw) {
+            is JSONObject -> raw
+            is String -> JSONObject(raw)
+            else -> null
+        }
+    } catch (_: Exception) {
+        null
+    }
 
     private fun parseMessageObject(o: JSONObject): ChatMessage? {
         val id = o.optString("id")
-        if (id.isEmpty()) return null
-        val type = o.optString("type", "message")
+        if (id.isBlank()) return null
+        val type = o.optString("type", "message").ifBlank { "message" }
         if (type != "message" && type != "reply") return null
-        val s = o.optJSONObject("sender") ?: return null
-        val identity = s.optJSONObject("identity")
+        val sender = o.optJSONObject("sender") ?: return null
+        val identity = sender.optJSONObject("identity")
         val badges = ArrayList<ChatBadge>()
         identity?.optJSONArray("badges")?.let { arr ->
             for (i in 0 until arr.length()) {
-                val b = arr.optJSONObject(i) ?: continue
-                badges.add(ChatBadge(b.optString("type"), b.optString("text"), if (b.has("count")) b.optInt("count") else null))
+                val badge = arr.optJSONObject(i) ?: continue
+                badges.add(
+                    ChatBadge(
+                        badge.optString("type"),
+                        badge.optString("text"),
+                        if (badge.has("count")) badge.optInt("count") else null
+                    )
+                )
             }
         }
-        val meta = o.opt("metadata")?.takeIf { it != JSONObject.NULL }?.toString()
+        val metadata = o.opt("metadata")?.takeIf { it != JSONObject.NULL }?.toString()
         return ChatMessage(
             id = id,
             chatId = o.optLong("chatroom_id"),
-            userId = s.optLong("id"),
+            userId = sender.optLong("id"),
             content = o.optString("content"),
             type = type,
-            metadata = meta,
+            metadata = metadata,
             sender = ChatSender(
-                id = s.optLong("id"),
-                slug = s.optString("slug"),
-                username = s.optString("username"),
-                identity = ChatIdentity(identity?.optString("color") ?: "", badges)
+                id = sender.optLong("id"),
+                slug = sender.optString("slug"),
+                username = sender.optString("username"),
+                identity = ChatIdentity(identity?.optString("color").orEmpty(), badges)
             ),
             createdAt = o.optString("created_at")
         )
     }
 
     private companion object {
-        const val URL = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false"
+        val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        const val CONNECTION_URL = "https://web.kick.com/api/v1/realtime/connection"
+        const val TOKEN_URL = "https://web.kick.com/api/v1/realtime/auth/connection"
     }
 }

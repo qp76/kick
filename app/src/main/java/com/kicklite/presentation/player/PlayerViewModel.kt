@@ -498,10 +498,10 @@ class PlayerViewModel @Inject constructor(
         
         chatRefreshJob = viewModelScope.launch {
             while (coroutineContext[Job]?.isActive == true && currentChannelId == channelId) {
-                // WebSocket is the live path. History is only a recovery path: poll slowly
-                // while connected, and more frequently only while the socket is reconnecting.
-                delay(if (socketConnected) 30_000L else 2_500L)
-                if (!socketConnected) loadChatHistory(channelId)
+                // WebSocket remains the instant path. Keep a light history safety-net
+                // even while connected so a silently stalled subscription cannot freeze chat.
+                delay(if (socketConnected) 15_000L else 3_000L)
+                loadChatHistory(channelId)
             }
         }
     }

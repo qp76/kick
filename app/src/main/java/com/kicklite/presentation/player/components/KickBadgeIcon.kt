@@ -45,27 +45,24 @@ fun KickBadgeIcon(type: String, modifier: Modifier = Modifier) {
     val assetFile = remember(type) {
         if (BadgeAssets.has(context, type)) BadgeAssets.fileFor(context, type) else null
     }
-    if (assetFile != null) {
-        val request = remember(assetFile, type) {
-            ImageRequest.Builder(context)
-                .data(
-                    if (assetFile != null) "file:///android_asset/badges/$assetFile"
-                    else "https://www.kickdatabase.com/kickBadges/$type.svg"
-                )
-                .decoderFactory(SvgDecoder.Factory())
-                .crossfade(false)
-                .build()
-        }
-        SubcomposeAsyncImage(
-            model = request,
-            contentDescription = type,
-            modifier = modifier,
-            loading = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
-            error = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
-            success = { SubcomposeAsyncImageContent() }
-        )
+    val request = remember(assetFile, type) {
+        ImageRequest.Builder(context)
+            .data(
+                assetFile?.let { "file:///android_asset/badges/$it" }
+                    ?: "https://www.kickdatabase.com/kickBadges/$type.svg"
+            )
+            .decoderFactory(SvgDecoder.Factory())
+            .crossfade(false)
+            .build()
     }
-    }
+    SubcomposeAsyncImage(
+        model = request,
+        contentDescription = type,
+        modifier = modifier,
+        loading = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
+        error = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
+        success = { SubcomposeAsyncImageContent() }
+    )
 }
 
 fun isKnownBadge(type: String): Boolean = type in KNOWN_BADGES

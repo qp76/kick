@@ -509,6 +509,33 @@ fun PlayerScreenWithStream(
                                         )
                                     }
 
+                                // Minimal handle appears only after the chat has fully slid away.
+                                AnimatedVisibility(
+                                    visible = !portraitChatVisible,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 14.dp),
+                                    enter = fadeIn(animationSpec = tween(180)),
+                                    exit = fadeOut(animationSpec = tween(120))
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            portraitChatVisible = true
+                                            viewModel.setChatEnabled(true)
+                                        },
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .background(Color.Black.copy(alpha = 0.68f), CircleShape)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = stringResource(R.string.show_chat),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+                                }
+
                                     // Video controls overlay
                                     VideoPlayerControls(
                                         isPlaying = state.isPlaying,
@@ -560,32 +587,7 @@ fun PlayerScreenWithStream(
                                     )
                                 }
 
-                                // Minimal handle appears only after the chat has fully slid away.
-                                AnimatedVisibility(
-                                    visible = !portraitChatVisible,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 14.dp),
-                                    enter = fadeIn(animationSpec = tween(180)),
-                                    exit = fadeOut(animationSpec = tween(120))
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            portraitChatVisible = true
-                                            viewModel.setChatEnabled(true)
-                                        },
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .background(Color.Black.copy(alpha = 0.68f), CircleShape)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.KeyboardArrowUp,
-                                            contentDescription = stringResource(R.string.show_chat),
-                                            tint = Color.White,
-                                            modifier = Modifier.size(30.dp)
-                                        )
-                                    }
-                                }
+
                             }
                         }
                     }

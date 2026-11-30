@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -102,7 +102,7 @@ fun KdsFloatingNavBar(
                 Text(
                     text = item.label,
                     modifier = Modifier.padding(top = 4.dp),
-                    color = if (selected) KdsColor.DarkText else KdsColor.DarkTextMuted,
+                    color = if (selected) Color.White else KdsColor.DarkTextMuted,
                     fontSize = 11.sp,
                     lineHeight = 12.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

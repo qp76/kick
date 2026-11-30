@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,32 +41,23 @@ fun QualitySelector(
         println("DEBUG QualitySelector: ${quality.name} (${quality.id})")
     }
     
-    // Quality button (shows mode when a non-normal mode is active) 
+    // Compact overflow control, similar to modern video players.
     FilledTonalButton(
-        onClick = { 
-            println("DEBUG QualitySelector: Button clicked, showing dialog")
-            showDialog = true 
-        },
+        onClick = { showDialog = true },
         modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = Color.Black.copy(alpha = 0.6f),
+            containerColor = Color.Black.copy(alpha = 0.28f),
             contentColor = Color.White
         )
     ) {
         Icon(
-            imageVector = Icons.Default.Settings,
-            contentDescription = stringResource(R.string.quality_settings),
-            modifier = Modifier.size(16.dp)
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = "Playback options",
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(modifier = Modifier.width(4.dp))
-        val buttonLabel = when (currentMode) {
-            PlaybackMode.CHAT_ONLY -> stringResource(R.string.mode_chat_only)
-            PlaybackMode.AUDIO_WITH_CHAT -> stringResource(R.string.mode_audio_chat)
-            else -> selectedQuality.name
-        }
-        Text(text = buttonLabel, style = MaterialTheme.typography.bodySmall)
     }
-    
+
     // Quality selection dialog
     if (showDialog) {
         QualitySelectionDialog(
@@ -109,7 +100,7 @@ private fun QualitySelectionDialog(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.video_quality),
+                    text = "Playback options",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 16.dp)

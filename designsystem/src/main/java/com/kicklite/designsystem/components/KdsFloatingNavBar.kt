@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,8 +49,7 @@ fun KdsFloatingNavBar(
     val items = listOf(
         NavItem("home", "Home", Icons.Default.Home),
         NavItem("search", "Search", Icons.Default.Search),
-        NavItem("following", "Following", Icons.Default.Favorite),
-        NavItem("settings", "Settings", Icons.Default.Settings)
+        NavItem("following", "Following", Icons.Default.FavoriteBorder)
     )
 
     Row(
@@ -59,7 +57,7 @@ fun KdsFloatingNavBar(
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 9.dp)
             .clip(RoundedCornerShape(30.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xBFE4E8DD), Color(0x6B79A69A), Color(0xA6111318))))
+            .background(Brush.verticalGradient(listOf(Color(0xF01B1D21), Color(0xF00D0E10))))
             .border(
                 1.dp,
                 Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), KdsColor.DarkOutline.copy(alpha = 0.20f))),
@@ -79,12 +77,12 @@ fun KdsFloatingNavBar(
                     .clip(RoundedCornerShape(23.dp))
                     .background(
                         if (selected) Brush.linearGradient(
-                            listOf(Color(0x8879A69A), Color(0x66193B40))
+                            listOf(Color(0xFF34383F), Color(0xFF24272D))
                         ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     )
                     .border(
                         if (selected) 1.dp else 0.dp,
-                        if (selected) KdsColor.Brand.copy(alpha = 0.58f) else Color.Transparent,
+                        if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent,
                         RoundedCornerShape(23.dp)
                     )
                     .clickable {
@@ -99,7 +97,7 @@ fun KdsFloatingNavBar(
                     imageVector = item.icon,
                     contentDescription = item.label,
                     modifier = Modifier.size(22.dp),
-                    tint = if (selected) KdsColor.DarkText else Color(0xFF8B9099)
+                    tint = if (selected) Color.White else Color(0xFF8B9099)
                 )
                 Text(
                     text = item.label,

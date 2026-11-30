@@ -47,7 +47,6 @@ class PlayerViewModel @Inject constructor(
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
-    private var chatRefreshJob: Job? = null
     private var chatHistoryJob: Job? = null
     private var liveStatusJob: Job? = null
     private var currentChannelId: Long? = null
@@ -115,8 +114,6 @@ class PlayerViewModel @Inject constructor(
         resetChatState()
         if (_state.value.isChatEnabled) {
             loadChatHistory(stream.channel.id)
-            // Start auto refresh for chat
-            startChatAutoRefresh(stream.channel.id)
         }
         
         // Start auto refresh for live status
@@ -218,7 +215,10 @@ class PlayerViewModel @Inject constructor(
         if (socketJob != null) return
         val job = viewModelScope.launch {
             launch {
-                chatSocket.connect(room).collect { ev ->
+                val channelId = _state.value.stream?.channel?.id
+            ?: _state.value.channelDetails?.user?.id
+            ?: room
+        chatSocket.connect(room, channelId).collect { ev ->
                     when (ev) {
                         is KickChatSocket.Event.Connected -> socketConnected = true
                         is KickChatSocket.Event.Disconnected -> socketConnected = false
@@ -485,25 +485,13 @@ class PlayerViewModel @Inject constructor(
         }
     }
     
-    private fun startChatAutoRefresh(channelId: Long) {
-        // Cancel previous refresh job if exists
-        chatRefreshJob?.cancel()
-        currentChannelId = channelId
-        
-        chatRefreshJob = viewModelScope.launch {
-            while (coroutineContext[Job]?.isActive == true && currentChannelId == channelId) {
-                // WebSocket remains the instant path. Keep a light history safety-net
-                // even while connected so a silently stalled subscription cannot freeze chat.
-                delay(if (socketConnected) 15_000L else 3_000L)
-                loadChatHistory(channelId)
-            }
-        }
-    }
-    
+    /**
+     * The websocket is the live delivery path. Do not poll chat history on a timer:
+     * polling creates visible bursts and duplicates the event stream. History is
+     * loaded once on entry; the socket reconnect loop owns subsequent delivery.
+     */
     private fun stopChatAutoRefresh() {
         stopSocket()
-        chatRefreshJob?.cancel()
-        chatRefreshJob = null
         currentChannelId = null
     }
 

@@ -55,7 +55,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         .pingInterval(20, TimeUnit.SECONDS)
         .build()
 
-    fun connect(chatroomId: Long): Flow<Event> = callbackFlow {
+    fun connect(chatroomId: Long, channelId: Long = chatroomId): Flow<Event> = callbackFlow {
         val job = launch {
             while (isActive) {
                 val finished = CompletableDeferred<Unit>()
@@ -66,7 +66,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                 var heartbeatWatchdog: Job? = null
 
                 try {
-                    val resolved = withContext(Dispatchers.IO) { resolveRealtime() }
+                    val resolved = withContext(Dispatchers.IO) { resolveRealtime(channelId) }
                     provider = resolved.provider
                     val token = if (provider == "centrifugo") {
                         withContext(Dispatchers.IO) { fetchGuestToken(resolved.clientId) }
@@ -123,7 +123,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                                                     return@forEach
                                                 }
                                                 val pub = push.optJSONObject("pub") ?: return@forEach
-                                                val payload = pub.optJSONObject("data") ?: return@forEach
+                                                val payload = asJsonObject(pub.opt("data")) ?: return@forEach
                                                 dispatchKickEvent(
                                                     payload.optString("event"),
                                                     payload.opt("data"),
@@ -179,7 +179,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         awaitClose { job.cancel() }
     }.buffer(Channel.UNLIMITED)
 
-    private fun resolveRealtime(): RealtimeConnection {
+    private fun resolveRealtime(channelId: Long): RealtimeConnection {
         val clientId = UUID.randomUUID().toString()
         val accepted = org.json.JSONArray()
             .put(JSONObject().put("provider", "centrifugo"))
@@ -187,7 +187,11 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         val body = JSONObject()
             .put("client", JSONObject().put("id", clientId).put("type", "web"))
             .put("capabilities", JSONObject().put("accepted_providers", accepted))
-        val response = postJson(CONNECTION_URL, body)
+        val response = runCatching {
+            postJson("$CHANNEL_CONNECTION_URL_PREFIX$channelId/chat/connection", body)
+        }.getOrElse {
+            postJson(CONNECTION_URL, body)
+        }
         val connections = response.optJSONObject("data")?.optJSONArray("connections")
         if (connections != null) {
             for (i in 0 until connections.length()) {
@@ -229,6 +233,8 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
             .post(body)
             .header("Accept", "application/json")
             .header("User-Agent", "KickLite/1.0 (Android)")
+            .header("Origin", "https://kick.com")
+            .header("Referer", "https://kick.com/")
             .build()
         wsClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("Kick realtime HTTP ${response.code}")
@@ -364,6 +370,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
 
     private companion object {
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        const val CHANNEL_CONNECTION_URL_PREFIX = "https://web.kick.com/api/v1/realtime/channels/"
         const val CONNECTION_URL = "https://web.kick.com/api/v1/realtime/connection"
         const val TOKEN_URL = "https://web.kick.com/api/v1/realtime/auth/connection"
     }

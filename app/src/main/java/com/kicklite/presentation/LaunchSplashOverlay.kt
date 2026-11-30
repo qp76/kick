@@ -2,6 +2,7 @@ package com.kicklite.presentation
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -68,7 +69,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(310.dp).graphicsLayer { alpha = glow }
+                modifier = Modifier.size(310.dp).graphicsLayer { this.alpha = glow }
                     .background(Brush.radialGradient(listOf(Color(0x6653FC18), Color(0x2571866B), Color.Transparent)), CircleShape)
             )
             Box(modifier = Modifier.size(218.dp).graphicsLayer { rotationZ = orbitRotation }.border(1.dp, Color(0x887FFB63), CircleShape))

@@ -60,7 +60,7 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000))), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000))), RoundedCornerShape(28.dp))
                     .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
@@ -178,8 +178,8 @@ fun VideoPlayerControls(
                     IconButton(
                         onClick = onPlayPause,
                         modifier = Modifier
-                            .size(60.dp)
-                            .background(Brush.linearGradient(listOf(Color(0xAAFFFFFF), Color(0x66FFFFFF))), CircleShape)
+                            .size(72.dp)
+                            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFE6E6E6))), CircleShape)
                             .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                             .align(Alignment.Center)
                     ) {
@@ -187,7 +187,7 @@ fun VideoPlayerControls(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
                             tint = Color.Black,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                     }
                 }
@@ -201,7 +201,7 @@ fun VideoPlayerControls(
                         .fillMaxWidth()
                         .padding(16.dp)
                         .safeDrawingPadding()
-                        .background(Brush.verticalGradient(listOf(Color(0x77000000), Color(0xAA000000))), RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0x77000000), Color(0xAA000000))), RoundedCornerShape(26.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                         .align(Alignment.BottomCenter),

@@ -219,7 +219,14 @@ fun HomeScreen(
                             FilterChip(
                                 selected = selectedCategory == null,
                                 onClick = { selectedCategory = null },
-                                label = { Text("For you") }
+                                label = { Text("For you") },
+                                shape = RoundedCornerShape(50),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Color.White,
+                                    selectedLabelColor = Color.Black,
+                                    containerColor = Color(0xFF151515),
+                                    labelColor = MutedText
+                                )
                             )
                         }
                         items(categories, key = { "category_${it.id}" }) { category ->
@@ -228,7 +235,14 @@ fun HomeScreen(
                                 onClick = {
                                     selectedCategory = if (selectedCategory == category.name) null else category.name
                                 },
-                                label = { Text(category.name, maxLines = 1) }
+                                label = { Text(category.name, maxLines = 1) },
+                                shape = RoundedCornerShape(50),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Color.White,
+                                    selectedLabelColor = Color.Black,
+                                    containerColor = Color(0xFF151515),
+                                    labelColor = MutedText
+                                )
                             )
                         }
                     }
@@ -332,8 +346,8 @@ private fun LibraryStreamTile(
     onClick: () -> Unit,
     onChannelClick: () -> Unit
 ) {
-    Column(modifier = modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF191B1F)).clickable(onClick = onClick).padding(9.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.18f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF25282D))) {
+    Column(modifier = modifier.clip(RoundedCornerShape(28.dp)).background(Color(0xFF111111)).clickable(onClick = onClick).padding(9.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.22f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF25282D))) {
             AsyncImage(model = stream.thumbnail?.src, contentDescription = stream.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             LivePill()
             ViewerPill(stream.viewerCount, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
@@ -355,7 +369,7 @@ private fun LibraryStreamTile(
 @Composable
 private fun SectionHeading(title: String, subtitle: String) {
     Column(Modifier.padding(horizontal = 20.dp)) {
-        Text(title, color = PageText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(title, color = PageText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(3.dp))
         Text(subtitle, color = MutedText, style = MaterialTheme.typography.bodySmall)
     }
@@ -448,7 +462,7 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
             AsyncImage(
                 model = stream.thumbnail?.src,
                 contentDescription = stream.title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp)),
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)),
                 contentScale = ContentScale.Crop
             )
             Row(Modifier.align(Alignment.TopStart).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {

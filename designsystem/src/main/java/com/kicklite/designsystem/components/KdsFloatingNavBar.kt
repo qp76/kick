@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
@@ -25,19 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kicklite.designsystem.tokens.KdsColor
 
-/**
- * Compact glass navigation. Labels sit below icons at a fixed width so
- * longer destinations never wrap into awkward two-line labels.
- */
+/** Floating navigation with a springing white selection capsule. */
 @Composable
 fun KdsFloatingNavBar(
     selectedTab: String,
@@ -56,55 +51,42 @@ fun KdsFloatingNavBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 9.dp)
-            .clip(RoundedCornerShape(30.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xF01B1D21), Color(0xF00D0E10))))
-            .border(
-                1.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), KdsColor.DarkOutline.copy(alpha = 0.20f))),
-                RoundedCornerShape(30.dp)
-            )
+            .clip(RoundedCornerShape(32.dp))
+            .background(Color(0xF0121212))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(32.dp))
             .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { item ->
             val selected = selectedTab == item.route
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 68.dp)
-                    .animateContentSize(spring(dampingRatio = 0.82f, stiffness = 420f))
-                    .clip(RoundedCornerShape(23.dp))
-                    .background(
-                        if (selected) Brush.linearGradient(
-                            listOf(Color(0xFF34383F), Color(0xFF24272D))
-                        ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-                    )
-                    .border(
-                        if (selected) 1.dp else 0.dp,
-                        if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent,
-                        RoundedCornerShape(23.dp)
-                    )
+                    .weight(if (selected) 1.22f else 1f)
+                    .heightIn(min = 66.dp)
+                    .animateContentSize(spring(dampingRatio = 0.78f, stiffness = 440f))
+                    .clip(RoundedCornerShape(27.dp))
+                    .background(if (selected) Color.White else Color.Transparent)
                     .clickable {
                         if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onTabSelected(item.route)
                     }
-                    .padding(horizontal = 2.dp, vertical = 9.dp),
+                    .padding(horizontal = 3.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = item.icon,
                     contentDescription = item.label,
-                    modifier = Modifier.size(22.dp),
-                    tint = if (selected) Color.White else Color(0xFF8B9099)
+                    modifier = Modifier.size(if (selected) 23.dp else 21.dp),
+                    tint = if (selected) Color.Black else Color(0xFF9B9B9B)
                 )
                 Text(
                     text = item.label,
                     modifier = Modifier.padding(top = 4.dp),
-                    color = if (selected) Color.White else Color(0xFF8B9099),
+                    color = if (selected) Color.Black else Color(0xFF9B9B9B),
                     fontSize = 11.sp,
-                    lineHeight = 12.sp,
+                    lineHeight = 13.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,

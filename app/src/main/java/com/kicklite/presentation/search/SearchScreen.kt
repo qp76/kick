@@ -38,7 +38,7 @@ import com.kicklite.presentation.components.ErrorMessage
 import com.kicklite.presentation.components.LoadingIndicator
 
 private val SearchAccent = Color.White
-private val SearchCard = Color(0xFF141414)
+private val SearchCard = Color(0xFF111111)
 private val SearchMuted = Color(0xFFA3A3A3)
 
 @Composable
@@ -76,7 +76,7 @@ fun SearchScreen(
             onValueChange = viewModel::updateQuery,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(26.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(22.dp)),
             placeholder = { Text(stringResource(R.string.search_placeholder), color = SearchMuted) },
             leadingIcon = {
@@ -94,11 +94,11 @@ fun SearchScreen(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
-                focusedBorderColor = SearchAccent.copy(alpha = 0.42f),
+                focusedBorderColor = SearchAccent.copy(alpha = 0.58f),
                 unfocusedBorderColor = Color.Transparent,
                 cursorColor = SearchAccent,
-                focusedContainerColor = SearchCard.copy(alpha = 0.88f),
-                unfocusedContainerColor = SearchCard.copy(alpha = 0.88f)
+                focusedContainerColor = SearchCard,
+                unfocusedContainerColor = SearchCard
             )
         )
 

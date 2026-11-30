@@ -2,9 +2,14 @@ package com.kicklite.presentation
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -36,16 +41,19 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
         label = "launchLogoAlpha"
     )
     val scale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.9f,
-        animationSpec = tween(650, easing = FastOutSlowInEasing),
+        targetValue = if (visible) 1f else 0.72f,
+        animationSpec = tween(850, easing = FastOutSlowInEasing),
         label = "launchLogoScale"
     )
+    val motion = rememberInfiniteTransition(label = "launchMotion")
+    val orbitRotation by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "orbit")
+    val glow by motion.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "glow")
 
     LaunchedEffect(Unit) {
         visible = true
-        delay(1050)
+        delay(1500)
         visible = false
-        delay(300)
+        delay(380)
         onFinished()
     }
 
@@ -60,28 +68,22 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier
-                    .size(250.dp)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                Color(0x3971866B),
-                                Color(0x1FA9B69A),
-                                Color.Transparent
-                            )
-                        )
-                    )
+                modifier = Modifier.size(310.dp).graphicsLayer { alpha = glow }
+                    .background(Brush.radialGradient(listOf(Color(0x6653FC18), Color(0x2571866B), Color.Transparent)), CircleShape)
             )
+            Box(modifier = Modifier.size(218.dp).graphicsLayer { rotationZ = orbitRotation }.border(1.dp, Color(0x887FFB63), CircleShape))
+            Box(modifier = Modifier.size(188.dp).graphicsLayer { rotationZ = -orbitRotation * 0.62f }.border(1.dp, Color(0x55E8FFD8), CircleShape))
             Image(
                 painter = painterResource(R.drawable.kick_lite_icon),
                 contentDescription = "Kick Lite",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(132.dp)
+                    .size(178.dp)
                     .graphicsLayer {
                         this.alpha = alpha
                         scaleX = scale
                         scaleY = scale
+                        rotationZ = (1f - scale) * -8f
                     }
             )
         }

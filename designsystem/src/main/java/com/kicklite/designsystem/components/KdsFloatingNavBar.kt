@@ -59,7 +59,7 @@ fun KdsFloatingNavBar(
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 9.dp)
             .clip(RoundedCornerShape(30.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xBFE1E5D5), Color(0x6B71866B), Color(0xA6101C18))))
+            .background(Brush.verticalGradient(listOf(Color(0xBFE4E8DD), Color(0x6B79A69A), Color(0xA6111318))))
             .border(
                 1.dp,
                 Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), KdsColor.DarkOutline.copy(alpha = 0.20f))),
@@ -79,7 +79,7 @@ fun KdsFloatingNavBar(
                     .clip(RoundedCornerShape(23.dp))
                     .background(
                         if (selected) Brush.linearGradient(
-                            listOf(Color(0x8871866B), Color(0x66233B30))
+                            listOf(Color(0x8879A69A), Color(0x66193B40))
                         ) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     )
                     .border(

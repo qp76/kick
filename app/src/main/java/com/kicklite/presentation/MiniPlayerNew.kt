@@ -24,6 +24,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.ui.PlayerView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,15 +152,37 @@ fun MiniPlayerNew(
                     is MiniPlayerContent.ClipContent -> content.thumbnailUrl
                 }
                 
-                AsyncImage(
-                    model = thumbnailUrl,
-                    contentDescription = stringResource(R.string.thumbnail_content_description),
+                Box(
                     modifier = Modifier
                         .size(width = 112.dp, height = 63.dp)
-                        .clip(RoundedCornerShape(9.dp)),
-                    contentScale = ContentScale.Crop,
-                    fallback = painterResource(id = android.R.drawable.ic_media_play)
-                )
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(Color.Black)
+                ) {
+                    if (content is MiniPlayerContent.LiveStreamContent &&
+                        streamUrl != null && isVideoPlaying && playerManager != null
+                    ) {
+                        AndroidView(
+                            factory = { viewContext ->
+                                PlayerView(viewContext).apply {
+                                    player = playerManager.exoPlayer
+                                    useController = false
+                                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                                    setOnClickListener { onTap() }
+                                }
+                            },
+                            update = { it.player = playerManager.exoPlayer },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        AsyncImage(
+                            model = thumbnailUrl,
+                            contentDescription = stringResource(R.string.thumbnail_content_description),
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            fallback = painterResource(id = android.R.drawable.ic_media_play)
+                        )
+                    }
+                }
                 
                 Spacer(modifier = Modifier.width(12.dp))
                 

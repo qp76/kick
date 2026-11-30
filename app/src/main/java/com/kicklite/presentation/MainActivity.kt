@@ -745,6 +745,17 @@ class MainActivity : ComponentActivity() {
         this.isVideoPlaying = isPlaying
         this.isOnPlayerScreen = isOnPlayer
         playbackNotificationManager.onPlaybackStateChanged(isPlaying)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    params.setAutoEnterEnabled(isPlaying && isOnPlayer)
+                }
+                setPictureInPictureParams(params.build())
+            }
+        }
     }
 
     fun requestNotificationPermissionIfNeeded() {
@@ -764,6 +775,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
             isVideoPlaying && isOnPlayerScreen && !isInPictureInPictureMode
         ) {
             enterPipModeForLiveStream()

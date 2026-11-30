@@ -32,8 +32,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.domain.model.LiveStream
 
-private val KickWebBackground = Color(0xFF090D0A)
-private val KickWebAccent = Color(0xFF53FC18)
+private val KickWebBackground = Color(0xFF111318)
+private val KickWebAccent = Color(0xFF79A69A)
 private val kickReservedRoutes = setOf(
     "categories", "category", "videos", "clips", "search", "following",
     "settings", "login", "signup", "subscriptions", "dashboard", "terms",

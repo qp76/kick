@@ -57,7 +57,6 @@ class PlayerViewModel @Inject constructor(
     private var socketJob: Job? = null
     @Volatile private var socketConnected = false
     private var chatroomId: Long? = null
-    private val socketBuffer = java.util.concurrent.ConcurrentLinkedQueue<ChatMessage>()
     
     init {
         // Load saved quality preference
@@ -201,7 +200,6 @@ class PlayerViewModel @Inject constructor(
         socketJob?.cancel()
         socketJob = null
         socketConnected = false
-        socketBuffer.clear()
     }
 
     private fun appendChatMessages(newOnes: List<ChatMessage>) {
@@ -214,7 +212,7 @@ class PlayerViewModel @Inject constructor(
         _state.value = _state.value.copy(chatMessages = (current + fresh).takeLast(chatPrefs.effectiveMaxMessages()))
     }
 
-    // Live chat over WebSocket; messages are batched every 250ms so busy chats stay smooth
+    // Live chat is delivered event-by-event over the WebSocket
     private fun ensureSocket() {
         val room = chatroomId ?: return
         if (socketJob != null) return
@@ -224,16 +222,12 @@ class PlayerViewModel @Inject constructor(
                     when (ev) {
                         is KickChatSocket.Event.Connected -> socketConnected = true
                         is KickChatSocket.Event.Disconnected -> socketConnected = false
-                        is KickChatSocket.Event.Message -> socketBuffer.add(ev.message)
+                        is KickChatSocket.Event.Message -> appendChatMessages(listOf(ev.message))
                         is KickChatSocket.Event.Pinned -> _state.value = _state.value.copy(pinnedMessage = ev.message)
                     }
                 }
             }
-            while (true) {
-                delay(chatPrefs.batchDelayMs())
-                val batch = generateSequence { socketBuffer.poll() }.toList()
-                if (batch.isNotEmpty()) appendChatMessages(batch)
-            }
+            kotlinx.coroutines.awaitCancellation()
         }
         socketJob = job
         // If the socket collector exits unexpectedly, allow a later history refresh to reconnect it.

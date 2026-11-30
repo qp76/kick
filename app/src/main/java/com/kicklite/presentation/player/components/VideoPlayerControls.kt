@@ -60,8 +60,8 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0xA6233B30), Color(0x74101C18))), RoundedCornerShape(22.dp))
-                    .border(1.dp, Color(0xFFE1E5D5).copy(alpha = 0.22f), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0x7A193B40), Color(0x3D111318))), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color(0xFFB8D3BD).copy(alpha = 0.14f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -178,15 +178,15 @@ fun VideoPlayerControls(
                     IconButton(
                         onClick = onPlayPause,
                         modifier = Modifier
-                            .size(80.dp)
-                            .background(Brush.linearGradient(listOf(Color(0xFFE1E5D5), Color(0xFFA9B69A))), CircleShape)
+                            .size(68.dp)
+                            .background(Brush.linearGradient(listOf(Color(0xCCB8D3BD), Color(0xAA79A69A))), CircleShape)
                             .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
                             .align(Alignment.Center)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color(0xFF101C18),
+                            tint = Color(0xFF111318),
                             modifier = Modifier.size(48.dp)
                         )
                     }
@@ -201,8 +201,8 @@ fun VideoPlayerControls(
                         .fillMaxWidth()
                         .padding(16.dp)
                         .safeDrawingPadding()
-                        .background(Brush.verticalGradient(listOf(Color(0xE82B2A36), Color(0xE814151D))), RoundedCornerShape(20.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0x7A193B40), Color(0x55111318))), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color(0xFFB8D3BD).copy(alpha = 0.12f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                         .align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,

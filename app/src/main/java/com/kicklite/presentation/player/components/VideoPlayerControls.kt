@@ -60,7 +60,7 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0x33111318), Color(0x14111318))), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000))), RoundedCornerShape(22.dp))
                     .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
@@ -179,14 +179,14 @@ fun VideoPlayerControls(
                         onClick = onPlayPause,
                         modifier = Modifier
                             .size(60.dp)
-                            .background(Brush.linearGradient(listOf(Color(0xAA79A69A), Color(0x6679A69A))), CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xAAFFFFFF), Color(0x66FFFFFF))), CircleShape)
                             .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                             .align(Alignment.Center)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color(0xFF111318),
+                            tint = Color.Black,
                             modifier = Modifier.size(40.dp)
                         )
                     }
@@ -201,7 +201,7 @@ fun VideoPlayerControls(
                         .fillMaxWidth()
                         .padding(16.dp)
                         .safeDrawingPadding()
-                        .background(Brush.verticalGradient(listOf(Color(0x22111318), Color(0x44111318))), RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0x77000000), Color(0xAA000000))), RoundedCornerShape(20.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                         .align(Alignment.BottomCenter),
@@ -213,9 +213,9 @@ fun VideoPlayerControls(
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isLiveBehind) 
-                                    Color(0xFF397B73).copy(alpha = 0.86f) 
+                                    Color(0xFF555555).copy(alpha = 0.86f) 
                                 else 
-                                    Color(0xFF79A69A).copy(alpha = 0.88f)
+                                    Color(0xFF777777).copy(alpha = 0.88f)
                             ),
                             modifier = Modifier.clickable { onLiveClick() }
                         ) {

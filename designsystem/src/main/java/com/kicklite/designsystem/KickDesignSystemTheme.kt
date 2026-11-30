@@ -11,12 +11,12 @@ import com.kicklite.designsystem.tokens.KdsTypography
 
 private val DarkScheme = darkColorScheme(
     primary = KdsColor.Brand,
-    onPrimary = Color(0xFF111318),
+    onPrimary = Color.Black,
     primaryContainer = KdsColor.BrandContainer,
-    onPrimaryContainer = Color(0xFFE4E8DD),
+    onPrimaryContainer = Color.White,
     secondary = KdsColor.BrandPressed,
     onSecondary = Color.Black,
-    tertiary = KdsColor.Live,
+    tertiary = Color.White,
     background = KdsColor.DarkBackground,
     onBackground = KdsColor.DarkText,
     surface = KdsColor.DarkSurface,
@@ -28,23 +28,24 @@ private val DarkScheme = darkColorScheme(
 )
 
 private val LightScheme = lightColorScheme(
-    primary = KdsColor.BrandContainer,
+    primary = Color(0xFF171717),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFB8D3BD),
-    onPrimaryContainer = Color(0xFF111318),
-    secondary = KdsColor.BrandPressed,
-    onSecondary = Color.Black,
-    tertiary = KdsColor.Live,
+    primaryContainer = Color(0xFFEAEAEA),
+    onPrimaryContainer = Color(0xFF111111),
+    secondary = Color(0xFF555555),
+    onSecondary = Color.White,
+    tertiary = Color(0xFF333333),
     background = KdsColor.LightBackground,
     onBackground = KdsColor.LightText,
     surface = KdsColor.LightSurface,
     onSurface = KdsColor.LightText,
     surfaceVariant = KdsColor.LightSurfaceVariant,
     onSurfaceVariant = KdsColor.LightTextMuted,
+    outline = Color(0xFFCCCCCC),
     error = KdsColor.Live
 )
 
-/** Shared theme entry point for Kick Lite. */
+/** Shared monochrome theme entry point for Kick Lite. */
 @Composable
 fun KickDesignSystemTheme(
     darkTheme: Boolean,

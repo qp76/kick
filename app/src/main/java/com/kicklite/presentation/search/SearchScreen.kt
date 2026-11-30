@@ -37,9 +37,9 @@ import com.kicklite.domain.model.TagSearchResult
 import com.kicklite.presentation.components.ErrorMessage
 import com.kicklite.presentation.components.LoadingIndicator
 
-private val SearchAccent = Color(0xFFB8D3BD)
-private val SearchCard = Color(0xFF193B40)
-private val SearchMuted = Color(0xFFB8D3BD)
+private val SearchAccent = Color.White
+private val SearchCard = Color(0xFF141414)
+private val SearchMuted = Color(0xFFA3A3A3)
 
 @Composable
 fun SearchScreen(
@@ -52,7 +52,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF111318))
+            .background(Color.Black)
             .padding(horizontal = 18.dp)
     ) {
         Column(
@@ -269,7 +269,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
         if (channel.isLive) {
             Spacer(Modifier.width(8.dp))
             Row(
-                Modifier.clip(CircleShape).background(Color(0xFF79A69A)).padding(horizontal = 11.dp, vertical = 7.dp),
+                Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(6.dp).background(Color.White, CircleShape))
@@ -304,7 +304,7 @@ fun CategorySearchItem(category: CategorySearchResult, onClick: () -> Unit) {
             }
         }
         if (category.isLive) {
-            Text("LIVE", color = Color(0xFF111318), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall,
+            Text("LIVE", color = Color.Black, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.clip(CircleShape).background(SearchAccent).padding(horizontal = 9.dp, vertical = 6.dp))
         }
     }

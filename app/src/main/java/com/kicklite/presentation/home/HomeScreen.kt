@@ -55,9 +55,9 @@ import com.kicklite.domain.model.LiveStream
 import com.kicklite.domain.model.StreamCategory
 import com.kicklite.presentation.home.components.LanguageFilter
 
-private val KickAccent = Color(0xFFB8D3BD)
-private val PageText = Color(0xFFE4E8DD)
-private val MutedText = Color(0xFFB8D3BD)
+private val KickAccent = Color.White
+private val PageText = Color.White
+private val MutedText = Color.White
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,7 +131,7 @@ fun HomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF111318))
+            .background(Color.Black)
     ) {
         Row(
             modifier = Modifier
@@ -335,7 +335,7 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
             .clip(RoundedCornerShape(30.dp))
-            .background(Color(0xFF193B40))
+            .background(Color(0xFF0B0B0B))
             .clickable(onClick = onClick)
     ) {
         AsyncImage(
@@ -396,7 +396,7 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
                         .background(KickAccent)
                         .padding(horizontal = 13.dp, vertical = 8.dp)
                 ) {
-                    Text("WATCH", color = Color(0xFF111318), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                    Text("WATCH", color = Color.Black, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -408,7 +408,7 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
     Column(
         modifier = Modifier.width(264.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFF193B40))
+            .background(Color(0xFF0B0B0B))
             .clickable(onClick = onClick)
     ) {
         Box {
@@ -451,7 +451,7 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
 @Composable
 private fun LivePill() {
     Row(
-        Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0xFF79A69A)).padding(horizontal = 8.dp, vertical = 5.dp),
+        Modifier.clip(RoundedCornerShape(7.dp)).background(Color.White).padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))

@@ -99,7 +99,7 @@ fun KdsFloatingNavBar(
                     imageVector = item.icon,
                     contentDescription = item.label,
                     modifier = Modifier.size(22.dp),
-                    tint = if (selected) KdsColor.DarkText else KdsColor.DarkTextMuted
+                    tint = if (selected) KdsColor.DarkText else Color(0xFF8B9099)
                 )
                 Text(
                     text = item.label,

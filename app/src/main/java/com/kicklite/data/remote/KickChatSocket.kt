@@ -48,7 +48,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         data class Pinned(val message: ChatMessage?) : Event
     }
 
-    private data class RealtimeConnection(val provider: String, val url: String, val appKey: String = "")
+    private data class RealtimeConnection(val provider: String, val url: String, val clientId: String, val appKey: String = "")
 
     private val wsClient = client.newBuilder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -69,9 +69,9 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                     val resolved = withContext(Dispatchers.IO) { resolveRealtime() }
                     provider = resolved.provider
                     val token = if (provider == "centrifugo") {
-                        withContext(Dispatchers.IO) { fetchGuestToken() }
+                        withContext(Dispatchers.IO) { fetchGuestToken(resolved.clientId) }
                     } else ""
-                    val request = Request.Builder().url(resolved.url).build()
+                    val request = Request.Builder().url(resolved.url).header("Origin", "https://kick.com").build()
 
                     socket = wsClient.newWebSocket(request, object : WebSocketListener() {
                         override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -196,7 +196,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                 val credentials = entry.optJSONObject("credentials") ?: continue
                 if (provider == "centrifugo") {
                     val url = credentials.optString("url")
-                    if (url.startsWith("wss://")) return RealtimeConnection(provider, url)
+                    if (url.startsWith("wss://")) return RealtimeConnection(provider, url, clientId)
                 }
                 if (provider == "pusher") {
                     val key = credentials.optString("app_key")
@@ -205,22 +205,18 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                         return RealtimeConnection(
                             provider,
                             "wss://ws-$cluster.pusher.com/app/$key?protocol=7&client=js&version=8.4.0&flash=false",
+                            clientId,
                             key
                         )
                     }
                 }
             }
         }
-        // If Kick's provider resolver is temporarily unavailable, try the legacy
-        // endpoint. The next reconnect asks Kick again and can switch providers.
-        return RealtimeConnection(
-            "pusher",
-            "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false"
-        )
+        // The previous hard-coded Pusher app key has been retired. Retry discovery.
+        error("Kick did not return a supported realtime chat provider")
     }
 
-    private fun fetchGuestToken(): String {
-        val clientId = UUID.randomUUID().toString()
+    private fun fetchGuestToken(clientId: String): String {
         val response = postJson(TOKEN_URL, JSONObject().put("client_id", clientId))
         return response.optJSONObject("data")?.optString("token")
             ?.takeIf { it.isNotBlank() } ?: error("Kick realtime token missing")

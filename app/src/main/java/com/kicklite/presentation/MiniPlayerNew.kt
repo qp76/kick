@@ -154,8 +154,8 @@ fun MiniPlayerNew(
                     model = thumbnailUrl,
                     contentDescription = stringResource(R.string.thumbnail_content_description),
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(6.dp)),
+                        .size(width = 112.dp, height = 63.dp)
+                        .clip(RoundedCornerShape(9.dp)),
                     contentScale = ContentScale.Crop,
                     fallback = painterResource(id = android.R.drawable.ic_media_play)
                 )

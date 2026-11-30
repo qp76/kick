@@ -288,7 +288,7 @@ class MainActivity : ComponentActivity() {
                         }
                     
                     // Determine if we should show bottom bar
-                    val isMainScreen = currentRoute in listOf("home", "following", "search", "settings")
+                    val isMainScreen = currentRoute in listOf("home", "following", "search")
                     val isPlayerScreen = currentRoute == "player"
                     val isChannelProfileScreen = currentRoute?.startsWith("channel_profile") == true
                     val shouldShowMiniPlayer = isMiniPlayerVisible && miniPlayerContent != null && !isPlayerScreen && !isPipMode
@@ -411,6 +411,7 @@ class MainActivity : ComponentActivity() {
                                     onChannelClick = { username: String ->
                                         navController.navigate("channel_profile/$username")
                                     },
+                                    onSettingsClick = { navController.navigate("settings") },
                                     modifier = Modifier.fillMaxSize(),
                                     onScrollDirectionChanged = { scrollingDown ->
                                         if (autoHideNavigation) navBarVisible = !scrollingDown

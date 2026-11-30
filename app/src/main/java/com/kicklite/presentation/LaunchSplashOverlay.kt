@@ -72,7 +72,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                 .size(260.dp)
                 .blur(70.dp)
                 .background(Color(0x6653FC18), androidx.compose.foundation.shape.CircleShape)
-                .graphicsLayer { alpha = 0.34f }
+                .graphicsLayer(alpha = 0.34f)
         )
 
         Image(
@@ -96,7 +96,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                 .width(220.dp)
                 .height(3.dp)
                 .offset(y = 126.dp)
-                .graphicsLayer { alpha = splashAlpha.value }
+                .graphicsLayer(alpha = splashAlpha.value)
         ) {
             val end = size.width * reveal.value
             if (end > 0f) {

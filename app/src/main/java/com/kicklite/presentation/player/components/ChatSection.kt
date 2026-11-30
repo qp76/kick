@@ -290,53 +290,22 @@ fun ChatSection(
 
 @Composable
 private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
-    val textSize by prefs.textSize.collectAsStateWithLifecycle()
     val compact by prefs.compact.collectAsStateWithLifecycle()
-    val hideCommands by prefs.hideCommands.collectAsStateWithLifecycle()
     val showBadges by prefs.showBadges.collectAsStateWithLifecycle()
-    val emoteScale by prefs.emoteScale.collectAsStateWithLifecycle()
     val animateEmotes by prefs.animateEmotes.collectAsStateWithLifecycle()
-    val performanceMode by prefs.performanceMode.collectAsStateWithLifecycle()
-    val maxMessages by prefs.maxMessages.collectAsStateWithLifecycle()
-    val showTimestamps by prefs.showTimestamps.collectAsStateWithLifecycle()
-    val hideBots by prefs.hideBots.collectAsStateWithLifecycle()
-    val sideWidth by prefs.sideWidth.collectAsStateWithLifecycle()
-    val chatLeft by prefs.chatLeft.collectAsStateWithLifecycle()
-    val highlightWords by prefs.highlightWords.collectAsStateWithLifecycle()
-    val mutedUsers by prefs.mutedUsers.collectAsStateWithLifecycle()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Chat settings") },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        title = { Text("Chat appearance") },
         text = {
-            var showAdvanced by remember { mutableStateOf(false) }
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SettingSwitch("Show Kick badges", showBadges, prefs::setShowBadges)
                 SettingSwitch("Compact messages", compact, prefs::setCompact)
                 SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
-                SettingSwitch("Low-resource mode", performanceMode, prefs::setPerformanceMode)
-                Divider(color = Color(0x3371866B))
-                TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                    Text(if (showAdvanced) "Hide advanced settings" else "Advanced settings")
-                }
-                if (showAdvanced) {
-                    Text("Text size: ${textSize.toInt()}", style = MaterialTheme.typography.labelLarge)
-                    Slider(value = textSize, onValueChange = { prefs.setTextSize(it.toInt().toFloat()) }, valueRange = 11f..24f)
-                    Text("Emote size: ${"%.1f".format(emoteScale)}x", style = MaterialTheme.typography.labelLarge)
-                    Slider(value = emoteScale, onValueChange = { prefs.setEmoteScale(Math.round(it * 10f) / 10f) }, valueRange = 1.0f..3.2f)
-                    SettingSwitch("Show timestamps", showTimestamps, prefs::setShowTimestamps)
-                    SettingSwitch("Hide ! commands", hideCommands, prefs::setHideCommands)
-                    SettingSwitch("Hide bot messages", hideBots, prefs::setHideBots)
-                    Text("Messages kept: ${maxMessages.toInt()}", style = MaterialTheme.typography.labelLarge)
-                    Slider(value = maxMessages, onValueChange = { prefs.setMaxMessages((it / 50f).toInt() * 50f) }, valueRange = 50f..500f)
-                    Text("Fullscreen chat width: ${sideWidth.toInt()} dp", style = MaterialTheme.typography.labelLarge)
-                    Slider(value = sideWidth, onValueChange = { prefs.setSideWidth(it.toInt().toFloat()) }, valueRange = 220f..440f)
-                    SettingSwitch("Chat on left in fullscreen", chatLeft, prefs::setChatLeft)
-                    OutlinedTextField(value = highlightWords, onValueChange = prefs::setHighlightWords, label = { Text("Highlight words") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = mutedUsers, onValueChange = prefs::setMutedUsers, label = { Text("Muted usernames") }, modifier = Modifier.fillMaxWidth())
-                }
             }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
         }
     )
 }
@@ -344,10 +313,14 @@ private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
 @Composable
 private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            modifier = Modifier.weight(1f).padding(end = 16.dp),
+            style = MaterialTheme.typography.bodyMedium
+        )
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -57,13 +58,14 @@ import com.kicklite.presentation.home.components.LanguageFilter
 
 private val KickAccent = Color.White
 private val PageText = Color.White
-private val MutedText = Color.White
+private val MutedText = Color(0xFF969BA3)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onStreamClick: (LiveStream) -> Unit,
     onChannelClick: (String) -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel(),
@@ -168,6 +170,9 @@ fun HomeScreen(
                 onLanguageSelected = viewModel::selectLanguage,
                 onClearFilter = viewModel::clearLanguageFilter
             )
+            IconButton(onClick = onSettingsClick) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = PageText)
+            }
             IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                 if (state.isRefreshing) {
                     CircularProgressIndicator(
@@ -190,15 +195,15 @@ fun HomeScreen(
             item {
                 Column(Modifier.padding(horizontal = 22.dp)) {
                     Text(
-                        "Find your next",
+                        "Your live feed",
                         color = PageText,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "live moment.",
-                        color = KickAccent,
-                        style = MaterialTheme.typography.headlineMedium,
+                        "Discover what’s happening on Kick",
+                        color = MutedText,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(7.dp))
@@ -274,8 +279,8 @@ fun HomeScreen(
                     item {
                         Column {
                             SectionHeading(
-                                title = if (selectedCategory == null) "Trending now" else selectedCategory!!,
-                                subtitle = "Popular with the community"
+                                title = if (selectedCategory == null) "Live right now" else selectedCategory!!,
+                                subtitle = "More streams picked for you"
                             )
                             Spacer(Modifier.height(12.dp))
                             LazyRow(

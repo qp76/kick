@@ -60,8 +60,8 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0x7A193B40), Color(0x3D111318))), RoundedCornerShape(22.dp))
-                    .border(1.dp, Color(0xFFB8D3BD).copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0x33111318), Color(0x14111318))), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -178,16 +178,16 @@ fun VideoPlayerControls(
                     IconButton(
                         onClick = onPlayPause,
                         modifier = Modifier
-                            .size(68.dp)
-                            .background(Brush.linearGradient(listOf(Color(0xCCB8D3BD), Color(0xAA79A69A))), CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                            .size(60.dp)
+                            .background(Brush.linearGradient(listOf(Color(0xAA79A69A), Color(0x6679A69A))), CircleShape)
+                            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                             .align(Alignment.Center)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
                             tint = Color(0xFF111318),
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(40.dp)
                         )
                     }
                 }
@@ -201,8 +201,8 @@ fun VideoPlayerControls(
                         .fillMaxWidth()
                         .padding(16.dp)
                         .safeDrawingPadding()
-                        .background(Brush.verticalGradient(listOf(Color(0x7A193B40), Color(0x55111318))), RoundedCornerShape(20.dp))
-                        .border(1.dp, Color(0xFFB8D3BD).copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0x22111318), Color(0x44111318))), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                         .align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -213,9 +213,9 @@ fun VideoPlayerControls(
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isLiveBehind) 
-                                    Color(0xFF71866B).copy(alpha = 0.92f) 
+                                    Color(0xFF397B73).copy(alpha = 0.86f) 
                                 else 
-                                    Color(0xFF3F5D48).copy(alpha = 0.96f)
+                                    Color(0xFF79A69A).copy(alpha = 0.88f)
                             ),
                             modifier = Modifier.clickable { onLiveClick() }
                         ) {

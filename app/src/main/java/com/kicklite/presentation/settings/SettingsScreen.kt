@@ -1,13 +1,21 @@
 package com.kicklite.presentation.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -16,7 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.R
@@ -56,20 +67,41 @@ fun SettingsScreen(
     }
 
     Scaffold(topBar = {
-        CenterAlignedTopAppBar(
-            title = { Text(stringResource(R.string.settings_title), textAlign = TextAlign.Center) },
+        TopAppBar(
+            title = {},
             navigationIcon = {
                 IconButton(onClick = onNavigateBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
-            }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background
+            )
         )
     }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.settings_title),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        "Make Kick Lite feel like yours",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             item {
                 SettingsSectionHeader(title = stringResource(R.string.settings_theme_section_title))
                 KdsSurfaceCard(Modifier.fillMaxWidth()) {
@@ -82,7 +114,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Start
                         )
                         KdsSegmentedControl(
                             options = themeOptions,
@@ -108,13 +140,15 @@ fun SettingsScreen(
                             title = "Data saver",
                             description = "Uses a lower stream quality when available to reduce mobile data.",
                             checked = dataSaver,
-                            onCheckedChange = { dataSaverVm.prefs.setEnabled(it) }
+                            onCheckedChange = { dataSaverVm.prefs.setEnabled(it) },
+                            icon = Icons.Default.PlayArrow
                         )
                         PreferenceSwitchRow(
                             title = "Live previews",
                             description = "Allow muted live previews in native discovery screens.",
                             checked = previews,
-                            onCheckedChange = { dataSaverVm.prefs.setPreviews(it) }
+                            onCheckedChange = { dataSaverVm.prefs.setPreviews(it) },
+                            icon = Icons.Default.Palette
                         )
                     }
                 }
@@ -127,19 +161,22 @@ fun SettingsScreen(
                             title = "Auto-hide navigation",
                             description = "Hide the floating navigation while scrolling down on Home; reveal it when scrolling up.",
                             checked = autoHideNavigation,
-                            onCheckedChange = { dataSaverVm.prefs.setAutoHideNavigation(it) }
+                            onCheckedChange = { dataSaverVm.prefs.setAutoHideNavigation(it) },
+                            icon = Icons.Default.Settings
                         )
                         PreferenceSwitchRow(
                             title = "Keep screen awake",
                             description = "Prevent the display from sleeping while a stream or video is open.",
                             checked = keepScreenOn,
-                            onCheckedChange = { dataSaverVm.prefs.setKeepScreenOn(it) }
+                            onCheckedChange = { dataSaverVm.prefs.setKeepScreenOn(it) },
+                            icon = Icons.Default.PlayArrow
                         )
                         PreferenceSwitchRow(
                             title = "Navigation haptics",
                             description = "Use a subtle vibration when switching app tabs.",
                             checked = hapticsEnabled,
-                            onCheckedChange = { dataSaverVm.prefs.setHapticsEnabled(it) }
+                            onCheckedChange = { dataSaverVm.prefs.setHapticsEnabled(it) },
+                            icon = Icons.Default.Settings
                         )
                     }
                 }
@@ -152,10 +189,11 @@ fun SettingsScreen(
 private fun SettingsSectionHeader(title: String) {
     Text(
         text = title,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
         style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Start
     )
 }
 
@@ -164,14 +202,27 @@ private fun PreferenceSwitchRow(
     title: String,
     description: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    icon: ImageVector = Icons.Default.Settings
 ) {
     androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier.size(42.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(21.dp)
+            )
+        }
         Column(
-            modifier = Modifier.weight(1f).padding(end = 16.dp),
+            modifier = Modifier.weight(1f).padding(start = 14.dp, end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.Start
         ) {

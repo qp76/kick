@@ -334,14 +334,14 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(30.dp))
             .background(Color(0xFF193B40))
             .clickable(onClick = onClick)
     ) {
         AsyncImage(
             model = stream.thumbnail?.src,
             contentDescription = stream.title,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1.48f),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.58f),
             contentScale = ContentScale.Crop
         )
         Box(
@@ -406,13 +406,16 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
 @Composable
 private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelClick: () -> Unit) {
     Column(
-        modifier = Modifier.width(248.dp).clickable(onClick = onClick)
+        modifier = Modifier.width(264.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFF193B40))
+            .clickable(onClick = onClick)
     ) {
         Box {
             AsyncImage(
                 model = stream.thumbnail?.src,
                 contentDescription = stream.title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(19.dp)),
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp)),
                 contentScale = ContentScale.Crop
             )
             Row(Modifier.align(Alignment.TopStart).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -425,9 +428,8 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = onChannelClick)
-                .padding(vertical = 3.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AsyncImage(

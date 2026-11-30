@@ -55,13 +55,29 @@ fun SearchScreen(
             .background(Color(0xFF111318))
             .padding(horizontal = 18.dp)
     ) {
-        Spacer(Modifier.height(18.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                "Discover",
+                color = Color.White,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Find creators, categories and live communities",
+                color = SearchMuted,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         OutlinedTextField(
             value = state.query,
             onValueChange = viewModel::updateQuery,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)),
+                .clip(RoundedCornerShape(22.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(22.dp)),
             placeholder = { Text(stringResource(R.string.search_placeholder), color = SearchMuted) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search), tint = SearchMuted)
@@ -74,19 +90,19 @@ fun SearchScreen(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
-                focusedBorderColor = SearchAccent.copy(alpha = 0.75f),
-                unfocusedBorderColor = Color(0xFF79A69A),
+                focusedBorderColor = SearchAccent.copy(alpha = 0.42f),
+                unfocusedBorderColor = Color.Transparent,
                 cursorColor = SearchAccent,
-                focusedContainerColor = SearchCard,
-                unfocusedContainerColor = SearchCard
+                focusedContainerColor = SearchCard.copy(alpha = 0.88f),
+                unfocusedContainerColor = SearchCard.copy(alpha = 0.88f)
             )
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
 
         when {
             state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

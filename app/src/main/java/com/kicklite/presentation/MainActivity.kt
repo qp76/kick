@@ -742,8 +742,8 @@ class MainActivity : ComponentActivity() {
     }
 
     fun setVideoPlayingState(isPlaying: Boolean, isOnPlayer: Boolean) {
-        // This method is called from PlayerScreen to track video state
-        // Update notification state as well
+        this.isVideoPlaying = isPlaying
+        this.isOnPlayerScreen = isOnPlayer
         playbackNotificationManager.onPlaybackStateChanged(isPlaying)
     }
 
@@ -760,13 +760,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * PiP is intentionally not entered automatically when the user leaves the app.
-     * A stream must never force the activity into landscape or PiP without an
-     * explicit player action. Keep this lifecycle callback passive.
-     */
+    /** Enter system PiP when leaving the app during active live playback. */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            isVideoPlaying && isOnPlayerScreen && !isInPictureInPictureMode
+        ) {
+            enterPipModeForLiveStream()
+        }
     }
 
     private fun enterPipModeForVideo() {
@@ -792,11 +793,12 @@ class MainActivity : ComponentActivity() {
     
     private fun enterPipModeForLiveStream() {
         try {
-            val params = PictureInPictureParams.Builder()
+            val builder = PictureInPictureParams.Builder()
                 .setAspectRatio(Rational(16, 9))
-                .build()
-            
-            val pipResult = enterPictureInPictureMode(params)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                builder.setAutoEnterEnabled(true)
+            }
+            val pipResult = enterPictureInPictureMode(builder.build())
             if (pipResult) {
                 currentPlayerViewModel?.onPipModeEnter()
                 println("DEBUG: Successfully entered PiP mode for live stream")
@@ -830,7 +832,7 @@ class MainActivity : ComponentActivity() {
             currentPlayerViewModel?.onPipModeExit()
         }
         
-        // Notify PipModeManager
+        sharedDataViewModel?.setPipMode(isInPictureInPictureMode)
         pipModeManager.setPipMode(isInPictureInPictureMode)
     }
 }

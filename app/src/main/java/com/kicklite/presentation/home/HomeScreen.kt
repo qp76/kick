@@ -265,12 +265,19 @@ fun HomeScreen(
                 if (featured.isNotEmpty()) {
                     item {
                         Column {
-                            SectionHeading(
-                                title = "Featured live",
-                                subtitle = "The biggest streams right now"
-                            )
+                            SectionHeading(title = "Featured live", subtitle = "Creators worth tuning into")
                             Spacer(Modifier.height(12.dp))
-                            HeroStreamCard(featured.first(), onClick = { onStreamClick(featured.first()) }, onChannelClick = { onChannelClick(featured.first().channel.slug) })
+                            featured.take(4).chunked(2).forEach { rowStreams ->
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    rowStreams.forEach { stream ->
+                                        LibraryStreamTile(stream, Modifier.weight(1f),
+                                            onClick = { onStreamClick(stream) },
+                                            onChannelClick = { onChannelClick(stream.channel.slug) })
+                                    }
+                                    if (rowStreams.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                                Spacer(Modifier.height(12.dp))
+                            }
                         }
                     }
                 }
@@ -319,6 +326,33 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryStreamTile(
+    stream: LiveStream,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onChannelClick: () -> Unit
+) {
+    Column(modifier = modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF191B1F)).clickable(onClick = onClick).padding(9.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.18f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF25282D))) {
+            AsyncImage(model = stream.thumbnail?.src, contentDescription = stream.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            LivePill()
+            ViewerPill(stream.viewerCount, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(stream.title, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(7.dp))
+        Row(Modifier.fillMaxWidth().clickable(onClick = onChannelClick), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(model = stream.channel.profilePic, contentDescription = null, modifier = Modifier.size(25.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            Spacer(Modifier.width(7.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stream.channel.username, color = Color(0xFFE3E5E8), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stream.category.name, color = Color(0xFF9298A1), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

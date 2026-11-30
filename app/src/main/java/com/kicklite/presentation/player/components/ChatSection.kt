@@ -149,14 +149,14 @@ fun ChatSection(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        color = Color(0xE6101C18)
+        color = Color(0xE6111318)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xCC233B30))
+                    .background(Color(0xCC193B40))
                     .padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -170,7 +170,7 @@ fun ChatSection(
                     Icon(
                         imageVector = Icons.Filled.Tune,
                         contentDescription = "Chat settings",
-                        tint = Color(0xFFA9B69A), modifier = Modifier.size(19.dp)
+                        tint = Color(0xFFB8D3BD), modifier = Modifier.size(19.dp)
                     )
                 }
                 if (onClose != null) {
@@ -188,7 +188,7 @@ fun ChatSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0x6671866B))
+                        .background(Color(0x6679A69A))
                         .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -409,7 +409,7 @@ private fun buildChatText(
     val content = message.content
     val text = buildAnnotatedString {
         if (showTimestamps) {
-            withStyle(SpanStyle(color = Color(0xFF8A968E))) { append(formatTime(message.createdAt)); append(" ") }
+            withStyle(SpanStyle(color = Color(0xFFB8D3BD))) { append(formatTime(message.createdAt)); append(" ") }
         }
         if (showBadges) {
             for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {

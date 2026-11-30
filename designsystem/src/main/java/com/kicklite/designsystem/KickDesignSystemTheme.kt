@@ -11,9 +11,9 @@ import com.kicklite.designsystem.tokens.KdsTypography
 
 private val DarkScheme = darkColorScheme(
     primary = KdsColor.Brand,
-    onPrimary = Color.Black,
+    onPrimary = Color(0xFF111318),
     primaryContainer = KdsColor.BrandContainer,
-    onPrimaryContainer = Color(0xFFD7FFC4),
+    onPrimaryContainer = Color(0xFFE4E8DD),
     secondary = KdsColor.BrandPressed,
     onSecondary = Color.Black,
     tertiary = KdsColor.Live,
@@ -30,8 +30,8 @@ private val DarkScheme = darkColorScheme(
 private val LightScheme = lightColorScheme(
     primary = KdsColor.BrandContainer,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFCFF7B8),
-    onPrimaryContainer = Color(0xFF0B2A00),
+    primaryContainer = Color(0xFFB8D3BD),
+    onPrimaryContainer = Color(0xFF111318),
     secondary = KdsColor.BrandPressed,
     onSecondary = Color.Black,
     tertiary = KdsColor.Live,
@@ -44,7 +44,7 @@ private val LightScheme = lightColorScheme(
     error = KdsColor.Live
 )
 
-/** App-independent theme entry point for the Kickstra Design System. */
+/** Shared theme entry point for Kick Lite. */
 @Composable
 fun KickDesignSystemTheme(
     darkTheme: Boolean,

@@ -200,16 +200,8 @@ fun HomeScreen(
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        "Discover what’s happening on Kick",
-                        color = MutedText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        "Explore creators streaming right now",
-                        color = MutedText,
+                    Spacer(Modifier.height(6.dp))
+                    Text("Discover what’s happening on Kick", color = MutedText, style = MaterialTheme.typography.bodyLarge)
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

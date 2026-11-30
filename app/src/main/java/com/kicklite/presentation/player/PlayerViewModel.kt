@@ -104,14 +104,17 @@ class PlayerViewModel @Inject constructor(
             error = null
         )
         
-        // Load real channel details to get playback URL  
-        // Use lowercase username for API call
-        val username = stream.channel.username.lowercase()
-        println("DEBUG: Stream channel username: ${stream.channel.username}, using: $username")
-        loadChannelDetails(username)
-        
-        // Load chat (only if enabled)
+        // Reset the previous room/socket BEFORE starting async channel loading.
+        // Otherwise a fast channel-details response can set chatroomId and then be
+        // erased by resetChatState(), leaving the first chat view disconnected.
         resetChatState()
+
+        // Load real channel details to get playback URL.
+        val username = stream.channel.username.lowercase()
+        loadChannelDetails(username)
+
+        // Load history independently; realtime starts as soon as channel metadata
+        // provides the chatroom ID and does not wait for history to finish.
         if (_state.value.isChatEnabled) {
             loadChatHistory(stream.channel.id)
         }
@@ -508,11 +511,12 @@ class PlayerViewModel @Inject constructor(
             chatHistoryJob = null
             _state.value = _state.value.copy(chatMessages = emptyList())
         } else if (channelId != null) {
-            // Reload history once, then rely on the websocket for individual live events.
+            // Reconnect realtime immediately when chat becomes visible. History is
+            // a one-time backfill and must never gate the live event stream.
             isFirstChatLoad = true
             latestMessageTimestamp = null
-            loadChatHistory(channelId)
             if (chatroomId != null) ensureSocket()
+            loadChatHistory(channelId)
         }
     }
     

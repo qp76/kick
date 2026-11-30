@@ -31,7 +31,7 @@ import com.kicklite.presentation.player.components.QualitySelector
 
 @Composable
 fun VideoPlayerControls(isPlaying: Boolean, isBuffering: Boolean, showControls: Boolean, currentPosition: Long, duration: Long, availableQualities: List<StreamQuality>, selectedQuality: StreamQuality, showQualitySelector: Boolean = true, playbackSpeed: Float, onPlayPause: () -> Unit, onSeekTo: (Long) -> Unit, onSeekBack: () -> Unit, onSeekForward: () -> Unit, onQualitySelected: (StreamQuality) -> Unit, onSpeedSelected: (Float) -> Unit, onControlsToggle: () -> Unit, onFullscreenToggle: (() -> Unit)? = null, isFullscreen: Boolean = false, videoTitle: String? = null, modifier: Modifier = Modifier) {
-    AnimatedVisibility(visible = showControls, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+    AnimatedVisibility(visible = showControls || isBuffering, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
         Box(Modifier.fillMaxSize().clickable { onControlsToggle() }) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.88f)))))
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {

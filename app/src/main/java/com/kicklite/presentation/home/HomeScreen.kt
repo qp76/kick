@@ -490,20 +490,20 @@ private fun LiveStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
 @Composable
 private fun LivePill() {
     Row(
-        Modifier.clip(RoundedCornerShape(7.dp)).background(Color.White).padding(horizontal = 8.dp, vertical = 5.dp),
+        Modifier.clip(RoundedCornerShape(7.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFE53935)))
         Spacer(Modifier.width(5.dp))
         Text("LIVE", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
     }
 }
 
 @Composable
-private fun ViewerPill(count: Int) {
+private fun ViewerPill(count: Int, modifier: Modifier = Modifier) {
     Text(
         text = "${formatViewers(count)} watching",
-        modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(Color.Black.copy(alpha = 0.66f)).padding(horizontal = 8.dp, vertical = 5.dp),
+        modifier = modifier.clip(RoundedCornerShape(7.dp)).background(Color.Black.copy(alpha = 0.66f)).padding(horizontal = 8.dp, vertical = 5.dp),
         color = Color.White,
         fontWeight = FontWeight.SemiBold,
         style = MaterialTheme.typography.labelSmall

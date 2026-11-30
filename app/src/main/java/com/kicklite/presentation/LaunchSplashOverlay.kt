@@ -35,14 +35,14 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LaunchSplashOverlay(onFinished: () -> Unit) {
-    val alpha = remember { Animatable(0f) }
+    val splashAlpha = remember { Animatable(0f) }
     val scale = remember { Animatable(0.88f) }
     val lift = remember { Animatable(18f) }
     val reveal = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         coroutineScope {
-            launch { alpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+            launch { splashAlpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
             launch { scale.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 360f)) }
             launch { lift.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = 300f)) }
             launch {
@@ -51,7 +51,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
             }
         }
         delay(620)
-        alpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
+        splashAlpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
         onFinished()
     }
 
@@ -84,7 +84,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                 .height(216.dp)
                 .offset(y = (-12).dp)
                 .graphicsLayer {
-                    this.alpha = alpha.value
+                    this.alpha = splashAlpha.value
                     scaleX = scale.value
                     scaleY = scale.value
                     translationY = lift.value
@@ -96,7 +96,7 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                 .width(220.dp)
                 .height(3.dp)
                 .offset(y = 126.dp)
-                .graphicsLayer { alpha = alpha.value }
+                .graphicsLayer { alpha = splashAlpha.value }
         ) {
             val end = size.width * reveal.value
             if (end > 0f) {

@@ -102,7 +102,7 @@ fun KdsFloatingNavBar(
                 Text(
                     text = item.label,
                     modifier = Modifier.padding(top = 4.dp),
-                    color = if (selected) Color.White else KdsColor.DarkTextMuted,
+                    color = if (selected) Color.White else Color(0xFF8B9099),
                     fontSize = 11.sp,
                     lineHeight = 12.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

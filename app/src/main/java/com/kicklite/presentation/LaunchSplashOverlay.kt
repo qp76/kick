@@ -1,92 +1,115 @@
 package com.kicklite.presentation
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.kicklite.R
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun LaunchSplashOverlay(onFinished: () -> Unit) {
-    var visible by remember { mutableStateOf(false) }
-    val alpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(520, easing = FastOutSlowInEasing),
-        label = "launchLogoAlpha"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.72f,
-        animationSpec = tween(850, easing = FastOutSlowInEasing),
-        label = "launchLogoScale"
-    )
-    val motion = rememberInfiniteTransition(label = "launchMotion")
-    val orbitRotation by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "orbit")
-    val glow by motion.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "glow")
+    val alpha = remember { Animatable(0f) }
+    val scale = remember { Animatable(0.88f) }
+    val lift = remember { Animatable(18f) }
+    val reveal = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        visible = true
-        delay(1500)
-        visible = false
-        delay(380)
+        coroutineScope {
+            launch { alpha.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
+            launch { scale.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 360f)) }
+            launch { lift.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = 300f)) }
+            launch {
+                delay(180)
+                reveal.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
+            }
+        }
+        delay(620)
+        alpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
         onFinished()
     }
 
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to Color(0xFF07130E),
+                    0.52f to Color(0xFF0C1C13),
+                    1f to Color(0xFF050B08)
+                )
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF101C18)),
-            contentAlignment = Alignment.Center
+                .size(260.dp)
+                .blur(70.dp)
+                .background(Color(0x6653FC18), androidx.compose.foundation.shape.CircleShape)
+                .graphicsLayer { alpha = 0.34f }
+        )
+
+        Image(
+            painter = painterResource(R.drawable.kick_splash_logo),
+            contentDescription = "Kick Lite",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .width(286.dp)
+                .height(216.dp)
+                .offset(y = (-12).dp)
+                .graphicsLayer {
+                    this.alpha = alpha.value
+                    scaleX = scale.value
+                    scaleY = scale.value
+                    translationY = lift.value
+                }
+        )
+
+        Canvas(
+            modifier = Modifier
+                .width(220.dp)
+                .height(3.dp)
+                .offset(y = 126.dp)
+                .graphicsLayer { alpha = alpha.value }
         ) {
-            Box(
-                modifier = Modifier.size(310.dp).graphicsLayer { this.alpha = glow }
-                    .background(Brush.radialGradient(listOf(Color(0x6653FC18), Color(0x2571866B), Color.Transparent)), CircleShape)
-            )
-            Box(modifier = Modifier.size(218.dp).graphicsLayer { rotationZ = orbitRotation }.border(1.dp, Color(0x887FFB63), CircleShape))
-            Box(modifier = Modifier.size(188.dp).graphicsLayer { rotationZ = -orbitRotation * 0.62f }.border(1.dp, Color(0x55E8FFD8), CircleShape))
-            Image(
-                painter = painterResource(R.drawable.kick_lite_icon),
-                contentDescription = "Kick Lite",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(178.dp)
-                    .graphicsLayer {
-                        this.alpha = alpha
-                        scaleX = scale
-                        scaleY = scale
-                        rotationZ = (1f - scale) * -8f
-                    }
-            )
+            val end = size.width * reveal.value
+            if (end > 0f) {
+                drawLine(
+                    brush = Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0xFF53FC18), Color(0xFFD8FFB8), Color.Transparent)
+                    ),
+                    start = androidx.compose.ui.geometry.Offset((size.width - end) / 2f, size.height / 2f),
+                    end = androidx.compose.ui.geometry.Offset((size.width + end) / 2f, size.height / 2f),
+                    strokeWidth = size.height,
+                    cap = StrokeCap.Round
+                )
+            }
         }
     }
 }

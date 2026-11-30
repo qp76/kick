@@ -201,6 +201,10 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Discover what’s happening on Kick",
+                        color = MutedText,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }

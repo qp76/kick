@@ -565,9 +565,9 @@ private fun ChannelProfileHeader(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color(0xFF3F5D48),
-                                    Color(0xFF233B30),
-                                    Color(0xFF101C18)
+                                    Color(0xFF397B73),
+                                    Color(0xFF193B40),
+                                    Color(0xFF111318)
                                 )
                             )
                         )
@@ -590,7 +590,7 @@ private fun ChannelProfileHeader(
                                 Brush.verticalGradient(
                                     listOf(
                                         Color.Black.copy(alpha = 0.02f),
-                                        Color(0xFF101C18).copy(alpha = 0.72f)
+                                        Color(0xFF111318).copy(alpha = 0.72f)
                                     )
                                 )
                             )
@@ -598,16 +598,16 @@ private fun ChannelProfileHeader(
                     Surface(
                         modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF101C18).copy(alpha = 0.78f),
+                        color = Color(0xFF111318).copy(alpha = 0.78f),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            Color(0xFFE1E5D5).copy(alpha = 0.16f)
+                            Color(0xFFE4E8DD).copy(alpha = 0.16f)
                         )
                     ) {
                         Text(
                             text = "CHANNEL",
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                            color = Color(0xFFE1E5D5),
+                            color = Color(0xFFE4E8DD),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -617,7 +617,7 @@ private fun ChannelProfileHeader(
                         Surface(
                             modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFFE36B70)
+                            color = Color(0xFF79A69A)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -888,7 +888,7 @@ private fun VideoItem(
                             
                             // Progress bar  
                             val progressColor = if (isCompleted) {
-                                Color(0xFF4CAF50) // Green for completed videos
+                                Color(0xFF79A69A) // Green for completed videos
                             } else {
                                 Color(0xFFFF0000) // Red for in-progress videos
                             }
@@ -914,7 +914,7 @@ private fun VideoItem(
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp),
                             shape = CircleShape,
-                            color = Color(0xFF4CAF50),
+                            color = Color(0xFF79A69A),
                             shadowElevation = 2.dp
                         ) {
                             Icon(

@@ -230,7 +230,7 @@ class PlayerViewModel @Inject constructor(
             kotlinx.coroutines.awaitCancellation()
         }
         socketJob = job
-        // If the socket collector exits unexpectedly, allow a later history refresh to reconnect it.
+        // The socket flow owns reconnects; completion only clears the job reference.
         job.invokeOnCompletion {
             socketConnected = false
             if (socketJob === job) socketJob = null
@@ -502,14 +502,17 @@ class PlayerViewModel @Inject constructor(
         _state.value = _state.value.copy(isChatEnabled = enabled)
         val channelId = _state.value.stream?.channel?.id
         if (!enabled) {
-            // Stop refreshing and clear messages to reduce memory
+            // Stop live delivery and clear retained messages while chat is hidden.
             stopChatAutoRefresh()
+            chatHistoryJob?.cancel()
+            chatHistoryJob = null
             _state.value = _state.value.copy(chatMessages = emptyList())
         } else if (channelId != null) {
-            // Re-load and resume auto refresh
-            resetChatState()
+            // Reload history once, then rely on the websocket for individual live events.
+            isFirstChatLoad = true
+            latestMessageTimestamp = null
             loadChatHistory(channelId)
-            startChatAutoRefresh(channelId)
+            if (chatroomId != null) ensureSocket()
         }
     }
     

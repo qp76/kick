@@ -132,7 +132,7 @@ fun PlayerScreenWithStream(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF233B30), Color(0xFF101C18), Color(0xFF101C18))
+                    listOf(Color(0xFF193B40), Color(0xFF111318), Color(0xFF111318))
                 )
             )
     ) {
@@ -144,7 +144,7 @@ fun PlayerScreenWithStream(
                 .offset(x = 150.dp, y = (-130).dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(Color(0x4071866B), Color(0x1FA9B69A), Color.Transparent)
+                        listOf(Color(0x4079A69A), Color(0x1FB8D3BD), Color.Transparent)
                     ),
                     CircleShape
                 )

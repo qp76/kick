@@ -351,10 +351,12 @@ fun ChatMessageItem(
             .getOrDefault(primary)
     }
 
-    val (text, inline) = remember(message.id, textSize, showBadges, emoteScale, animate, showTimestamps, nameColor, primary) {
+    val timestampColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val (text, inline) = remember(message.id, textSize, showBadges, emoteScale, animate, showTimestamps, nameColor, primary, timestampColor) {
         buildChatText(
             message, nameColor, primary, showBadges,
-            (textSize * emoteScale).sp, (textSize * 1.3f).sp, animate, showTimestamps
+            (textSize * emoteScale).sp, (textSize * 1.3f).sp, animate, showTimestamps,
+            timestampColor
         )
     }
     val reply = remember(message.id) { parseReply(message.metadata) }
@@ -403,13 +405,14 @@ private fun buildChatText(
     emoteSize: TextUnit,
     badgeSize: TextUnit,
     animate: Boolean,
-    showTimestamps: Boolean
+    showTimestamps: Boolean,
+    timestampColor: Color
 ): Pair<AnnotatedString, Map<String, InlineTextContent>> {
     val inline = HashMap<String, InlineTextContent>()
     val content = message.content
     val text = buildAnnotatedString {
         if (showTimestamps) {
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(formatTime(message.createdAt)); append(" ") }
+            withStyle(SpanStyle(color = timestampColor)) { append(formatTime(message.createdAt)); append(" ") }
         }
         if (showBadges) {
             for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {

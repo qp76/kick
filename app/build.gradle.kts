@@ -103,7 +103,7 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive:1.3.0")
     implementation("androidx.compose.material3.adaptive:adaptive-layout:1.3.0")
     implementation("androidx.compose.material3.adaptive:adaptive-navigation:1.3.0")
-    implementation("androidx.compose.material3.adaptive:adaptive-navigation-suite:1.3.0")
+    implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.3.0")
 
     // Navigation and lifecycle.
     implementation("androidx.navigation:navigation-compose:2.10.1")

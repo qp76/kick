@@ -1,6 +1,10 @@
 package com.kicklite.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +92,11 @@ fun HomeScreen(
     val dataSaverEnabled by previewViewModel.settings.enabled.collectAsState()
     val previewPlayer by previewViewModel.manager.player.collectAsState()
     val listState = rememberLazyListState()
+    val headerCollapsed by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 72
+        }
+    }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     val categories = remember(state.streams) { state.streams.map { it.category.name }.distinct().filter { it.isNotBlank() }.take(12) }
     val visibleStreams = remember(state.streams, selectedCategory) {
@@ -121,13 +131,53 @@ fun HomeScreen(
             lastVisible >= listState.layoutInfo.totalItemsCount - 3) viewModel.loadMoreStreams()
     }
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f)) {
-                Text("KICK", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, letterSpacing = 1.4.sp)
-                Text("DISCOVER", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp)
+                AnimatedVisibility(
+                    visible = !headerCollapsed,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(120))
+                ) {
+                    Column {
+                        Text(
+                            "KICK",
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.Black,
+                            style = MaterialTheme.typography.headlineSmall,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            "DISCOVER",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 2.sp
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = headerCollapsed,
+                    enter = fadeIn(tween(160)),
+                    exit = fadeOut(tween(100))
+                ) {
+                    Text(
+                        "Discover",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
             }
             LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
-            IconButton(onClick = onSettingsClick) { Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface) }
+            IconButton(onClick = onSettingsClick) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
+            }
             IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                 if (state.isRefreshing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Refresh, contentDescription = "Refresh streams", tint = MaterialTheme.colorScheme.onSurface)

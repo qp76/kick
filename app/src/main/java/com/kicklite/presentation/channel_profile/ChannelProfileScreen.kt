@@ -83,7 +83,7 @@ fun ChannelProfileScreen(
                             enabled = !uiState.isFollowLoading,
                             modifier = Modifier
                                 .padding(end = 8.dp)
-                                .height(32.dp),
+                                .height(42.dp),
                             colors = if (uiState.isFollowed) {
                                 ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -92,7 +92,7 @@ fun ChannelProfileScreen(
                             } else {
                                 ButtonDefaults.buttonColors()
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp)
                         ) {
                             if (uiState.isFollowLoading) {
                                 CircularProgressIndicator(

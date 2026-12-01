@@ -85,6 +85,8 @@ fun ClipPlayerScreen(
         }
     } else {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 TopAppBar(
                     title = { Text(text = title ?: stringResource(R.string.clip_default_title)) },
@@ -97,7 +99,7 @@ fun ClipPlayerScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = MaterialTheme.colorScheme.background
                     )
                 )
             }

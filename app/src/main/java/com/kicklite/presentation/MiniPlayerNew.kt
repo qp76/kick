@@ -135,7 +135,7 @@ fun MiniPlayerNew(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -155,7 +155,7 @@ fun MiniPlayerNew(
                 Box(
                     modifier = Modifier
                         .size(width = 112.dp, height = 63.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(15.dp))
                         .background(Color.Black)
                 ) {
                     if (content is MiniPlayerContent.LiveStreamContent &&
@@ -214,7 +214,7 @@ fun MiniPlayerNew(
                                 if (isVideoPlaying && streamUrl != null) {
                                     Card(
                                         modifier = Modifier.size(8.dp),
-                                        shape = RoundedCornerShape(4.dp),
+                                        shape = RoundedCornerShape(6.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = Color.Red
                                         )
@@ -240,7 +240,7 @@ fun MiniPlayerNew(
                                 if (isVideoPlaying && streamUrl != null) {
                                     Card(
                                         modifier = Modifier.size(8.dp),
-                                        shape = RoundedCornerShape(4.dp),
+                                        shape = RoundedCornerShape(6.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = Color.Blue
                                         )

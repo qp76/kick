@@ -180,6 +180,8 @@ fun VideoPlayerScreen(
     } else {
         // Normal mode with scaffold
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 TopAppBar(
                     title = {},

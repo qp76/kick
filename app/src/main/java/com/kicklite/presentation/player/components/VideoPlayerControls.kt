@@ -60,8 +60,8 @@ fun VideoPlayerControls(
                     .fillMaxWidth()
                     .padding(16.dp)
                     .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000))), RoundedCornerShape(28.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000))), RoundedCornerShape(30.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(30.dp))
                     .padding(horizontal = 6.dp)
                     .align(Alignment.TopStart),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -202,7 +202,7 @@ fun VideoPlayerControls(
                         .padding(16.dp)
                         .safeDrawingPadding()
                         .background(Brush.verticalGradient(listOf(Color(0x77000000), Color(0xAA000000))), RoundedCornerShape(26.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(24.dp))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                         .align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,

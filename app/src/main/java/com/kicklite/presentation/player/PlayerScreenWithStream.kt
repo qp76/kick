@@ -274,27 +274,6 @@ fun PlayerScreenWithStream(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        // Floating quality/mode button in non-normal modes
-                        if (state.playbackMode != PlaybackMode.NORMAL) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(16.dp)
-                            ) {
-                                QualitySelector(
-                                    qualities = state.availableQualities,
-                                    selectedQuality = state.selectedQuality,
-                                    onQualitySelected = { q ->
-                                        viewModel.setPlaybackMode(PlaybackMode.NORMAL)
-                                        viewModel.onQualitySelected(q)
-                                    },
-                                    onSelectChatOnly = { viewModel.setPlaybackMode(PlaybackMode.CHAT_ONLY) },
-                                    onSelectAudioWithChat = { viewModel.setPlaybackMode(PlaybackMode.AUDIO_WITH_CHAT) },
-                                    currentMode = state.playbackMode
-                                )
-                            }
-                        }
-
                         // Open / close the side chat
                         if (!showSideChat && state.showControls) {
                             IconButton(

@@ -3,26 +3,29 @@ package com.kicklite.presentation.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -31,23 +34,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.R
 import com.kicklite.designsystem.components.KdsSegmentedControl
-import com.kicklite.designsystem.components.KdsSurfaceCard
 import com.kicklite.domain.model.ThemePreference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
-    onNavigateBack: () -> Unit,
-    viewModel: ThemeViewModel = hiltViewModel()
-) {
+fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltViewModel()) {
     val themePreference by viewModel.themePreference.collectAsState()
     val dataSaverVm: DataSaverViewModel = hiltViewModel()
     val dataSaver by dataSaverVm.prefs.enabled.collectAsState()
@@ -55,189 +56,93 @@ fun SettingsScreen(
     val autoHideNavigation by dataSaverVm.prefs.autoHideNavigation.collectAsState()
     val keepScreenOn by dataSaverVm.prefs.keepScreenOn.collectAsState()
     val hapticsEnabled by dataSaverVm.prefs.hapticsEnabled.collectAsState()
-    val themeOptions = listOf(
-        stringResource(R.string.settings_theme_option_auto),
-        stringResource(R.string.settings_theme_option_light),
-        stringResource(R.string.settings_theme_option_dark)
-    )
-    val selectedThemeIndex = when (themePreference) {
-        ThemePreference.AUTO -> 0
-        ThemePreference.LIGHT -> 1
-        ThemePreference.DARK -> 2
-    }
+    val themeOptions = listOf(stringResource(R.string.settings_theme_option_auto), stringResource(R.string.settings_theme_option_light), stringResource(R.string.settings_theme_option_dark))
+    val selectedThemeIndex = when (themePreference) { ThemePreference.AUTO -> 0; ThemePreference.LIGHT -> 1; ThemePreference.DARK -> 2 }
 
-    Scaffold(topBar = {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         TopAppBar(
-            title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.SemiBold) },
-            navigationIcon = {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background
-            )
+            title = { Text("PREFERENCES", style = MaterialTheme.typography.labelLarge, letterSpacing = 1.6.sp, fontWeight = FontWeight.ExtraBold) },
+            navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back)) } },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
         )
     }) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
-        ) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        "Shape your viewing experience",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Make Kick yours", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
+                    Text("A few thoughtful controls to shape how you watch.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_theme_section_title))
-                KdsSurfaceCard(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_theme_section_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Start
-                        )
-                        KdsSegmentedControl(
-                            options = themeOptions,
-                            selectedIndex = selectedThemeIndex,
-                            onSelectionChanged = { index ->
-                                viewModel.updateThemePreference(
-                                    when (index) {
-                                        1 -> ThemePreference.LIGHT
-                                        2 -> ThemePreference.DARK
-                                        else -> ThemePreference.AUTO
-                                    }
-                                )
+                SettingsSectionHeader("APPEARANCE")
+                SettingsGroup {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SettingsIcon(Icons.Default.Palette)
+                            Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                                Text(stringResource(R.string.settings_theme_section_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.settings_theme_section_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                        )
+                        }
+                        KdsSegmentedControl(options = themeOptions, selectedIndex = selectedThemeIndex) { index ->
+                            viewModel.updateThemePreference(when (index) { 1 -> ThemePreference.LIGHT; 2 -> ThemePreference.DARK; else -> ThemePreference.AUTO })
+                        }
                     }
                 }
             }
             item {
-                SettingsSectionHeader(title = stringResource(R.string.settings_playback_data_section_title))
-                KdsSurfaceCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
-                        PreferenceSwitchRow(
-                            title = "Data saver",
-                            description = "Uses a lower stream quality when available to reduce mobile data.",
-                            checked = dataSaver,
-                            onCheckedChange = { dataSaverVm.prefs.setEnabled(it) },
-                            icon = Icons.Default.PlayArrow
-                        )
-                        PreferenceSwitchRow(
-                            title = "Live previews",
-                            description = "Allow muted live previews in native discovery screens.",
-                            checked = previews,
-                            onCheckedChange = { dataSaverVm.prefs.setPreviews(it) },
-                            icon = Icons.Default.Palette
-                        )
+                SettingsSectionHeader("PLAYBACK & DATA")
+                SettingsGroup {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        PreferenceSwitchRow("Data saver", "Use less mobile data while watching streams.", dataSaver, { dataSaverVm.prefs.setEnabled(it) }, Icons.Default.PlayArrow)
+                        SettingsDivider()
+                        PreferenceSwitchRow("Live previews", "Show muted previews while exploring channels.", previews, { dataSaverVm.prefs.setPreviews(it) }, Icons.Default.Palette)
                     }
                 }
             }
             item {
-                SettingsSectionHeader(title = "Interface & experience")
-                KdsSurfaceCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
-                        PreferenceSwitchRow(
-                            title = "Auto-hide navigation",
-                            description = "Hide the floating navigation while scrolling down on Home; reveal it when scrolling up.",
-                            checked = autoHideNavigation,
-                            onCheckedChange = { dataSaverVm.prefs.setAutoHideNavigation(it) },
-                            icon = Icons.Default.Settings
-                        )
-                        PreferenceSwitchRow(
-                            title = "Keep screen awake",
-                            description = "Prevent the display from sleeping while a stream or video is open.",
-                            checked = keepScreenOn,
-                            onCheckedChange = { dataSaverVm.prefs.setKeepScreenOn(it) },
-                            icon = Icons.Default.PlayArrow
-                        )
-                        PreferenceSwitchRow(
-                            title = "Navigation haptics",
-                            description = "Use a subtle vibration when switching app tabs.",
-                            checked = hapticsEnabled,
-                            onCheckedChange = { dataSaverVm.prefs.setHapticsEnabled(it) },
-                            icon = Icons.Default.Settings
-                        )
+                SettingsSectionHeader("INTERFACE")
+                SettingsGroup {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        PreferenceSwitchRow("Auto-hide navigation", "Keep the feed clear while scrolling down.", autoHideNavigation, { dataSaverVm.prefs.setAutoHideNavigation(it) }, Icons.Default.Settings)
+                        SettingsDivider()
+                        PreferenceSwitchRow("Keep screen awake", "Prevent sleep while a stream or video is open.", keepScreenOn, { dataSaverVm.prefs.setKeepScreenOn(it) }, Icons.Default.PlayArrow)
+                        SettingsDivider()
+                        PreferenceSwitchRow("Navigation haptics", "Use subtle feedback when changing tabs.", hapticsEnabled, { dataSaverVm.prefs.setHapticsEnabled(it) }, Icons.Default.Settings)
                     }
                 }
             }
+            item { Text("Kick Lite · Preferences", Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 14.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
         }
     }
 }
 
 @Composable
 private fun SettingsSectionHeader(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
-        textAlign = TextAlign.Start
-    )
+    Text(title, Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 9.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.5.sp)
 }
-
 @Composable
-private fun PreferenceSwitchRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    icon: ImageVector = Icons.Default.Settings
-) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.size(42.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(21.dp)
-            )
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) { content() }
+}
+@Composable
+private fun SettingsIcon(icon: ImageVector) {
+    Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+    }
+}
+@Composable
+private fun SettingsDivider() { androidx.compose.material3.Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) }
+@Composable
+private fun PreferenceSwitchRow(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, icon: ImageVector = Icons.Default.Settings) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        SettingsIcon(icon)
+        Column(Modifier.weight(1f).padding(start = 13.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Column(
-            modifier = Modifier.weight(1f).padding(start = 14.dp, end = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Start
-            )
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked, onCheckedChange, colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = MaterialTheme.colorScheme.primary, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant))
     }
 }

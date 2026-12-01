@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.kicklite.domain.model.LiveStream
@@ -75,265 +76,103 @@ fun HomeScreen(
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
     var selectedCategory by remember { mutableStateOf<String?>(null) }
-
-    val featured = remember(state.streams) {
-        state.streams.distinctBy { it.channel.slug }
-            .sortedByDescending { it.viewerCount }
-            .take(8)
-    }
-    val categories = remember(state.streams) {
-        state.streams.groupBy { it.category }
-            .mapValues { entry -> entry.value.maxOfOrNull { it.viewerCount } ?: 0 }
-            .toList()
-            .sortedByDescending { it.second }
-            .take(10)
-            .map { it.first }
-    }
+    val categories = remember(state.streams) { state.streams.map { it.category.name }.distinct().filter { it.isNotBlank() }.take(12) }
     val visibleStreams = remember(state.streams, selectedCategory) {
-        val filtered = if (selectedCategory == null) state.streams
-        else state.streams.filter { it.category.name == selectedCategory }
-        filtered.distinctBy { it.channel.slug }
-            .sortedByDescending { it.viewerCount }
+        state.streams.filter { selectedCategory == null || it.category.name == selectedCategory }
+            .distinctBy { it.channel.slug }.sortedByDescending { it.viewerCount }
     }
-    val sections = remember(visibleStreams, selectedCategory) {
-        if (selectedCategory != null) emptyList()
-        else visibleStreams.groupBy { it.category.name.ifBlank { "Live" } }
-            .toList()
-            .sortedByDescending { entry -> entry.second.maxOfOrNull { it.viewerCount } ?: 0 }
-            .take(6)
-    }
-
     LaunchedEffect(listState) {
         var previousIndex = 0
         var previousOffset = 0
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
-            .collect { (index, offset) ->
-                if (index == 0 && offset < 8) {
-                    onScrollDirectionChanged(false)
-                } else if (index > previousIndex || (index == previousIndex && offset > previousOffset + 8)) {
-                    onScrollDirectionChanged(true)
-                } else if (index < previousIndex || (index == previousIndex && offset < previousOffset - 8)) {
-                    onScrollDirectionChanged(false)
-                }
-                previousIndex = index
-                previousOffset = offset
-            }
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { (index, offset) ->
+            if (index == 0 && offset < 8) onScrollDirectionChanged(false)
+            else if (index > previousIndex || (index == previousIndex && offset > previousOffset + 8)) onScrollDirectionChanged(true)
+            else if (index < previousIndex || (index == previousIndex && offset < previousOffset - 8)) onScrollDirectionChanged(false)
+            previousIndex = index
+            previousOffset = offset
+        }
     }
-
     LaunchedEffect(state.streams.size, state.nextCursor, state.isLoadingMore) {
         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (state.streams.isNotEmpty() &&
-            !state.isLoadingMore &&
-            listState.layoutInfo.totalItemsCount > 0 &&
-            lastVisible >= listState.layoutInfo.totalItemsCount - 3
-        ) {
-            viewModel.loadMoreStreams()
-        }
+        if (state.streams.isNotEmpty() && !state.isLoadingMore && listState.layoutInfo.totalItemsCount > 0 &&
+            lastVisible >= listState.layoutInfo.totalItemsCount - 3) viewModel.loadMoreStreams()
     }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 22.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(9.dp)
-                        .clip(CircleShape)
-                        .background(KickAccent)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "KICK",
-                    color = PageText,
-                    fontWeight = FontWeight.Black,
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Spacer(Modifier.width(9.dp))
-                Text(
-                    "DISCOVER",
-                    color = MutedText,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified
-                )
+    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("KICK", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge, letterSpacing = 1.4.sp)
+                Text("DISCOVER", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp)
             }
-            Spacer(Modifier.weight(1f))
-            LanguageFilter(
-                selectedLanguage = state.selectedLanguage,
-                onLanguageSelected = viewModel::selectLanguage,
-                onClearFilter = viewModel::clearLanguageFilter
-            )
-            IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = PageText)
-            }
+            LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
+            IconButton(onClick = onSettingsClick) { Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface) }
             IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
-                if (state.isRefreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = KickAccent,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh streams", tint = PageText)
-                }
+                if (state.isRefreshing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = "Refresh streams", tint = MaterialTheme.colorScheme.onSurface)
             }
         }
-
         LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            state = listState, modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item {
-                Column(Modifier.padding(horizontal = 22.dp)) {
-                    Text(
-                        "Your live feed",
-                        color = PageText,
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Discover what’s happening on Kick",
-                        color = MutedText,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Find your next live", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
+                    Text("Creators and communities streaming now", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-
-            if (categories.isNotEmpty()) {
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        item {
-                            FilterChip(
-                                selected = selectedCategory == null,
-                                onClick = { selectedCategory = null },
-                                label = { Text("For you") },
-                                shape = RoundedCornerShape(50),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color.White,
-                                    selectedLabelColor = Color.Black,
-                                    containerColor = Color(0xFF151515),
-                                    labelColor = MutedText
-                                )
-                            )
-                        }
-                        items(categories, key = { "category_${it.id}" }) { category ->
-                            FilterChip(
-                                selected = selectedCategory == category.name,
-                                onClick = {
-                                    selectedCategory = if (selectedCategory == category.name) null else category.name
-                                },
-                                label = { Text(category.name, maxLines = 1) },
-                                shape = RoundedCornerShape(50),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color.White,
-                                    selectedLabelColor = Color.Black,
-                                    containerColor = Color(0xFF151515),
-                                    labelColor = MutedText
-                                )
-                            )
-                        }
+            if (categories.isNotEmpty()) item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+                    item {
+                        FilterChip(selectedCategory == null, { selectedCategory = null }, label = { Text("For you") }, shape = RoundedCornerShape(16.dp),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary, containerColor = MaterialTheme.colorScheme.surfaceVariant, labelColor = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
+                    items(categories, key = { "category_" + it }) { category ->
+                        FilterChip(selectedCategory == category, { selectedCategory = if (selectedCategory == category) null else category }, label = { Text(category, maxLines = 1) }, shape = RoundedCornerShape(16.dp),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary, containerColor = MaterialTheme.colorScheme.surfaceVariant, labelColor = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                 }
             }
-
-            if (state.isLoading && state.streams.isEmpty()) {
-                item {
-                    Box(
-                        Modifier.fillMaxWidth().height(280.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = KickAccent)
+            when {
+                state.isLoading && state.streams.isEmpty() -> item { Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) } }
+                state.error != null && state.streams.isEmpty() -> item {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("We couldn't load the live feed", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(state.error ?: "Check your connection and try again.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = viewModel::refresh, shape = RoundedCornerShape(18.dp)) { Text("Try again") }
                     }
                 }
-            } else if (state.error != null && state.streams.isEmpty()) {
-                item {
-                    Column(
-                        Modifier.fillMaxWidth().padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Couldn't load live channels", color = PageText, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        Text(state.error ?: "Check your connection and try again.", color = MutedText)
+                visibleStreams.isEmpty() -> item {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Nothing live in this category", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Choose another category to explore.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            } else {
-                if (featured.isNotEmpty()) {
-                    item {
-                        Column {
-                            SectionHeading(title = "Featured live", subtitle = "Creators worth tuning into")
-                            Spacer(Modifier.height(12.dp))
-                            featured.take(4).chunked(2).forEach { rowStreams ->
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    rowStreams.forEach { stream ->
-                                        LibraryStreamTile(stream, Modifier.weight(1f),
-                                            onClick = { onStreamClick(stream) },
-                                            onChannelClick = { onChannelClick(stream.channel.slug) })
-                                    }
-                                    if (rowStreams.size == 1) Spacer(Modifier.weight(1f))
-                                }
-                                Spacer(Modifier.height(12.dp))
+                else -> {
+                    val lead = visibleStreams.first()
+                    item(key = "lead_" + lead.id) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("SPOTLIGHT", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text(visibleStreams.size.toString() + " LIVE", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                             }
+                            HeroStreamCard(lead, { onStreamClick(lead) }, { onChannelClick(lead.channel.slug) })
                         }
                     }
-                }
-
-                if (visibleStreams.isNotEmpty()) {
                     item {
-                        Column {
-                            SectionHeading(
-                                title = if (selectedCategory == null) "Live right now" else selectedCategory!!,
-                                subtitle = "More streams picked for you"
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 18.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(visibleStreams.take(12), key = { "trending_${it.id}" }) { stream ->
-                                    LiveStreamCard(stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) })
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(if (selectedCategory == null) "More live channels" else selectedCategory!!, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text("A live-first feed, without duplicate shelves", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            Text("LIVE", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                         }
                     }
-                }
-
-                sections.forEach { (name, streams) ->
-                    item(key = "section_$name") {
-                        Column {
-                            SectionHeading(title = name, subtitle = "${streams.size} live channels")
-                            Spacer(Modifier.height(12.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 18.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                items(streams.distinctBy { it.channel.slug }.take(10), key = { "row_${it.id}" }) { stream ->
-                                    LiveStreamCard(stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) })
-                                }
-                            }
-                        }
+                    items(visibleStreams.drop(1), key = { "feed_" + it.id }) { stream ->
+                        com.kicklite.presentation.home.components.StreamItem(stream, { onStreamClick(stream) }, { onChannelClick(stream.channel.slug) })
                     }
-                }
-
-                if (state.isLoadingMore) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.size(24.dp), color = KickAccent)
-                        }
-                    }
+                    if (state.isLoadingMore) item { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }
                 }
             }
         }

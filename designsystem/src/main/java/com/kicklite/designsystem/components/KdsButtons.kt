@@ -1,7 +1,6 @@
 package com.kicklite.designsystem.components
 
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -21,9 +20,9 @@ fun KdsPrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 54.dp),
+        modifier = modifier.defaultMinSize(minHeight = 56.dp),
         enabled = enabled,
-        shape = RoundedCornerShape(19.dp),
+        shape = MaterialTheme.shapes.large,
         contentPadding = ButtonDefaults.ContentPadding,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -43,9 +42,9 @@ fun KdsOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 52.dp),
+        modifier = modifier.defaultMinSize(minHeight = 54.dp),
         enabled = enabled,
-        shape = RoundedCornerShape(19.dp)
+        shape = MaterialTheme.shapes.large
     ) {
         Text(text, fontWeight = FontWeight.SemiBold)
     }

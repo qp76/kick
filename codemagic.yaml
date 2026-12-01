@@ -1,12 +1,12 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK
+    name: Kick Lite - Android APK • Alpha 1.0.1
     max_build_duration: 60
 
     environment:
       java: 17
       vars:
-        GRADLE_VERSION: "8.2"
+        GRADLE_VERSION: "9.4.1"
         KEYSTORE_PASSWORD: "kicklite-pass"
         KEY_PASSWORD: "kicklite-pass"
         KEY_ALIAS: "kicklite"
@@ -22,26 +22,23 @@ workflows:
       - name: Build signed release APK
         script: |
           set -e
-
           curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           export PATH="/tmp/gradle-${GRADLE_VERSION}/bin:$PATH"
-
           export KEYSTORE_PATH="$CM_BUILD_DIR/kicklite-release.keystore"
 
-          keytool -genkeypair -v \
-            -keystore "$KEYSTORE_PATH" \
-            -alias "$KEY_ALIAS" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
+          keytool -genkeypair -v \\
+            -keystore "$KEYSTORE_PATH" \\
+            -alias "$KEY_ALIAS" \\
+            -keyalg RSA \\
+            -keysize 2048 \\
+            -validity 10000 \\
+            -storepass "$KEYSTORE_PASSWORD" \\
+            -keypass "$KEY_PASSWORD" \\
             -dname "CN=Kick Lite, OU=Mobile, O=Kick Lite, C=US"
 
           gradle --no-daemon clean assembleRelease
-
-          test -f app/build/outputs/apk/release/app-release.apk
+          test -s app/build/outputs/apk/release/app-release.apk
 
     artifacts:
       - app/build/outputs/apk/release/app-release.apk

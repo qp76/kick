@@ -53,206 +53,93 @@ fun VideoPlayerControls(
     val showOverlay = showControls || isBuffering || alwaysShowBottomBar
     if (showOverlay) {
         Box(modifier = modifier.fillMaxSize()) {
-            // Top controls (only when controls are shown)
             if (showControls || isBuffering) {
-                Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .safeDrawingPadding()
-                    .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x55000000))), RoundedCornerShape(30.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(30.dp))
-                    .padding(horizontal = 6.dp)
-                    .align(Alignment.TopStart),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp).safeDrawingPadding(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xE9161616),
+                    shadowElevation = 10.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
                 ) {
-                // Back button - only show when not in fullscreen
-                if (!isFullscreen) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                } else {
-                    // Empty spacer to maintain layout balance in fullscreen
-                    Spacer(modifier = Modifier.size(48.dp))
-                }
-
-                channelDetails?.let { channel ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onChannelClick(channel.user.username) },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = channel.user.username,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        if (channel.livestream?.isLive == true) {
-                            Text(
-                                text = stringResource(
-                                    R.string.live_viewers_count,
-                                    channel.livestream?.viewerCount ?: 0
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                } ?: stream?.let { streamData ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onChannelClick(streamData.channel.username) },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = streamData.channel.username,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        Text(
-                            text = stringResource(R.string.live_viewers_count, streamData.viewerCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-
-                // Follow button
-                IconButton(
-                    onClick = onFollowClick,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (isFollowed) stringResource(R.string.unfollow) else stringResource(R.string.follow),
-                        tint = if (isFollowed) Color.Red else Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                MuteButton(
-                    isMuted = isMuted,
-                    onMuteToggle = onMuteToggle,
-                    modifier = Modifier.size(48.dp)
-                )
-
-                // Fullscreen button - always at the end
-                IconButton(
-                    onClick = onFullscreenToggle,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                        contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                // PiP is intentionally disabled; leaving the player never opens a floating window.
-                }
-            }
-
-            // Center play/pause button
-            if (showControls || isBuffering) {
-                if (isBuffering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(60.dp)
-                            .align(Alignment.Center),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 4.dp
-                    )
-                } else {
-                    IconButton(
-                        onClick = onPlayPause,
-                        modifier = Modifier
-                            .size(72.dp)
-                            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFE6E6E6))), CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
-                            .align(Alignment.Center)
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color.Black,
-                            modifier = Modifier.size(42.dp)
-                        )
-                    }
-                }
-            }
-
-            // Bottom controls
-            val showBottomBar = alwaysShowBottomBar || showControls || isBuffering
-            if (showBottomBar) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .safeDrawingPadding()
-                        .background(Brush.verticalGradient(listOf(Color(0x77000000), Color(0xAA000000))), RoundedCornerShape(26.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(24.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                        .align(Alignment.BottomCenter),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // LIVE indicator / GO TO LIVE button
-                    if (channelDetails?.livestream?.isLive == true || stream != null) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isLiveBehind) 
-                                    Color(0xFF555555).copy(alpha = 0.86f) 
-                                else 
-                                    Color(0xFF777777).copy(alpha = 0.88f)
-                            ),
-                            modifier = Modifier.clickable { onLiveClick() }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (!isFullscreen) {
+                            IconButton(onClick = onBackClick, modifier = Modifier.size(42.dp)) {
+                                Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(21.dp))
+                            }
+                        } else Spacer(Modifier.size(42.dp))
+                        Column(
+                            Modifier.weight(1f).clickable {
+                                val name = channelDetails?.user?.username ?: stream?.channel?.username
+                                if (name != null) onChannelClick(name)
+                            }.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live),
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                if (isLiveBehind && liveBehindSeconds > 0) {
-                                    Text(
-                                        text = stringResource(R.string.live_latency_seconds, liveBehindSeconds),
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.8f
-                                        )
-                                    )
+                            Text(channelDetails?.user?.username ?: stream?.channel?.username.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(6.dp).background(Color(0xFFE5484D), CircleShape))
+                                Text(if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
+                                val viewers = channelDetails?.livestream?.viewerCount ?: stream?.viewerCount
+                                if (viewers != null) {
+                                    Text("·", color = Color.White.copy(alpha = 0.45f))
+                                    Text(stringResource(R.string.live_viewers_count, viewers), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
+                        IconButton(onClick = onFollowClick, modifier = Modifier.size(40.dp)) {
+                            Icon(if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = if (isFollowed) stringResource(R.string.unfollow) else stringResource(R.string.follow), tint = if (isFollowed) Color(0xFFFF5964) else Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(onClick = onMuteToggle, modifier = Modifier.size(40.dp)) {
+                            Icon(if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, contentDescription = "Mute", tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(onClick = onFullscreenToggle, modifier = Modifier.size(40.dp)) {
+                            Icon(if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen), tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
                     }
-                    
-                    // Quality selector
-                    if (availableQualities.isNotEmpty()) {
-                        QualitySelector(
-                            qualities = availableQualities,
-                            selectedQuality = selectedQuality,
-                            onQualitySelected = onQualitySelected,
-                            onSelectChatOnly = onSelectChatOnly,
-                            onSelectAudioWithChat = onSelectAudioWithChat,
-                            currentMode = currentMode
-                        )
+                }
+            }
+            if (showControls || isBuffering) {
+                if (isBuffering) {
+                    CircularProgressIndicator(Modifier.size(54.dp).align(Alignment.Center), color = Color.White, strokeWidth = 3.dp)
+                } else {
+                    IconButton(onClick = onPlayPause, modifier = Modifier.size(66.dp).align(Alignment.Center).background(Color.White, CircleShape).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)) {
+                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play), tint = Color.Black, modifier = Modifier.size(36.dp))
+                    }
+                }
+            }
+            if (alwaysShowBottomBar || showControls || isBuffering) {
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp).safeDrawingPadding(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xE9161616),
+                    shadowElevation = 8.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.09f))
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        if (channelDetails?.livestream?.isLive == true || stream != null) {
+                            Surface(
+                                modifier = Modifier.clickable { onLiveClick() },
+                                shape = RoundedCornerShape(13.dp),
+                                color = if (isLiveBehind) Color(0xFF393939) else Color(0xFF3B1719)
+                            ) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.size(6.dp).background(if (isLiveBehind) Color.White else Color(0xFFFF5964), CircleShape))
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                        if (isLiveBehind && liveBehindSeconds > 0) Text(stringResource(R.string.live_latency_seconds, liveBehindSeconds), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        } else Spacer(Modifier.width(1.dp))
+                        if (availableQualities.isNotEmpty()) {
+                            QualitySelector(
+                                qualities = availableQualities,
+                                selectedQuality = selectedQuality,
+                                onQualitySelected = onQualitySelected,
+                                onSelectChatOnly = onSelectChatOnly,
+                                onSelectAudioWithChat = onSelectAudioWithChat,
+                                currentMode = currentMode
+                            )
+                        }
                     }
                 }
             }

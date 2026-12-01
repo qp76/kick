@@ -38,7 +38,7 @@ jobs:
           test -n "$SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" --channel=3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -65,7 +65,7 @@ jobs:
             echo "::error::Release APK is unexpectedly small ($APK_BYTES bytes). Check shrinking/packaging."
             exit 1
           fi
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$SOURCE_APK" | tee apk-badging.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$SOURCE_APK" | tee apk-badging.txt
           grep -q "package: name='com.kicklite'" apk-badging.txt
           unzip -t "$SOURCE_APK" >/dev/null
           unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\.dex' >/dev/null

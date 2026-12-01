@@ -1,41 +1,38 @@
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("com.google.devtools.ksp") version "1.9.20-1.0.14"
-    id("dagger.hilt.android.plugin")
-    id("kotlin-parcelize")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.parcelize")
+    id("com.google.devtools.ksp")
+    id("com.google.dagger.hilt.android")
 }
 
-// Smaller/faster APK: build with  -PENABLE_R8=true  (or env ENABLE_R8=true). Off by default for safety.
+// Smaller/faster APK: build with -PENABLE_R8=true (or env ENABLE_R8=true).
+// Keep shrinking off until release builds are verified equivalent to debug.
 val enableR8: Boolean = (System.getenv("ENABLE_R8") ?: (project.findProperty("ENABLE_R8") as String?) ?: "false").toBoolean()
 
 android {
     namespace = "com.kicklite"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.kicklite"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 100
-        versionName = "Alpha 1.0.0"
+        targetSdk = 36
+        versionCode = 101
+        versionName = "Alpha 1.0.1"
 
-        // Official KICK API configuration. Keep secrets out of source control.
-        buildConfigField("String", "KICK_API_BASE_URL", "\"${System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\"")
-        buildConfigField("String", "KICK_API_TOKEN", "\"${System.getenv("KICK_API_TOKEN") ?: ""}\"")
-        buildConfigField("String", "KICK_OAUTH_GATEWAY_URL", "\"${System.getenv("KICK_OAUTH_GATEWAY_URL") ?: ""}\"")
-        buildConfigField("String", "KICK_CLIENT_ID", "\"${System.getenv("KICK_CLIENT_ID") ?: ""}\"")
+        buildConfigField("String", "KICK_API_BASE_URL", "\\"\${System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\\"")
+        buildConfigField("String", "KICK_API_TOKEN", "\\"\${System.getenv("KICK_API_TOKEN") ?: ""}\\"")
+        buildConfigField("String", "KICK_OAUTH_GATEWAY_URL", "\\"\${System.getenv("KICK_OAUTH_GATEWAY_URL") ?: ""}\\"")
+        buildConfigField("String", "KICK_CLIENT_ID", "\\"\${System.getenv("KICK_CLIENT_ID") ?: ""}\\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        vectorDrawables {
-            useSupportLibrary = true
-        }
+        vectorDrawables { useSupportLibrary = true }
     }
 
     signingConfigs {
         create("release") {
-            // Filled in by Codemagic (see codemagic.yaml). Falls back to debug signing locally.
             val ksPath = System.getenv("KEYSTORE_PATH")
             if (ksPath != null && file(ksPath).exists()) {
                 storeFile = file(ksPath)
@@ -61,95 +58,92 @@ android {
             )
         }
     }
+
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
+    kotlinOptions { jvmTarget = "17" }
+
     buildFeatures {
         compose = true
         viewBinding = true
         buildConfig = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.4"
-    }
+
     lint {
         abortOnError = false
         checkReleaseBuilds = false
     }
+
     packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
+        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
 }
 
 dependencies {
     implementation(project(":designsystem"))
-    implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
-    implementation("androidx.activity:activity-compose:1.8.2")
-    implementation("androidx.appcompat:appcompat:1.6.1")
-    implementation(platform("androidx.compose:compose-bom:2023.10.01"))
+
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+
+    // Compose 1.13 + Material 3 Expressive 1.5 stable.
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
+    implementation(composeBom)
+    androidTestImplementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material")
     implementation("androidx.compose.material:material-icons-extended")
-    
-    // Navigation
-    implementation("androidx.navigation:navigation-compose:2.7.5")
-    
-    // ViewModel
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
-    
-    // Hilt
-    implementation("com.google.dagger:hilt-android:2.48")
-    ksp("com.google.dagger:hilt-compiler:2.48")
-    implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
-    
-    // Retrofit
-    implementation("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.11.0")
-    
-    // ExoPlayer
-    implementation("androidx.media3:media3-exoplayer:1.2.0")
-    implementation("androidx.media3:media3-ui:1.2.0")
-    implementation("androidx.media3:media3-exoplayer-hls:1.2.0")
-    implementation("androidx.media3:media3-datasource:1.2.0")
-    implementation("androidx.media3:media3-datasource-okhttp:1.2.0")
-    
-    // Image loading
-    implementation("io.coil-kt:coil-compose:2.5.0")
-    implementation("io.coil-kt:coil-gif:2.5.0")
-    implementation("io.coil-kt:coil-svg:2.5.0")
-    
-    // SwipeRefresh for pull-to-refresh
-    implementation("androidx.compose.material:material:1.5.4")
-    
-    // Picture in Picture
-    implementation("androidx.window:window:1.2.0")
-    
-    // MediaSessionCompat + MediaStyle notifications
-    implementation("androidx.media:media:1.7.0")
 
-    // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    
-    // DataStore
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
-    
+    // Material 3 Adaptive 1.3: responsive navigation and window-aware layouts.
+    implementation("androidx.compose.material3.adaptive:adaptive:1.3.0")
+    implementation("androidx.compose.material3.adaptive:adaptive-layout:1.3.0")
+    implementation("androidx.compose.material3.adaptive:adaptive-navigation:1.3.0")
+    implementation("androidx.compose.material3.adaptive:adaptive-navigation-suite:1.3.0")
+
+    // Navigation and lifecycle.
+    implementation("androidx.navigation:navigation-compose:2.10.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+
+    // Hilt.
+    implementation("com.google.dagger:hilt-android:2.60.1")
+    ksp("com.google.dagger:hilt-compiler:2.60.1")
+    implementation("androidx.hilt:hilt-navigation-compose:1.3.0")
+
+    // Network.
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    // Media3 1.11.1.
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-ui:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
+    implementation("androidx.media3:media3-datasource:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+
+    // Images.
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-gif:2.7.0")
+    implementation("io.coil-kt:coil-svg:2.7.0")
+
+    // Window / PiP / media notifications.
+    implementation("androidx.window:window:1.2.0")
+    implementation("androidx.media:media:1.8.0")
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-    androidTestImplementation(platform("androidx.compose:compose-bom:2023.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

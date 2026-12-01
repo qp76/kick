@@ -26,7 +26,6 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.kicklite.R
 import com.kicklite.domain.model.LiveStream
-import com.kicklite.ui.theme.KickGreen
 
 @Composable
 fun StreamItem(
@@ -44,7 +43,7 @@ fun StreamItem(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)),
-        shape = RoundedCornerShape(16.dp)
+        shape = MaterialTheme.shapes.large
     ) {
         Column {
             // Thumbnail with overlay info (16:9, no fixed height so it fits every screen width)
@@ -96,7 +95,7 @@ fun StreamItem(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(10.dp)
-                        .background(color = KickGreen, shape = RoundedCornerShape(50))
+                        .background(color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Box(

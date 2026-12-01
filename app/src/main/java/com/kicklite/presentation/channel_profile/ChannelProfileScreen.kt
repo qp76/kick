@@ -401,7 +401,7 @@ private fun SimpleChoiceChip(
     label: String
 ) {
     // Use Kick brand green when selected
-    val containerColor = if (selected) com.kicklite.ui.theme.KickGreen else MaterialTheme.colorScheme.surfaceVariant
+    val containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val contentColor = if (selected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         modifier = Modifier.clickable { onClick() },
@@ -429,7 +429,7 @@ private fun ClipItem(
         modifier = modifier
             .fillMaxWidth()
             .let { if (onClick != null) it.clickable { onClick() } else it },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -565,8 +565,8 @@ private fun ChannelProfileHeader(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color(0xFF397B73),
-                                    Color(0xFF193B40),
+                                    Color(0xFF252525),
+                                    Color(0xFF151515),
                                     Color(0xFF111318)
                                 )
                             )
@@ -601,7 +601,7 @@ private fun ChannelProfileHeader(
                         color = Color(0xFF111318).copy(alpha = 0.78f),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            Color(0xFFE4E8DD).copy(alpha = 0.16f)
+                            Color.White.copy(alpha = 0.16f)
                         )
                     ) {
                         Text(
@@ -617,7 +617,7 @@ private fun ChannelProfileHeader(
                         Surface(
                             modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFF79A69A)
+                            color = MaterialTheme.colorScheme.error
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -795,7 +795,7 @@ private fun VideoItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {

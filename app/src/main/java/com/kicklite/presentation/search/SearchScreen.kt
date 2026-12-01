@@ -38,7 +38,7 @@ import com.kicklite.presentation.components.ErrorMessage
 import com.kicklite.presentation.components.LoadingIndicator
 
 private val SearchAccent = Color.White
-private val SearchCard = Color(0xFF111111)
+private val SearchCard = Color(0xFF151515)
 private val SearchMuted = Color(0xFFA3A3A3)
 
 @Composable
@@ -90,7 +90,7 @@ fun SearchScreen(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(22.dp),
+            shape = MaterialTheme.shapes.large,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
@@ -214,7 +214,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(
-                Brush.linearGradient(listOf(Color(0xFF397B73), Color(0xFF193B40)))
+                Brush.linearGradient(listOf(Color(0xFF242424), Color(0xFF151515)))
             )
             .border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
@@ -223,7 +223,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF397B73)),
+            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF252525)),
             contentAlignment = Alignment.Center
         ) {
             if (!channel.profileImageUrl.isNullOrBlank()) {
@@ -242,7 +242,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     channel.username,
-                    color = Color(0xFFE4E8DD),
+                    color = Color.White,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
@@ -269,7 +269,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
         if (channel.isLive) {
             Spacer(Modifier.width(8.dp))
             Row(
-                Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 11.dp, vertical = 7.dp),
+                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.error).padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(6.dp).background(Color.White, CircleShape))
@@ -288,7 +288,7 @@ fun CategorySearchItem(category: CategorySearchResult, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF193B40)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1A1A1A)), contentAlignment = Alignment.Center) {
             if (!category.thumbnailUrl.isNullOrBlank()) {
                 AsyncImage(category.thumbnailUrl, category.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {

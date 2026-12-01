@@ -321,6 +321,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         // Normal mode with Scaffold
                         Scaffold(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                contentColor = MaterialTheme.colorScheme.onBackground,
                                 modifier = if (!isFullscreen) Modifier.systemBarsPadding() else Modifier,
                                 bottomBar = {
                                     if (shouldShowBottomBar && !isFullscreen) {

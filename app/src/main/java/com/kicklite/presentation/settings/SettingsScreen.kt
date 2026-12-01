@@ -68,7 +68,7 @@ fun SettingsScreen(
 
     Scaffold(topBar = {
         TopAppBar(
-            title = {},
+            title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.SemiBold) },
             navigationIcon = {
                 IconButton(onClick = onNavigateBack) {
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -91,12 +91,12 @@ fun SettingsScreen(
                 ) {
                     Text(
                         stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.displayMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        "Make Kick Lite feel like yours",
+                        "Shape your viewing experience",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

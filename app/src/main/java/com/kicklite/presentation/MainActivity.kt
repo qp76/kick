@@ -55,7 +55,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.presentation.home.HomeScreen
-import com.kicklite.designsystem.components.KdsFloatingNavBar
+import com.kicklite.designsystem.components.KdsAdaptiveNavigation
 import com.kicklite.presentation.player.PlayerScreenWithStream
 import com.kicklite.presentation.player.PipModeManager
 import com.kicklite.presentation.following.FollowingScreen
@@ -376,7 +376,7 @@ class MainActivity : ComponentActivity() {
                                             enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
                                             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
                                         ) {
-                                            KdsFloatingNavBar(
+                                            KdsAdaptiveNavigation(
                                                 selectedTab = selectedTab,
                                                 hapticsEnabled = hapticsEnabled,
                                                 onTabSelected = { destination ->

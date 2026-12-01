@@ -234,6 +234,9 @@ fun ChatSection(
                                 highlight = highlightList.isNotEmpty() &&
                                     message.content.lowercase().let { c -> highlightList.any { c.contains(it) } },
                                 modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f))
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
                             )
                         }
                     }

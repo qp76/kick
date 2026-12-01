@@ -1,6 +1,7 @@
 package com.kicklite.designsystem
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -55,14 +56,15 @@ private val LightScheme = lightColorScheme(
     onError = Color.White
 )
 
-/** Kick Lite's Material 3 foundation: tonal color roles, expressive type and generous shapes. */
+/** Kick Lite's branded Material 3 Expressive system: expressive motion, shape scale and type. */
 @Composable
 fun KickDesignSystemTheme(
     darkTheme: Boolean,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = if (darkTheme) DarkScheme else LightScheme,
+        motionScheme = MotionScheme.expressive(),
         typography = KdsTypography.material,
         shapes = KdsShape.material,
         content = content

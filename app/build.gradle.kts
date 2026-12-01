@@ -95,7 +95,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material:material")
     implementation("androidx.compose.material:material-icons-extended")
 
@@ -126,6 +126,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     implementation("androidx.media3:media3-datasource:1.11.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+
+    implementation("androidx.palette:palette-ktx:1.0.0")
 
     // Images.
     implementation("io.coil-kt:coil-compose:2.7.0")

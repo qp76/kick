@@ -303,7 +303,6 @@ private fun HeroStreamCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp)
             .animateContentSize()
             .clip(RoundedCornerShape(30.dp))
             .background(Color(0xFF0B0B0B))
@@ -312,7 +311,7 @@ private fun HeroStreamCard(
         AsyncImage(
             model = stream.thumbnail?.src,
             contentDescription = stream.title,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1.58f),
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
             contentScale = ContentScale.Crop
         )
         if (previewPlayer != null) {

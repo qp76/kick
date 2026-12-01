@@ -69,9 +69,9 @@ fun VideoPlayerControls(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    color = Color(0xE9161616),
+                    color = Color(0xE916251F),
                     shadowElevation = 10.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFA9B69A).copy(alpha = 0.18f))
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (!isFullscreen) {
@@ -134,7 +134,7 @@ fun VideoPlayerControls(
                     shape = RoundedCornerShape(22.dp),
                     color = Color(0xE9161616),
                     shadowElevation = 8.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.09f))
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFA9B69A).copy(alpha = 0.16f))
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         if (channelDetails?.livestream?.isLive == true || stream != null) {

@@ -31,15 +31,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.kicklite.R
+import com.kicklite.designsystem.tokens.KdsColor
 import com.kicklite.domain.model.ChannelSearchResult
 import com.kicklite.domain.model.CategorySearchResult
 import com.kicklite.domain.model.TagSearchResult
 import com.kicklite.presentation.components.ErrorMessage
 import com.kicklite.presentation.components.LoadingIndicator
 
-private val SearchAccent = Color.White
-private val SearchCard = Color(0xFF151515)
-private val SearchMuted = Color(0xFFA3A3A3)
+private val SearchAccent = KdsColor.Brand
+private val SearchCard = KdsColor.DarkSurface
+private val SearchMuted = KdsColor.DarkTextMuted
 
 @Composable
 fun SearchScreen(
@@ -52,7 +53,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(KdsColor.DarkBackground)
             .padding(horizontal = 18.dp)
     ) {
         Column(
@@ -77,7 +78,7 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(22.dp)),
+                .border(1.dp, KdsColor.DarkOutline.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
             placeholder = { Text(stringResource(R.string.search_placeholder), color = SearchMuted) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search), tint = SearchMuted)
@@ -92,9 +93,9 @@ fun SearchScreen(
             singleLine = true,
             shape = MaterialTheme.shapes.large,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = SearchAccent.copy(alpha = 0.58f),
+                focusedTextColor = KdsColor.DarkText,
+                unfocusedTextColor = KdsColor.DarkText,
+                focusedBorderColor = KdsColor.Brand.copy(alpha = 0.72f),
                 unfocusedBorderColor = Color.Transparent,
                 cursorColor = SearchAccent,
                 focusedContainerColor = SearchCard,
@@ -223,7 +224,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF252525)),
+            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(KdsColor.DarkSurfaceElevated),
             contentAlignment = Alignment.Center
         ) {
             if (!channel.profileImageUrl.isNullOrBlank()) {
@@ -288,7 +289,7 @@ fun CategorySearchItem(category: CategorySearchResult, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1A1A1A)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(KdsColor.DarkSurfaceElevated), contentAlignment = Alignment.Center) {
             if (!category.thumbnailUrl.isNullOrBlank()) {
                 AsyncImage(category.thumbnailUrl, category.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
@@ -318,6 +319,6 @@ fun TagSearchItem(tag: TagSearchResult) {
     ) {
         Icon(Icons.Filled.Tag, null, tint = SearchAccent)
         Spacer(Modifier.width(11.dp))
-        Text(tag.label, color = Color.White, fontWeight = FontWeight.SemiBold)
+        Text(tag.label, color = KdsColor.DarkText, fontWeight = FontWeight.SemiBold)
     }
 }

@@ -55,11 +55,11 @@ fun KdsFloatingNavBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp, vertical = 5.dp)
-            .height(62.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+            .padding(horizontal = 24.dp, vertical = 5.dp)
+            .height(66.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f), RoundedCornerShape(28.dp))
             .padding(5.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(5.dp),

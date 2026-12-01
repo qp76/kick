@@ -1,4 +1,4 @@
-name: Android build
+name: Android build • Alpha 1.0.0
 
 on:
   push:
@@ -19,6 +19,7 @@ jobs:
       KICK_API_BASE_URL: https://api.kick.com/
       KICK_OAUTH_GATEWAY_URL: https://kick.boy82102.workers.dev
       KICK_CLIENT_ID: ${{ vars.KICK_CLIENT_ID }}
+      APP_BUILD_LABEL: Alpha 1.0.0
       ANDROID_HOME: /usr/local/lib/android/sdk
       # Keep R8/resource shrinking disabled until release builds are proven
       # equivalent to the tested debug app. A tiny APK is not a successful build.
@@ -49,8 +50,10 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build installable release APK without code/resource shrinking
-        run: gradle --no-daemon clean assembleRelease
+      - name: Build installable release APK — Alpha 1.0.0
+        run: |
+          echo "Building $APP_BUILD_LABEL"
+          gradle --no-daemon clean assembleRelease
 
       - name: Verify and prepare the single installable APK
         shell: bash
@@ -70,13 +73,13 @@ jobs:
           grep -q "package: name='com.kicklite'" apk-badging.txt
           unzip -t "$SOURCE_APK" >/dev/null
           unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\.dex' >/dev/null
-          cp "$SOURCE_APK" kick-lite.apk
-          sha256sum kick-lite.apk
-          ls -lh kick-lite.apk
+          cp "$SOURCE_APK" Kick-Lite-Alpha-1.0.0.apk
+          sha256sum Kick-Lite-Alpha-1.0.0.apk
+          ls -lh Kick-Lite-Alpha-1.0.0.apk
 
       - name: Upload the one installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: kick-lite-release
-          path: kick-lite.apk
+          name: kick-lite-alpha-1.0.0
+          path: Kick-Lite-Alpha-1.0.0.apk
           if-no-files-found: error

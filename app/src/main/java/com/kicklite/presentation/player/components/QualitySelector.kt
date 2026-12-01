@@ -8,7 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.kicklite.data.model.StreamQuality
 import com.kicklite.presentation.player.PlaybackMode
@@ -34,42 +36,33 @@ fun QualitySelector(
     modifier: Modifier = Modifier
 ) {
     var showDialog by remember { mutableStateOf(false) }
-    
-    // Debug logs
-    println("DEBUG QualitySelector: Received ${qualities.size} qualities")
-    qualities.forEach { quality ->
-        println("DEBUG QualitySelector: ${quality.name} (${quality.id})")
-    }
-    
-    // Compact overflow control, similar to modern video players.
     FilledTonalButton(
         onClick = { showDialog = true },
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = Color.Black.copy(alpha = 0.28f),
-            contentColor = Color.White
-        )
+        shape = RoundedCornerShape(15.dp),
+        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.12f), contentColor = Color.White)
     ) {
-        Icon(
-            imageVector = Icons.Default.MoreVert,
-            contentDescription = "Playback options",
-            modifier = Modifier.size(20.dp)
+        Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(7.dp))
+        Text(
+            when (currentMode) {
+                PlaybackMode.CHAT_ONLY -> stringResource(R.string.mode_chat_only)
+                PlaybackMode.AUDIO_WITH_CHAT -> stringResource(R.string.mode_audio_chat)
+                else -> selectedQuality.name
+            },
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1
         )
+        Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp))
     }
-
-    // Quality selection dialog
     if (showDialog) {
         QualitySelectionDialog(
-            qualities = qualities,
-            selectedQuality = selectedQuality,
-            onQualitySelected = { quality ->
-                onQualitySelected(quality)
-                // Returning to NORMAL video mode when a quality is chosen
-                showDialog = false
-            },
-            onSelectChatOnly = onSelectChatOnly,
-            onSelectAudioWithChat = onSelectAudioWithChat,
+            qualities, selectedQuality,
+            onQualitySelected = { onQualitySelected(it); showDialog = false },
+            onSelectChatOnly = { onSelectChatOnly?.invoke(); showDialog = false },
+            onSelectAudioWithChat = { onSelectAudioWithChat?.invoke(); showDialog = false },
             currentMode = currentMode,
             onDismiss = { showDialog = false }
         )
@@ -88,186 +81,64 @@ private fun QualitySelectionDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+            Modifier.fillMaxWidth().padding(8.dp),
+            shape = RoundedCornerShape(30.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Playback options",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                
-                // Special modes
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Playback", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("Choose your experience", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                 if (onSelectChatOnly != null || onSelectAudioWithChat != null) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        if (onSelectChatOnly != null) {
-                            ModeItem(
-                                title = stringResource(R.string.mode_chat_only),
-                                subtitle = stringResource(R.string.mode_chat_only_description),
-                                isSelected = currentMode == PlaybackMode.CHAT_ONLY,
-                                onClick = {
-                                    onSelectChatOnly()
-                                    onDismiss()
-                                }
-                            )
-                        }
-                        if (onSelectAudioWithChat != null) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ModeItem(
-                                title = stringResource(R.string.mode_audio_chat),
-                                subtitle = stringResource(R.string.mode_audio_chat_description),
-                                isSelected = currentMode == PlaybackMode.AUDIO_WITH_CHAT,
-                                onClick = {
-                                    onSelectAudioWithChat()
-                                    onDismiss()
-                                }
-                            )
-                        }
-                        Divider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
+                    if (onSelectChatOnly != null) ModeItem(stringResource(R.string.mode_chat_only), stringResource(R.string.mode_chat_only_description), currentMode == PlaybackMode.CHAT_ONLY, onSelectChatOnly)
+                    if (onSelectAudioWithChat != null) ModeItem(stringResource(R.string.mode_audio_chat), stringResource(R.string.mode_audio_chat_description), currentMode == PlaybackMode.AUDIO_WITH_CHAT, onSelectAudioWithChat)
+                    Text("VIDEO QUALITY", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp)
                 }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(qualities) { quality ->
-                        QualityItem(
-                            quality = quality,
-                            isSelected = (currentMode == PlaybackMode.NORMAL) && quality.id == selectedQuality.id,
-                            onClick = { onQualitySelected(quality) }
-                        )
+                        QualityItem(quality, currentMode == PlaybackMode.NORMAL && quality.id == selectedQuality.id) { onQualitySelected(quality) }
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.cancel)) }
             }
         }
     }
 }
 
 @Composable
-private fun QualityItem(
-    quality: StreamQuality,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
+private fun QualityItem(quality: StreamQuality, isSelected: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                else Color.Transparent
-            )
-            .padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .clickable(onClick = onClick).padding(horizontal = 15.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = quality.name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = if (isSelected) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onSurface
-            )
-            
-            if (quality.id != "auto") {
-                Text(
-                    text = buildString {
-                        append(quality.resolution)
-                        if (quality.frameRate > 30) {
-                            append(" • ${quality.frameRate.toInt()}fps")
-                        }
-                        if (quality.bandwidth > 0) {
-                            val mbps = quality.bandwidth / 1000000.0
-                            append(" • ${"%.1f".format(mbps)} Mbps")
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                           else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.automatically_adjust_quality),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(quality.name, style = MaterialTheme.typography.titleMedium, fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+            val detail = if (quality.id == "auto") stringResource(R.string.automatically_adjust_quality) else buildString {
+                append(quality.resolution)
+                if (quality.frameRate > 30) append(" · " + quality.frameRate.toInt() + "fps")
+                if (quality.bandwidth > 0) append(" · " + "%.1f".format(quality.bandwidth / 1000000.0) + " Mbps")
             }
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        
-        if (isSelected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = stringResource(R.string.selected),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        if (isSelected) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.selected), tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(21.dp))
     }
 }
 
 @Composable
-private fun ModeItem(
-    title: String,
-    subtitle: String,
-    isSelected: Boolean = false,
-    onClick: () -> Unit
-) {
+private fun ModeItem(title: String, subtitle: String, isSelected: Boolean = false, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                else Color.Transparent
-            )
-            .padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .clickable(onClick = onClick).padding(15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (isSelected) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                       else MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (isSelected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = stringResource(R.string.selected),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        if (isSelected) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.selected), tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }

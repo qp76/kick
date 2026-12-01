@@ -84,9 +84,13 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                                 Text(stringResource(R.string.settings_theme_section_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        KdsSegmentedControl(options = themeOptions, selectedIndex = selectedThemeIndex) { index ->
-                            viewModel.updateThemePreference(when (index) { 1 -> ThemePreference.LIGHT; 2 -> ThemePreference.DARK; else -> ThemePreference.AUTO })
-                        }
+                        KdsSegmentedControl(
+                            options = themeOptions,
+                            selectedIndex = selectedThemeIndex,
+                            onSelectionChanged = { index ->
+                                viewModel.updateThemePreference(when (index) { 1 -> ThemePreference.LIGHT; 2 -> ThemePreference.DARK; else -> ThemePreference.AUTO })
+                            }
+                        )
                     }
                 }
             }

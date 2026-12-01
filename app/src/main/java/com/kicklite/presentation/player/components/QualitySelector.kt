@@ -61,8 +61,8 @@ fun QualitySelector(
         QualitySelectionDialog(
             qualities, selectedQuality,
             onQualitySelected = { onQualitySelected(it); showDialog = false },
-            onSelectChatOnly = { onSelectChatOnly?.invoke(); showDialog = false },
-            onSelectAudioWithChat = { onSelectAudioWithChat?.invoke(); showDialog = false },
+            onSelectChatOnly = onSelectChatOnly?.let { action -> { action(); showDialog = false } },
+            onSelectAudioWithChat = onSelectAudioWithChat?.let { action -> { action(); showDialog = false } },
             currentMode = currentMode,
             onDismiss = { showDialog = false }
         )

@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.parcelize")
     id("com.google.devtools.ksp")
@@ -22,10 +21,10 @@ android {
         versionCode = 101
         versionName = "Alpha 1.0.1"
 
-        buildConfigField("String", "KICK_API_BASE_URL", "\"${System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\"")
-        buildConfigField("String", "KICK_API_TOKEN", "\"${System.getenv("KICK_API_TOKEN") ?: ""}\"")
-        buildConfigField("String", "KICK_OAUTH_GATEWAY_URL", "\"${System.getenv("KICK_OAUTH_GATEWAY_URL") ?: ""}\"")
-        buildConfigField("String", "KICK_CLIENT_ID", "\"${System.getenv("KICK_CLIENT_ID") ?: ""}\"")
+        buildConfigField("String", "KICK_API_BASE_URL", "\"\u0024{System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\"")
+        buildConfigField("String", "KICK_API_TOKEN", "\"\u0024{System.getenv("KICK_API_TOKEN") ?: ""}\"")
+        buildConfigField("String", "KICK_OAUTH_GATEWAY_URL", "\"\u0024{System.getenv("KICK_OAUTH_GATEWAY_URL") ?: ""}\"")
+        buildConfigField("String", "KICK_CLIENT_ID", "\"\u0024{System.getenv("KICK_CLIENT_ID") ?: ""}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -63,7 +62,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 
     buildFeatures {
         compose = true

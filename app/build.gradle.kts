@@ -18,8 +18,8 @@ android {
         applicationId = "com.kicklite"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 100
+        versionName = "Alpha 1.0.0"
 
         // Official KICK API configuration. Keep secrets out of source control.
         buildConfigField("String", "KICK_API_BASE_URL", "\"${System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\"")

@@ -1,10 +1,9 @@
 package com.kicklite.designsystem.tokens
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/** Material 3 Expressive shape scale with increased corner families for prominent surfaces. */
+/** Kick Lite's rounded shape tokens for cards, controls and prominent surfaces. */
 object KdsShape {
     val extraSmall = RoundedCornerShape(10.dp)
     val small = RoundedCornerShape(14.dp)
@@ -16,15 +15,4 @@ object KdsShape {
     val extraLargeIncreased = RoundedCornerShape(44.dp)
     val extraExtraLarge = RoundedCornerShape(52.dp)
     val pill = RoundedCornerShape(50)
-
-    val material = Shapes(
-        extraSmall = extraSmall,
-        small = small,
-        medium = control,
-        large = card,
-        extraLarge = hero,
-        largeIncreased = largeIncreased,
-        extraLargeIncreased = extraLargeIncreased,
-        extraExtraLarge = extraExtraLarge
-    )
 }

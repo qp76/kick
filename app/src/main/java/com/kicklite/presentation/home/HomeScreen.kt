@@ -1,5 +1,6 @@
 package com.kicklite.presentation.home
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,6 +55,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.kicklite.designsystem.tokens.KdsColor
@@ -76,12 +82,27 @@ fun HomeScreen(
     onScrollDirectionChanged: (Boolean) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
+    val previewViewModel: PreviewViewModel = hiltViewModel()
+    val previewsEnabled by previewViewModel.settings.previews.collectAsState()
+    val dataSaverEnabled by previewViewModel.settings.enabled.collectAsState()
+    val previewPlayer by previewViewModel.manager.player.collectAsState()
     val listState = rememberLazyListState()
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     val categories = remember(state.streams) { state.streams.map { it.category.name }.distinct().filter { it.isNotBlank() }.take(12) }
     val visibleStreams = remember(state.streams, selectedCategory) {
         state.streams.filter { selectedCategory == null || it.category.name == selectedCategory }
             .distinctBy { it.channel.slug }.sortedByDescending { it.viewerCount }
+    }
+    val previewSlug = visibleStreams.firstOrNull()?.channel?.slug
+    LaunchedEffect(previewSlug, previewsEnabled, dataSaverEnabled) {
+        if (previewsEnabled && !dataSaverEnabled && !previewSlug.isNullOrBlank()) {
+            previewViewModel.manager.start(previewSlug)
+        } else {
+            previewViewModel.manager.stop()
+        }
+    }
+    DisposableEffect(previewViewModel.manager) {
+        onDispose { previewViewModel.manager.stopNow() }
     }
     LaunchedEffect(listState) {
         var previousIndex = 0
@@ -159,7 +180,12 @@ fun HomeScreen(
                                 Spacer(Modifier.weight(1f))
                                 Text(visibleStreams.size.toString() + " LIVE", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                             }
-                            HeroStreamCard(lead, { onStreamClick(lead) }, { onChannelClick(lead.channel.slug) })
+                            HeroStreamCard(
+                                stream = lead,
+                                onClick = { onStreamClick(lead) },
+                                onChannelClick = { onChannelClick(lead.channel.slug) },
+                                previewPlayer = previewPlayer
+                            )
                         }
                     }
                     item {
@@ -218,11 +244,17 @@ private fun SectionHeading(title: String, subtitle: String) {
 }
 
 @Composable
-private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelClick: () -> Unit) {
+private fun HeroStreamCard(
+    stream: LiveStream,
+    onClick: () -> Unit,
+    onChannelClick: () -> Unit,
+    previewPlayer: ExoPlayer? = null
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
+            .animateContentSize()
             .clip(RoundedCornerShape(30.dp))
             .background(Color(0xFF0B0B0B))
             .clickable(onClick = onClick)
@@ -233,6 +265,20 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
             modifier = Modifier.fillMaxWidth().aspectRatio(1.58f),
             contentScale = ContentScale.Crop
         )
+        if (previewPlayer != null) {
+            AndroidView(
+                factory = { context ->
+                    PlayerView(context).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        player = previewPlayer
+                    }
+                },
+                update = { it.player = previewPlayer },
+                modifier = Modifier.fillMaxWidth().aspectRatio(1.58f)
+            )
+        }
         Box(
             Modifier
                 .matchParentSize()

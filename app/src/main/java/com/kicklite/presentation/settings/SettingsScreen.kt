@@ -1,5 +1,6 @@
 package com.kicklite.presentation.settings
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,7 +128,7 @@ private fun SettingsSectionHeader(title: String) {
 }
 @Composable
 private fun SettingsGroup(content: @Composable () -> Unit) {
-    Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    Card(modifier = Modifier.animateContentSize(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) { content() }
 }
@@ -141,7 +142,7 @@ private fun SettingsIcon(icon: ImageVector) {
 private fun SettingsDivider() { androidx.compose.material3.Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) }
 @Composable
 private fun PreferenceSwitchRow(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, icon: ImageVector = Icons.Default.Settings) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().animateContentSize().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         SettingsIcon(icon)
         Column(Modifier.weight(1f).padding(start = 13.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

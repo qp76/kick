@@ -1,5 +1,6 @@
 package com.kicklite.presentation.channel_profile
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -552,15 +553,19 @@ private fun ChannelProfileHeader(
         }
         channelDetails != null -> {
             val isLive = channelDetails.livestream?.isLive == true
+            val bannerUrl = channelDetails.bannerImage?.src?.takeIf { it.isNotBlank() }
+                ?: channelDetails.offlineBannerImage?.src?.takeIf { it.isNotBlank() }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .animateContentSize()
                     .padding(horizontal = 16.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(176.dp)
+                        .animateContentSize()
                         .clip(RoundedCornerShape(26.dp))
                         .background(
                             Brush.linearGradient(
@@ -572,10 +577,10 @@ private fun ChannelProfileHeader(
                             )
                         )
                 ) {
-                    if (!channelDetails.bannerImage?.src.isNullOrBlank()) {
+                    if (!bannerUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(channelDetails.bannerImage?.src)
+                                .data(bannerUrl)
                                 .crossfade(true)
                                 .build(),
                             contentDescription = stringResource(R.string.channel_banner_content_description),

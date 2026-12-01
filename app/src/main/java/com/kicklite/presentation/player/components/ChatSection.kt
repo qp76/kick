@@ -1,5 +1,6 @@
 package com.kicklite.presentation.player.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -148,7 +149,7 @@ fun ChatSection(
     }
 
     Surface(
-        modifier = modifier,
+        modifier = modifier.animateContentSize(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surface
     ) {
@@ -165,12 +166,12 @@ fun ChatSection(
                             Text("LIVE CHAT  ·  " + chatMessages.size, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                     }
-                    IconButton(onClick = { showSettings = true }, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    IconButton(onClick = { showSettings = true }, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                         Icon(Icons.Filled.Tune, contentDescription = "Chat settings", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                     }
                     if (onClose != null) {
                         Spacer(Modifier.width(7.dp))
-                        IconButton(onClick = onClose, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        IconButton(onClick = onClose, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -235,9 +236,10 @@ fun ChatSection(
                                 highlight = highlightList.isNotEmpty() &&
                                     message.content.lowercase().let { c -> highlightList.any { c.contains(it) } },
                                 modifier = Modifier.fillMaxWidth()
+                                    .animateContentSize()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f))
-                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }

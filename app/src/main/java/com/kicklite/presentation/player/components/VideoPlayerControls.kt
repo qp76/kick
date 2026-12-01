@@ -1,5 +1,11 @@
 package com.kicklite.presentation.player.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,9 +60,14 @@ fun VideoPlayerControls(
     val showOverlay = showControls || isBuffering || alwaysShowBottomBar
     if (showOverlay) {
         Box(modifier = modifier.fillMaxSize()) {
-            if (showControls || isBuffering) {
+            AnimatedVisibility(
+                visible = showControls || isBuffering,
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp).safeDrawingPadding(),
+                enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { -it / 3 },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { -it / 3 }
+            ) {
                 Surface(
-                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp).safeDrawingPadding(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     color = Color(0xE9161616),
                     shadowElevation = 10.dp,
@@ -98,18 +109,28 @@ fun VideoPlayerControls(
                     }
                 }
             }
-            if (showControls || isBuffering) {
+            AnimatedVisibility(
+                visible = showControls || isBuffering,
+                modifier = Modifier.align(Alignment.Center),
+                enter = fadeIn(tween(160)),
+                exit = fadeOut(tween(140))
+            ) {
                 if (isBuffering) {
-                    CircularProgressIndicator(Modifier.size(54.dp).align(Alignment.Center), color = Color.White, strokeWidth = 3.dp)
+                    CircularProgressIndicator(Modifier.size(48.dp), color = Color.White, strokeWidth = 3.dp)
                 } else {
-                    IconButton(onClick = onPlayPause, modifier = Modifier.size(66.dp).align(Alignment.Center).background(Color.White, CircleShape).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)) {
-                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play), tint = Color.Black, modifier = Modifier.size(36.dp))
+                    IconButton(onClick = onPlayPause, modifier = Modifier.size(62.dp).background(Color.White.copy(alpha = 0.94f), CircleShape).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)) {
+                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play), tint = Color.Black, modifier = Modifier.size(32.dp))
                     }
                 }
             }
-            if (alwaysShowBottomBar || showControls || isBuffering) {
+            AnimatedVisibility(
+                visible = alwaysShowBottomBar || showControls || isBuffering,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp).safeDrawingPadding(),
+                enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 3 },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 }
+            ) {
                 Surface(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp).safeDrawingPadding(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
                     color = Color(0xE9161616),
                     shadowElevation = 8.dp,

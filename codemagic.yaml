@@ -27,14 +27,14 @@ workflows:
           export PATH="/tmp/gradle-${GRADLE_VERSION}/bin:$PATH"
           export KEYSTORE_PATH="$CM_BUILD_DIR/kicklite-release.keystore"
 
-          keytool -genkeypair -v \\
-            -keystore "$KEYSTORE_PATH" \\
-            -alias "$KEY_ALIAS" \\
-            -keyalg RSA \\
-            -keysize 2048 \\
-            -validity 10000 \\
-            -storepass "$KEYSTORE_PASSWORD" \\
-            -keypass "$KEY_PASSWORD" \\
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_PATH" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
             -dname "CN=Kick Lite, OU=Mobile, O=Kick Lite, C=US"
 
           gradle --no-daemon clean assembleRelease

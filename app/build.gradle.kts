@@ -88,7 +88,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
 
     // Compose 1.13 + Material 3 Expressive 1.5 stable.
-    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
     implementation("androidx.compose.ui:ui")

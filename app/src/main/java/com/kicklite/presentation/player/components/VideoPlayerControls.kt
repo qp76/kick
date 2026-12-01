@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.kicklite.domain.model.ChannelDetails
 import com.kicklite.domain.model.LiveStream
 import com.kicklite.data.model.StreamQuality

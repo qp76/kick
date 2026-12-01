@@ -55,11 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.kicklite.designsystem.tokens.KdsColor
 import com.kicklite.domain.model.LiveStream
 import com.kicklite.domain.model.StreamCategory
 import com.kicklite.presentation.home.components.LanguageFilter
 
-private val KickAccent = Color.White
+private val KickAccent = KdsColor.Brand
 private val PageText = Color.White
 private val MutedText = Color(0xFF969BA3)
 
@@ -284,7 +285,7 @@ private fun HeroStreamCard(stream: LiveStream, onClick: () -> Unit, onChannelCli
                         .background(KickAccent)
                         .padding(horizontal = 13.dp, vertical = 8.dp)
                 ) {
-                    Text("WATCH", color = Color.Black, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                    Text("WATCH", color = Color(0xFF101C18), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

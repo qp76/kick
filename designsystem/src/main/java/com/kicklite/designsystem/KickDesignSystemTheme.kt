@@ -14,9 +14,12 @@ private val DarkScheme = darkColorScheme(
     onPrimary = Color.Black,
     primaryContainer = KdsColor.BrandContainer,
     onPrimaryContainer = Color.White,
-    secondary = KdsColor.BrandPressed,
-    onSecondary = Color.Black,
-    tertiary = Color.White,
+    secondary = Color(0xFFBDBDBD),
+    onSecondary = Color(0xFF171717),
+    secondaryContainer = Color(0xFF252525),
+    onSecondaryContainer = Color.White,
+    tertiary = Color(0xFFE2E2E2),
+    onTertiary = Color(0xFF171717),
     background = KdsColor.DarkBackground,
     onBackground = KdsColor.DarkText,
     surface = KdsColor.DarkSurface,
@@ -24,7 +27,9 @@ private val DarkScheme = darkColorScheme(
     surfaceVariant = KdsColor.DarkSurfaceElevated,
     onSurfaceVariant = KdsColor.DarkTextMuted,
     outline = KdsColor.DarkOutline,
-    error = KdsColor.Live
+    outlineVariant = Color(0xFF242424),
+    error = KdsColor.Live,
+    onError = Color.White
 )
 
 private val LightScheme = lightColorScheme(
@@ -34,7 +39,10 @@ private val LightScheme = lightColorScheme(
     onPrimaryContainer = Color(0xFF111111),
     secondary = Color(0xFF555555),
     onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE4E4E4),
+    onSecondaryContainer = Color(0xFF171717),
     tertiary = Color(0xFF333333),
+    onTertiary = Color.White,
     background = KdsColor.LightBackground,
     onBackground = KdsColor.LightText,
     surface = KdsColor.LightSurface,
@@ -42,10 +50,11 @@ private val LightScheme = lightColorScheme(
     surfaceVariant = KdsColor.LightSurfaceVariant,
     onSurfaceVariant = KdsColor.LightTextMuted,
     outline = Color(0xFFCCCCCC),
-    error = KdsColor.Live
+    error = KdsColor.Live,
+    onError = Color.White
 )
 
-/** Shared monochrome theme entry point for Kick Lite. */
+/** AMOLED-first Material 3 theme with expressive type, shape and tonal hierarchy. */
 @Composable
 fun KickDesignSystemTheme(
     darkTheme: Boolean,

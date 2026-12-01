@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.kicklite.designsystem.tokens.KdsColor
 import com.kicklite.designsystem.tokens.KdsSpacing
 
-/** Low-contrast card used for grouped content and settings panels. */
+/** Tonal card with a clear edge and restrained elevation. */
 @Composable
 fun KdsSurfaceCard(
     modifier: Modifier = Modifier,
@@ -33,19 +33,17 @@ fun KdsSurfaceCard(
 ) {
     Card(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f)
         ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)
-        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp, pressedElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)),
         content = { content() }
     )
 }
 
-/** Soft translucent panel for overlays and highlighted content. */
+/** Quiet glass-like panel for floating content and player overlays. */
 @Composable
 fun KdsGlassCard(
     modifier: Modifier = Modifier,
@@ -53,13 +51,11 @@ fun KdsGlassCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-        ),
-        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)),
+        tonalElevation = 3.dp,
+        shadowElevation = 2.dp,
         content = content
     )
 }
@@ -78,7 +74,7 @@ fun KdsSectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -99,9 +95,9 @@ fun KdsLiveBadge(
         modifier = modifier
             .clip(CircleShape)
             .background(KdsColor.Live.copy(alpha = 0.94f))
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -125,12 +121,12 @@ fun KdsAccentPanel(
 ) {
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.large)
+            .clip(MaterialTheme.shapes.extraLarge)
             .background(
                 Brush.linearGradient(
                     listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.86f)
                     )
                 )
             )

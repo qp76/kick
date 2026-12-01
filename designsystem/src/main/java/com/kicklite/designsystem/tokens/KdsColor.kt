@@ -2,23 +2,24 @@ package com.kicklite.designsystem.tokens
 
 import androidx.compose.ui.graphics.Color
 
-/** AMOLED-first neutral palette. Kick's live state remains the only strong colour accent. */
+/** AMOLED-first tonal palette: neutral structure, white emphasis, red live state. */
 object KdsColor {
     val Brand = Color(0xFFFFFFFF)
-    val BrandPressed = Color(0xFFE5E5E5)
+    val BrandPressed = Color(0xFFE7E7E7)
     val BrandContainer = Color(0xFF292929)
 
     val DarkBackground = Color(0xFF000000)
-    val DarkSurface = Color(0xFF0A0A0A)
+    val DarkSurface = Color(0xFF0B0B0B)
     val DarkSurfaceElevated = Color(0xFF151515)
-    val DarkOutline = Color(0xFF292929)
-    val DarkText = Color(0xFFFFFFFF)
-    val DarkTextMuted = Color(0xFFA5A5A5)
+    val DarkSurfaceHigh = Color(0xFF202020)
+    val DarkOutline = Color(0xFF303030)
+    val DarkText = Color(0xFFF7F7F7)
+    val DarkTextMuted = Color(0xFFAAAAAA)
 
-    val LightBackground = Color(0xFFFFFFFF)
-    val LightSurface = Color(0xFFF8F8F8)
+    val LightBackground = Color(0xFFF7F7F7)
+    val LightSurface = Color(0xFFFFFFFF)
     val LightSurfaceVariant = Color(0xFFECECEC)
-    val LightText = Color(0xFF111111)
+    val LightText = Color(0xFF151515)
     val LightTextMuted = Color(0xFF666666)
 
     val Live = Color(0xFFFF4545)

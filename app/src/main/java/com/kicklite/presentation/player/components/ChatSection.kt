@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.player.components
 
 import androidx.compose.animation.animateContentSize
@@ -25,6 +27,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.kicklite.designsystem.components.KdsActionPill
+import com.kicklite.designsystem.components.KdsPillIconButton
+import com.kicklite.designsystem.tokens.KdsMotion
+import com.kicklite.designsystem.tokens.KdsShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -149,31 +155,38 @@ fun ChatSection(
     }
 
     Surface(
-        modifier = modifier.animateContentSize(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = MaterialTheme.colorScheme.surface
+        modifier = modifier.animateContentSize(KdsMotion.spatial()),
+        shape = KdsShape.sheet,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Box(Modifier.fillMaxWidth().padding(top = 9.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.width(34.dp).height(4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outlineVariant))
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(channelName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        Text(channelName, style = MaterialTheme.typography.titleLargeEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.error))
                             Text("LIVE CHAT  ·  " + chatMessages.size, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                     }
-                    IconButton(onClick = { showSettings = true }, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        Icon(Icons.Filled.Tune, contentDescription = "Chat settings", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
-                    }
-                    if (onClose != null) {
-                        Spacer(Modifier.width(7.dp))
-                        IconButton(onClick = onClose, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Compact pill: chat settings + close, grouped
+                    KdsActionPill {
+                        KdsPillIconButton(
+                            icon = Icons.Filled.Tune,
+                            contentDescription = "Chat settings",
+                            onClick = { showSettings = true }
+                        )
+                        if (onClose != null) {
+                            KdsPillIconButton(
+                                icon = Icons.Filled.Close,
+                                contentDescription = "Close chat",
+                                onClick = onClose
+                            )
                         }
+                    }
                     }
                 }
             }

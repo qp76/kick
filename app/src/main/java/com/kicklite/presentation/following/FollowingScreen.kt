@@ -1,33 +1,48 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.following
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kicklite.R
-import com.kicklite.designsystem.components.KdsLiveBadge
+import com.kicklite.designsystem.components.KdsLiveStatusChip
+import com.kicklite.designsystem.components.KdsPrimaryButton
 import com.kicklite.designsystem.components.KdsSectionHeader
+import com.kicklite.designsystem.components.KdsShapedIconBadge
 import com.kicklite.designsystem.components.KdsSurfaceCard
 import com.kicklite.domain.model.LiveStream
-import com.kicklite.presentation.home.components.StreamItem
 import com.kicklite.presentation.following.components.OfflineChannelItem
+import com.kicklite.presentation.home.components.StreamItem
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun FollowingScreen(
     onStreamClick: (LiveStream) -> Unit,
@@ -36,20 +51,16 @@ fun FollowingScreen(
     viewModel: FollowingViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = state.isRefreshing,
-        onRefresh = { viewModel.refresh() }
-    )
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .pullRefresh(pullRefreshState)
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = { viewModel.refresh() },
+        modifier = modifier.fillMaxSize()
     ) {
         when {
             state.isLoading && state.followedChannelIds.isEmpty() -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.size(64.dp))
                 }
             }
             state.error != null && state.followedChannelIds.isEmpty() -> {
@@ -64,26 +75,25 @@ fun FollowingScreen(
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(18.dp))
-                    Button(onClick = { viewModel.retry() }, shape = MaterialTheme.shapes.large) {
-                        Text(stringResource(R.string.retry))
-                    }
+                    KdsPrimaryButton(text = stringResource(R.string.retry), onClick = { viewModel.retry() })
                 }
             }
             else -> {
+                // The list uses a 2dp arrangement so offline creators form a segmented list;
+                // every other block adds its own bottom padding to keep the usual rhythm.
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 132.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     item {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 stringResource(R.string.following),
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.displaySmallEmphasized,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
@@ -102,16 +112,15 @@ fun FollowingScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Default.Favorite,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(42.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    KdsShapedIconBadge(
+                                        icon = Icons.Default.Favorite,
+                                        size = 72.dp,
+                                        polygon = MaterialShapes.Clover4Leaf
                                     )
                                     Text(
                                         stringResource(R.string.no_followed_channels),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleLargeEmphasized,
+                                        textAlign = TextAlign.Center
                                     )
                                     Text(
                                         stringResource(R.string.following_empty_hint),
@@ -126,18 +135,17 @@ fun FollowingScreen(
 
                     if (state.liveStreams.isNotEmpty()) {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                KdsSectionHeader(title = "Live now")
-                                KdsLiveBadge(
-                                    label = stringResource(R.string.live_now_count, state.liveStreams.size)
-                                )
-                            }
+                            KdsLiveStatusChip(
+                                label = stringResource(R.string.live_now_count, state.liveStreams.size),
+                                modifier = Modifier.padding(bottom = 14.dp)
+                            )
                         }
                         items(state.liveStreams, key = { "live_${it.id}" }) { stream ->
                             StreamItem(
                                 stream = stream,
                                 onClick = { onStreamClick(stream) },
-                                onChannelClick = { onChannelClick(stream.channel.username) }
+                                onChannelClick = { onChannelClick(stream.channel.username) },
+                                modifier = Modifier.padding(bottom = 14.dp)
                             )
                         }
                     }
@@ -146,13 +154,16 @@ fun FollowingScreen(
                         item {
                             KdsSectionHeader(
                                 title = stringResource(R.string.offline_count, state.offlineChannels.size),
-                                modifier = Modifier.padding(top = 8.dp)
+                                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
                             )
                         }
-                        items(state.offlineChannels, key = { "offline_${it.user.id}" }) { channel ->
+                        val offline = state.offlineChannels
+                        itemsIndexed(offline, key = { _, channel -> "offline_${channel.user.id}" }) { index, channel ->
                             OfflineChannelItem(
                                 channel = channel,
-                                onClick = { onChannelClick(channel.user.username) }
+                                onClick = { onChannelClick(channel.user.username) },
+                                index = index,
+                                count = offline.size
                             )
                         }
                     }
@@ -171,8 +182,7 @@ fun FollowingScreen(
                                 ) {
                                     Text(
                                         stringResource(R.string.no_live_streams_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        style = MaterialTheme.typography.titleMediumEmphasized
                                     )
                                     Text(
                                         stringResource(R.string.no_live_streams_message),
@@ -187,13 +197,5 @@ fun FollowingScreen(
                 }
             }
         }
-
-        PullRefreshIndicator(
-            refreshing = state.isRefreshing,
-            state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter),
-            backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.primary
-        )
     }
 }

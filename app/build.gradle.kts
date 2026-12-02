@@ -98,6 +98,7 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material:material")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.graphics:graphics-shapes:1.0.1")
 
     // Material 3 Adaptive 1.3: responsive navigation and window-aware layouts.
     implementation("androidx.compose.material3.adaptive:adaptive:1.3.0")

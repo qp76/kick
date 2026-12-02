@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.player
 
 import androidx.activity.compose.BackHandler
@@ -9,7 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import com.kicklite.designsystem.tokens.KdsMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -167,8 +169,8 @@ fun PlayerScreenWithStream(
                 )
             }
             state.isLoading && state.streamUrl == null -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
+                androidx.compose.material3.LoadingIndicator(
+                    modifier = Modifier.align(Alignment.Center).size(64.dp)
                 )
             }
             state.error != null && state.streamUrl == null -> {
@@ -204,17 +206,17 @@ fun PlayerScreenWithStream(
                         )
                     }
                     val chatEnterLeft = slideInHorizontally(
-                        animationSpec = tween(260, easing = FastOutSlowInEasing)
-                    ) { -it } + fadeIn(animationSpec = tween(220))
+                        animationSpec = KdsMotion.spatial()
+                    ) { -it } + fadeIn(animationSpec = KdsMotion.effects())
                     val chatExitLeft = slideOutHorizontally(
-                        animationSpec = tween(220, easing = FastOutSlowInEasing)
-                    ) { -it } + fadeOut(animationSpec = tween(180))
+                        animationSpec = KdsMotion.spatial()
+                    ) { -it } + fadeOut(animationSpec = KdsMotion.effects())
                     val chatEnterRight = slideInHorizontally(
-                        animationSpec = tween(260, easing = FastOutSlowInEasing)
-                    ) { it } + fadeIn(animationSpec = tween(220))
+                        animationSpec = KdsMotion.spatial()
+                    ) { it } + fadeIn(animationSpec = KdsMotion.effects())
                     val chatExitRight = slideOutHorizontally(
-                        animationSpec = tween(220, easing = FastOutSlowInEasing)
-                    ) { it } + fadeOut(animationSpec = tween(180))
+                        animationSpec = KdsMotion.spatial()
+                    ) { it } + fadeOut(animationSpec = KdsMotion.effects())
                     Row(modifier = Modifier.fillMaxSize()) {
                     if (chatLeft) {
                         AnimatedVisibility(
@@ -542,11 +544,11 @@ fun PlayerScreenWithStream(
                                     visible = portraitChatVisible,
                                     modifier = Modifier.fillMaxWidth().weight(2f),
                                     enter = slideInVertically(
-                                        animationSpec = tween(300, easing = FastOutSlowInEasing)
-                                    ) { fullHeight -> fullHeight } + fadeIn(animationSpec = tween(220)),
+                                        animationSpec = KdsMotion.spatial()
+                                    ) { fullHeight -> fullHeight } + fadeIn(animationSpec = KdsMotion.effects()),
                                     exit = slideOutVertically(
-                                        animationSpec = tween(280, easing = FastOutSlowInEasing)
-                                    ) { fullHeight -> fullHeight } + fadeOut(animationSpec = tween(180))
+                                        animationSpec = KdsMotion.spatial()
+                                    ) { fullHeight -> fullHeight } + fadeOut(animationSpec = KdsMotion.effects())
                                 ) {
                                     ChatSection(
                                         chatMessages = state.chatMessages,

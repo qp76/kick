@@ -1,13 +1,18 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.home.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kicklite.R
+import com.kicklite.designsystem.components.kdsPressScale
 
 private data class StreamLanguage(
     val code: String?,
@@ -60,19 +66,23 @@ fun LanguageFilter(
     val selected = languages.firstOrNull { it.code == selectedLanguage } ?: languages.first()
 
     androidx.compose.foundation.layout.Box(modifier = modifier) {
+        val interactionSource = remember { MutableInteractionSource() }
         OutlinedButton(
             onClick = { expanded = true },
-            shape = RoundedCornerShape(14.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 11.dp, vertical = 7.dp)
+            modifier = Modifier.kdsPressScale(interactionSource, 0.94f),
+            shape = CircleShape,
+            interactionSource = interactionSource,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(selected.flag)
                 Text(
                     selected.name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     maxLines = 1
                 )
                 Icon(
@@ -84,7 +94,8 @@ fun LanguageFilter(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(220.dp)
+            modifier = Modifier.width(220.dp),
+            shape = MaterialTheme.shapes.large
         ) {
             languages.forEach { language ->
                 DropdownMenuItem(
@@ -103,7 +114,7 @@ fun LanguageFilter(
                         else onLanguageSelected(language.code)
                     },
                     leadingIcon = if (language.code == selectedLanguage) {
-                        { Text("✓", color = MaterialTheme.colorScheme.primary) }
+                        { Text("✓", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLargeEmphasized) }
                     } else null
                 )
             }

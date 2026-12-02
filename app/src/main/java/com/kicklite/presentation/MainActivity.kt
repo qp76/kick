@@ -28,7 +28,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.tween
+import com.kicklite.designsystem.tokens.KdsMotion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -373,8 +373,8 @@ class MainActivity : ComponentActivity() {
                                         AnimatedVisibility(
                                             visible = isMainScreen &&
                                                 (currentRoute != "home" || !autoHideNavigation || navBarVisible),
-                                            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
-                                            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
+                                            enter = fadeIn(KdsMotion.effects()) + slideInVertically(KdsMotion.spatial()) { it / 2 },
+                                            exit = fadeOut(KdsMotion.effects()) + slideOutVertically(KdsMotion.spatial()) { it / 2 }
                                         ) {
                                             KdsFloatingNavBar(
                                                 selectedTab = selectedTab,
@@ -399,10 +399,10 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             startDestination = "home",
                             modifier = Modifier.fillMaxSize(),
-                            enterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 22 } },
-                            exitTransition = { fadeOut(tween(210)) + slideOutHorizontally(tween(210)) { -it / 28 } },
-                            popEnterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { -it / 28 } },
-                            popExitTransition = { fadeOut(tween(210)) + slideOutHorizontally(tween(210)) { it / 22 } }
+                            enterTransition = { fadeIn(KdsMotion.effects()) + slideInHorizontally(KdsMotion.spatial()) { it / 22 } },
+                            exitTransition = { fadeOut(KdsMotion.effects()) + slideOutHorizontally(KdsMotion.spatial()) { -it / 28 } },
+                            popEnterTransition = { fadeIn(KdsMotion.effects()) + slideInHorizontally(KdsMotion.spatial()) { -it / 28 } },
+                            popExitTransition = { fadeOut(KdsMotion.effects()) + slideOutHorizontally(KdsMotion.spatial()) { it / 22 } }
                         ) {
                             composable("home") {
                                 HomeScreen(

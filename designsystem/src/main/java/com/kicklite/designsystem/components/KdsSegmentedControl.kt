@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,9 +26,8 @@ import com.kicklite.designsystem.performKdsClickHaptic
 /**
  * Connected button group (replaces the old SegmentedButton row).
  *
- * Every option is its own [ToggleButton]. Unselected options are 12dp squircles; the selected
- * option springs into a full pill (CircleShape). Press shows a tighter 8dp corner. The shape
- * morphs are driven by the M3E motion scheme inside ToggleButton.
+ * Each option is an expressive M3E ToggleButton with a shared shape family and
+ * distinct selected/unselected colors.
  */
 @Composable
 fun KdsSegmentedControl(
@@ -61,12 +58,8 @@ fun KdsSegmentedControl(
                     .weight(1f)
                     .height(52.dp)
                     .semantics { role = Role.RadioButton },
-                shapes = ToggleButtonDefaults.shapes(
-                    shape = RoundedCornerShape(12.dp),
-                    pressedShape = RoundedCornerShape(8.dp),
-                    checkedShape = CircleShape
-                ),
-                colors = ToggleButtonDefaults.toggleButtonColors(
+                shapes = ToggleButtonDefaults.shapesFor(buttonHeight = 52.dp),
+                colors = ToggleButtonDefaults.colors(
                     containerColor = scheme.surfaceContainerHigh,
                     contentColor = scheme.onSurfaceVariant,
                     checkedContainerColor = scheme.secondaryContainer,

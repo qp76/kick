@@ -6,7 +6,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -23,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,34 +31,26 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.kicklite.designsystem.tokens.KdsMotion
 
 /**
  * Creator avatar framed by a Material expressive shape instead of a plain circle.
  *
- * Offline  -> calm [idleShape] (Squircle).
- * Live     -> the frame morphs (bouncy spring) into [liveShape] (7-sided cookie), gains a live ring
- *             and breathes gently so live creators stand out in a list of avatars.
+ * Offline -> a calm circular frame.
+ * Live    -> a 7-sided cookie frame, live ring, and gentle breathing animation.
  */
 @Composable
 fun KdsShapedAvatar(
     isLive: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
-    idleShape: RoundedPolygon = MaterialShapes.Squircle,
+    idleShape: RoundedPolygon = MaterialShapes.Circle,
     liveShape: RoundedPolygon = MaterialShapes.Cookie7Sided,
     ringColor: Color = MaterialTheme.colorScheme.errorContainer,
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val morph = remember(idleShape, liveShape) { Morph(idleShape, liveShape) }
-    val progress by animateFloatAsState(
-        targetValue = if (isLive) 1f else 0f,
-        animationSpec = KdsMotion.spatial(),
-        label = "avatar-morph"
-    )
     val inset by animateDpAsState(
         targetValue = if (isLive) 3.dp else 0.dp,
         animationSpec = KdsMotion.spatial(),
@@ -76,7 +66,8 @@ fun KdsShapedAvatar(
         ).value
     } else 1f
 
-    val shape: Shape = morph.toShape(progress.coerceIn(-0.2f, 1.2f))
+    // Material3 1.5.0 exposes RoundedPolygon.toShape(), not Morph.toShape().
+    val shape: Shape = (if (isLive) liveShape else idleShape).toShape()
     val ring = if (isLive) Modifier.border(2.dp, ringColor, shape) else Modifier
 
     Box(

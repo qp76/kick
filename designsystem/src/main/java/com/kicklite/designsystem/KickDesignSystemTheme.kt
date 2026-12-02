@@ -7,86 +7,25 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.kicklite.designsystem.tokens.KdsColor
+import android.os.Build
+import com.kicklite.designsystem.tokens.KdsPalettes
 import com.kicklite.designsystem.tokens.KdsTypography
-
-/**
- * Dark forest/emerald scheme.
- *
- * Tonal ladder:  background #0D1512 -> container #17221E -> containerHigh #21302B.
- * Sage #DCE6D5 is the active accent (primary + secondaryContainer) and always carries
- * near-black content (#0D1512) for >10:1 contrast. LIVE uses #FF3B30 with white content.
- */
-private val DarkScheme = darkColorScheme(
-    primary = KdsColor.Sage,
-    onPrimary = KdsColor.OnSage,
-    primaryContainer = KdsColor.SageContainer,
-    onPrimaryContainer = KdsColor.Sage,
-    inversePrimary = Color(0xFF4A6650),
-
-    secondary = Color(0xFFB9C9B4),
-    onSecondary = Color(0xFF16241D),
-    secondaryContainer = KdsColor.Sage,
-    onSecondaryContainer = KdsColor.OnSage,
-
-    tertiary = KdsColor.Brand,
-    onTertiary = KdsColor.OnSage,
-    tertiaryContainer = Color(0xFF1F4A1B),
-    onTertiaryContainer = Color(0xFFB8FFA0),
-
-    background = KdsColor.DarkBackground,
-    onBackground = KdsColor.DarkText,
-
-    surface = KdsColor.DarkSurfaceLow,
-    onSurface = KdsColor.DarkText,
-    surfaceVariant = KdsColor.DarkSurfaceHigh,
-    onSurfaceVariant = KdsColor.DarkTextMuted,
-    surfaceTint = KdsColor.Sage,
-    inverseSurface = KdsColor.DarkText,
-    inverseOnSurface = KdsColor.DarkBackground,
-
-    surfaceDim = KdsColor.DarkSurfaceLowest,
-    surfaceBright = Color(0xFF2E403A),
-    surfaceContainerLowest = KdsColor.DarkSurfaceLowest,
-    surfaceContainerLow = KdsColor.DarkSurfaceLow,
-    surfaceContainer = KdsColor.DarkSurface,
-    surfaceContainerHigh = KdsColor.DarkSurfaceHigh,
-    surfaceContainerHighest = KdsColor.DarkSurfaceHighest,
-
-    outline = KdsColor.DarkOutline,
-    outlineVariant = KdsColor.DarkOutlineVariant,
-    scrim = Color.Black,
-
-    error = KdsColor.Live,
-    onError = KdsColor.OnLive,
-    errorContainer = KdsColor.Live,
-    onErrorContainer = KdsColor.OnLive
-)
-
-private val LightScheme = lightColorScheme(
-    primary = Color(0xFF31583B), onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE6D5), onPrimaryContainer = KdsColor.DarkBackground,
-    secondary = Color(0xFF536B56), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCE6D5), onSecondaryContainer = KdsColor.DarkBackground,
-    tertiary = Color(0xFF2E7D1E), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFC9F5B8), onTertiaryContainer = Color(0xFF0A2A05),
-    background = KdsColor.LightBackground, onBackground = KdsColor.LightText,
-    surface = KdsColor.LightSurface, onSurface = KdsColor.LightText,
-    surfaceVariant = KdsColor.LightSurfaceVariant, onSurfaceVariant = KdsColor.LightTextMuted,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F9F5),
-    surfaceContainer = Color(0xFFEDF1EA),
-    surfaceContainerHigh = Color(0xFFE3EAE0),
-    surfaceContainerHighest = Color(0xFFD9E2D6),
-    outline = Color(0xFF6E7F6C), outlineVariant = Color(0xFFD0DACD),
-    error = Color(0xFFD92D20), onError = Color.White,
-    errorContainer = KdsColor.Live, onErrorContainer = Color.White
-)
 
 /** Material 3 Expressive shape scale (28dp extraLarge, 32dp extraLargeIncreased). */
 private val KdsShapes = Shapes(
@@ -100,10 +39,72 @@ private val KdsShapes = Shapes(
     extraExtraLarge = RoundedCornerShape(48.dp)
 )
 
+/** Lerps the scheme colours the UI actually reads, so switching palettes cross-fades. */
 @Composable
-fun KickDesignSystemTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+private fun animatedScheme(target: ColorScheme): ColorScheme {
+    val progress = remember { Animatable(1f) }
+    var from by remember { mutableStateOf(target) }
+    var to by remember { mutableStateOf(target) }
+    LaunchedEffect(target) {
+        if (target != to) {
+            from = lerpScheme(from, to, progress.value)
+            to = target
+            progress.snapTo(0f)
+            progress.animateTo(1f, spring(dampingRatio = 1f, stiffness = Spring.StiffnessLow))
+        }
+    }
+    return if (progress.value >= 1f) to else lerpScheme(from, to, progress.value)
+}
+
+private fun lerpScheme(a: ColorScheme, b: ColorScheme, f: Float): ColorScheme = b.copy(
+    primary = lerp(a.primary, b.primary, f),
+    onPrimary = lerp(a.onPrimary, b.onPrimary, f),
+    primaryContainer = lerp(a.primaryContainer, b.primaryContainer, f),
+    onPrimaryContainer = lerp(a.onPrimaryContainer, b.onPrimaryContainer, f),
+    secondary = lerp(a.secondary, b.secondary, f),
+    secondaryContainer = lerp(a.secondaryContainer, b.secondaryContainer, f),
+    onSecondaryContainer = lerp(a.onSecondaryContainer, b.onSecondaryContainer, f),
+    tertiary = lerp(a.tertiary, b.tertiary, f),
+    onTertiary = lerp(a.onTertiary, b.onTertiary, f),
+    tertiaryContainer = lerp(a.tertiaryContainer, b.tertiaryContainer, f),
+    onTertiaryContainer = lerp(a.onTertiaryContainer, b.onTertiaryContainer, f),
+    background = lerp(a.background, b.background, f),
+    onBackground = lerp(a.onBackground, b.onBackground, f),
+    surface = lerp(a.surface, b.surface, f),
+    onSurface = lerp(a.onSurface, b.onSurface, f),
+    surfaceVariant = lerp(a.surfaceVariant, b.surfaceVariant, f),
+    onSurfaceVariant = lerp(a.onSurfaceVariant, b.onSurfaceVariant, f),
+    surfaceTint = lerp(a.surfaceTint, b.surfaceTint, f),
+    surfaceContainerLowest = lerp(a.surfaceContainerLowest, b.surfaceContainerLowest, f),
+    surfaceContainerLow = lerp(a.surfaceContainerLow, b.surfaceContainerLow, f),
+    surfaceContainer = lerp(a.surfaceContainer, b.surfaceContainer, f),
+    surfaceContainerHigh = lerp(a.surfaceContainerHigh, b.surfaceContainerHigh, f),
+    surfaceContainerHighest = lerp(a.surfaceContainerHighest, b.surfaceContainerHighest, f),
+    outline = lerp(a.outline, b.outline, f),
+    outlineVariant = lerp(a.outlineVariant, b.outlineVariant, f)
+)
+
+@Composable
+fun KickDesignSystemTheme(
+    darkTheme: Boolean,
+    paletteId: String = KdsPalettes.DEFAULT_ID,
+    dynamicColor: Boolean = false,
+    amoled: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+    val target = remember(darkTheme, paletteId, dynamicColor, amoled) {
+    if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val dyn = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        if (darkTheme && amoled) {
+            dyn.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black)
+        } else dyn
+    } else {
+        KdsPalettes.scheme(KdsPalettes.byId(paletteId), darkTheme, amoled)
+    }
+    }
     MaterialExpressiveTheme(
-        colorScheme = if (darkTheme) DarkScheme else LightScheme,
+        colorScheme = animatedScheme(target),
         motionScheme = MotionScheme.expressive(),
         shapes = KdsShapes,
         typography = KdsTypography.material,

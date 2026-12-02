@@ -3,6 +3,7 @@ package com.kicklite.data.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -29,5 +30,25 @@ class ThemePreferences @Inject constructor(
         context.themeDataStore.edit { preferences ->
             preferences[THEME_KEY] = themeValue
         }
+    }
+
+    private val PALETTE_KEY = stringPreferencesKey("color_palette")
+    private val DYNAMIC_KEY = booleanPreferencesKey("dynamic_color")
+    private val AMOLED_KEY = booleanPreferencesKey("amoled_black")
+
+    fun getPaletteId(): Flow<String?> = context.themeDataStore.data.map { it[PALETTE_KEY] }
+    fun getDynamicColor(): Flow<Boolean> = context.themeDataStore.data.map { it[DYNAMIC_KEY] ?: false }
+    fun getAmoled(): Flow<Boolean> = context.themeDataStore.data.map { it[AMOLED_KEY] ?: false }
+
+    suspend fun savePaletteId(id: String) {
+        context.themeDataStore.edit { it[PALETTE_KEY] = id }
+    }
+
+    suspend fun saveDynamicColor(enabled: Boolean) {
+        context.themeDataStore.edit { it[DYNAMIC_KEY] = enabled }
+    }
+
+    suspend fun saveAmoled(enabled: Boolean) {
+        context.themeDataStore.edit { it[AMOLED_KEY] = enabled }
     }
 }

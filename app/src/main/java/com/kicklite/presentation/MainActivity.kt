@@ -158,11 +158,15 @@ class MainActivity : ComponentActivity() {
                 ThemePreference.LIGHT -> false
                 ThemePreference.DARK -> true
             }
-            val useDynamicColor = false
+            val paletteId by themeViewModel.paletteId.collectAsState()
+            val useDynamicColor by themeViewModel.dynamicColor.collectAsState()
+            val amoled by themeViewModel.amoled.collectAsState()
 
             KickLiteTheme(
                 darkTheme = useDarkTheme,
-                dynamicColor = useDynamicColor
+                dynamicColor = useDynamicColor,
+                paletteId = paletteId,
+                amoled = amoled
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

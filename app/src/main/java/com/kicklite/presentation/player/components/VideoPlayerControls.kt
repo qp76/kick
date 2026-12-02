@@ -129,7 +129,7 @@ fun VideoPlayerControls(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!isFullscreen) {
-                            IconButton(onClick = onBackClick, modifier = Modifier.size(44.dp)) {
+                            IconButton(onClick = onBackClick, modifier = Modifier.size(40.dp)) {
                                 Icon(
                                     Icons.Default.ArrowBack,
                                     contentDescription = stringResource(R.string.back),
@@ -141,7 +141,7 @@ fun VideoPlayerControls(
                             Modifier
                                 .weight(1f, fill = false)
                                 .clickable { if (channelName.isNotEmpty()) onChannelClick(channelName) }
-                                .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                                .padding(start = 2.dp, end = 14.dp, top = 2.dp, bottom = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
                             Text(
@@ -169,34 +169,39 @@ fun VideoPlayerControls(
                         }
                     }
                 }
-                Spacer(Modifier.weight(1f, fill = true).width(8.dp))
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                        toolbarContainerColor = OverlayGlass,
-                        toolbarContentColor = OverlayContent
-                    ),
-                    contentPadding = PaddingValues(horizontal = 6.dp),
-                    shape = CircleShape
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = OverlayGlass,
+                    contentColor = OverlayContent,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
                 ) {
-                    IconButton(onClick = onFollowClick) {
-                        Icon(
-                            if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = if (isFollowed) stringResource(R.string.unfollow) else stringResource(R.string.follow),
-                            tint = if (isFollowed) Color(0xFFFF5964) else OverlayContent
-                        )
-                    }
-                    IconButton(onClick = onMuteToggle) {
-                        Icon(
-                            if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                            contentDescription = if (isMuted) "Unmute" else "Mute"
-                        )
-                    }
-                    IconButton(onClick = onFullscreenToggle) {
-                        Icon(
-                            if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                            contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen)
-                        )
+                    Row(
+                        Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onFollowClick, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = if (isFollowed) stringResource(R.string.unfollow) else stringResource(R.string.follow),
+                                tint = if (isFollowed) Color(0xFFFF5964) else OverlayContent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = onMuteToggle, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                                contentDescription = if (isMuted) "Unmute" else "Mute",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = onFullscreenToggle, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                                contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }

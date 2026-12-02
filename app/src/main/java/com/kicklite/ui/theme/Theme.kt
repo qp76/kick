@@ -11,8 +11,9 @@ import com.kicklite.designsystem.KickDesignSystemTheme
 @Composable
 fun KickLiteTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Retained for source compatibility; KDS intentionally keeps the Kick brand palette.
     dynamicColor: Boolean = false,
+    paletteId: String = "forest",
+    amoled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
@@ -29,6 +30,9 @@ fun KickLiteTheme(
 
     KickDesignSystemTheme(
         darkTheme = darkTheme,
+        paletteId = paletteId,
+        dynamicColor = dynamicColor,
+        amoled = amoled,
         content = content
     )
 }

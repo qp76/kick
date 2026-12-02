@@ -3,6 +3,8 @@
 package com.kicklite.presentation.settings
 
 import androidx.compose.animation.animateContentSize
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.R
+import com.kicklite.designsystem.components.KdsPalettePicker
 import com.kicklite.designsystem.components.KdsPillIconButton
 import com.kicklite.designsystem.components.KdsSegmentedControl
 import com.kicklite.designsystem.components.KdsSegmentedGroup
@@ -68,6 +71,22 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val autoHideNavigation by dataSaverVm.prefs.autoHideNavigation.collectAsState()
     val keepScreenOn by dataSaverVm.prefs.keepScreenOn.collectAsState()
     val hapticsEnabled by dataSaverVm.prefs.hapticsEnabled.collectAsState()
+    val paletteId by viewModel.paletteId.collectAsState()
+    val dynamicColor by viewModel.dynamicColor.collectAsState()
+    val amoled by viewModel.amoled.collectAsState()
+    val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val systemDark = isSystemInDarkTheme()
+    val previewDark = when (themePreference) {
+        ThemePreference.AUTO -> systemDark
+        ThemePreference.LIGHT -> false
+        ThemePreference.DARK -> true
+    }
+    val colorRows = buildList {
+        if (dynamicSupported) {
+            add(SwitchRow("Material You", "Use your wallpaper colours instead of a preset.", dynamicColor, { viewModel.updateDynamicColor(it) }, Icons.Default.Palette, MaterialShapes.Flower))
+        }
+        add(SwitchRow("Pure black", "True black surfaces for OLED screens in dark mode.", amoled, { viewModel.updateAmoled(it) }, Icons.Default.Settings, MaterialShapes.Cookie9Sided))
+    }
     val themeOptions = listOf(
         stringResource(R.string.settings_theme_option_auto_short),
         stringResource(R.string.settings_theme_option_light),
@@ -166,6 +185,29 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                                 )
                             }
                         )
+                    }
+                }
+            }
+            item {
+                SettingsSectionHeader("COLORS")
+                KdsSegmentedGroup {
+                    KdsSegmentedItem(index = 0, count = colorRows.size + 1) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            KdsPalettePicker(
+                                selectedId = paletteId,
+                                darkTheme = previewDark,
+                                amoled = amoled,
+                                enabled = !dynamicColor,
+                                onSelect = { viewModel.updatePalette(it.id) }
+                            )
+                        }
+                    }
+                    colorRows.forEachIndexed { i, row ->
+                        KdsSegmentedItem(
+                            index = i + 1,
+                            count = colorRows.size + 1,
+                            onClick = { row.onChange(!row.checked) }
+                        ) { PreferenceSwitchRow(row) }
                     }
                 }
             }

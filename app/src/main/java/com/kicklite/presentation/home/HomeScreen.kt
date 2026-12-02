@@ -355,9 +355,10 @@ private fun HeroStreamCard(
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.40f to Color.Black.copy(alpha = 0.08f),
-                            1f to Color.Black.copy(alpha = 0.9f)
+                            0f to Color.Black.copy(alpha = 0.18f),
+                            0.30f to Color.Transparent,
+                            0.55f to Color.Black.copy(alpha = 0.45f),
+                            1f to Color.Black.copy(alpha = 0.94f)
                         )
                     )
             )
@@ -417,8 +418,8 @@ private fun HeroStreamCard(
                 Spacer(Modifier.height(12.dp))
                 LinearWavyProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.tertiary,
-                    trackColor = Color.White.copy(alpha = 0.18f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                    trackColor = Color.White.copy(alpha = 0.12f)
                 )
             }
         }

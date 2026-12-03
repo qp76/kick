@@ -31,16 +31,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.kicklite.R
-import com.kicklite.designsystem.tokens.KdsColor
 import com.kicklite.domain.model.ChannelSearchResult
 import com.kicklite.domain.model.CategorySearchResult
 import com.kicklite.domain.model.TagSearchResult
 import com.kicklite.presentation.components.ErrorMessage
 import com.kicklite.presentation.components.LoadingIndicator
 
-private val SearchAccent = KdsColor.Brand
-private val SearchCard = KdsColor.DarkSurface
-private val SearchMuted = KdsColor.DarkTextMuted
+private val SearchAccent: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+private val SearchCard: Color
+    @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+private val SearchMuted: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun SearchScreen(
@@ -53,7 +55,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(KdsColor.DarkBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 18.dp)
     ) {
         Column(
@@ -62,7 +64,7 @@ fun SearchScreen(
         ) {
             Text(
                 "Discover",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -78,7 +80,7 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .border(1.dp, KdsColor.DarkOutline.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
             placeholder = { Text(stringResource(R.string.search_placeholder), color = SearchMuted) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search), tint = SearchMuted)
@@ -93,9 +95,9 @@ fun SearchScreen(
             singleLine = true,
             shape = MaterialTheme.shapes.large,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = KdsColor.DarkText,
-                unfocusedTextColor = KdsColor.DarkText,
-                focusedBorderColor = KdsColor.Brand.copy(alpha = 0.72f),
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
                 unfocusedBorderColor = Color.Transparent,
                 cursorColor = SearchAccent,
                 focusedContainerColor = SearchCard,
@@ -115,7 +117,7 @@ fun SearchScreen(
             )
             !state.hasSearched && state.query.isBlank() && state.recent.isNotEmpty() -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Recent searches", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Recent searches", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     TextButton(onClick = viewModel::clearRecent) { Text("Clear", color = SearchAccent) }
                 }
                 state.recent.forEach { term ->
@@ -129,7 +131,7 @@ fun SearchScreen(
                     ) {
                         Icon(Icons.Filled.Search, null, tint = SearchMuted, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(12.dp))
-                        Text(term, color = Color.White)
+                        Text(term, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -145,7 +147,7 @@ fun SearchScreen(
                         Icon(Icons.Filled.Search, null, tint = SearchAccent, modifier = Modifier.size(30.dp))
                     }
                     Spacer(Modifier.height(14.dp))
-                    Text("Find your creators", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Find your creators", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(5.dp))
                     Text(stringResource(R.string.search_min_chars_hint), color = SearchMuted, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -157,7 +159,7 @@ fun SearchScreen(
                 ) {
                     Icon(Icons.Filled.Search, null, tint = SearchMuted, modifier = Modifier.size(42.dp))
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.search_no_results, state.query), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.search_no_results, state.query), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     Text("Try another creator or category", color = SearchMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -196,7 +198,7 @@ private fun SearchSectionHeading(title: String, count: Int) {
         Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.width(9.dp))
         Text(
             count.toString(),
@@ -215,16 +217,16 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(
-                Brush.linearGradient(listOf(Color(0xFF242424), Color(0xFF151515)))
+                Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.surfaceContainer))
             )
-            .border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(22.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
             .animateContentSize()
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(KdsColor.DarkSurfaceElevated),
+            Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
             if (!channel.profileImageUrl.isNullOrBlank()) {
@@ -243,7 +245,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     channel.username,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
@@ -273,9 +275,9 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
                 Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.error).padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(6.dp).background(Color.White, CircleShape))
+                Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onError, CircleShape))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.live), color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.live), color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -285,11 +287,11 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
 fun CategorySearchItem(category: CategorySearchResult, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(SearchCard).border(1.dp, Color.White.copy(alpha = 0.055f), RoundedCornerShape(20.dp))
+            .background(SearchCard).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(KdsColor.DarkSurfaceElevated), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
             if (!category.thumbnailUrl.isNullOrBlank()) {
                 AsyncImage(category.thumbnailUrl, category.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
@@ -298,14 +300,14 @@ fun CategorySearchItem(category: CategorySearchResult, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(category.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(category.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (category.description.isNotBlank()) {
                 Spacer(Modifier.height(3.dp))
                 Text(category.description, color = SearchMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (category.isLive) {
-            Text("LIVE", color = Color.Black, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall,
+            Text("LIVE", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.clip(CircleShape).background(SearchAccent).padding(horizontal = 9.dp, vertical = 6.dp))
         }
     }
@@ -319,6 +321,6 @@ fun TagSearchItem(tag: TagSearchResult) {
     ) {
         Icon(Icons.Filled.Tag, null, tint = SearchAccent)
         Spacer(Modifier.width(11.dp))
-        Text(tag.label, color = KdsColor.DarkText, fontWeight = FontWeight.SemiBold)
+        Text(tag.label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
     }
 }

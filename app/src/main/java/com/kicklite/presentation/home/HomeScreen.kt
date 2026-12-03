@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -68,7 +69,11 @@ import com.kicklite.designsystem.components.KdsWatchButton
 import com.kicklite.designsystem.tokens.KdsMotion
 import com.kicklite.domain.model.LiveStream
 import com.kicklite.presentation.home.components.LanguageFilter
+import com.kicklite.presentation.home.components.CategoryShelfCard
+import com.kicklite.presentation.home.components.ShelfHeader
 import com.kicklite.presentation.home.components.StreamItem
+import com.kicklite.presentation.home.components.StreamShelfCard
+import com.kicklite.presentation.home.components.buildHomeCategories
 import com.kicklite.presentation.home.components.formatViewers
 
 @Composable
@@ -94,6 +99,7 @@ fun HomeScreen(
     }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     val categories = remember(state.streams) { state.streams.map { it.category.name }.distinct().filter { it.isNotBlank() }.take(12) }
+    val shelfCategories = remember(state.streams) { buildHomeCategories(state.streams) }
     val visibleStreams = remember(state.streams, selectedCategory) {
         state.streams.filter { selectedCategory == null || it.category.name == selectedCategory }
             .distinctBy { it.channel.slug }.sortedByDescending { it.viewerCount }
@@ -259,46 +265,83 @@ fun HomeScreen(
                     }
                 }
                 else -> {
-                    val lead = visibleStreams.first()
-                    item(key = "lead_" + lead.id) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                    val featured = visibleStreams.take(8)
+                    val forYou = visibleStreams.drop(featured.size).take(10)
+                    val rest = visibleStreams.drop(featured.size + forYou.size)
+                    if (selectedCategory == null) {
+                        item(key = "shelf_featured") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Featured", "Creators")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    itemsIndexed(featured, key = { _, item -> "feat_" + item.id }) { index, stream ->
+                                        StreamShelfCard(
+                                            stream = stream,
+                                            width = 300.dp,
+                                            onClick = { onStreamClick(stream) },
+                                            onChannelClick = { onChannelClick(stream.channel.slug) },
+                                            previewPlayer = if (index == 0) previewPlayer else null
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (forYou.isNotEmpty()) item(key = "shelf_foryou") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Streams", "For You")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    items(forYou, key = { "fy_" + it.id }) { stream ->
+                                        StreamShelfCard(
+                                            stream = stream,
+                                            width = 280.dp,
+                                            onClick = { onStreamClick(stream) },
+                                            onChannelClick = { onChannelClick(stream.channel.slug) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (shelfCategories.isNotEmpty()) item(key = "shelf_categories") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Categories", "For You")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    items(shelfCategories, key = { "cat_" + it.name }) { category ->
+                                        CategoryShelfCard(
+                                            category = category,
+                                            onClick = { selectedCategory = category.name }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (rest.isNotEmpty()) item {
+                            ShelfHeader("More", "Live Channels")
+                        }
+                        items(rest, key = { "feed_" + it.id }) { stream ->
+                            StreamItem(stream, { onStreamClick(stream) }, { onChannelClick(stream.channel.slug) })
+                        }
+                    } else {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                ShelfHeader(selectedCategory!!, "")
                                 Text(
-                                    "Spotlight",
-                                    style = MaterialTheme.typography.titleMediumEmphasized,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    "${visibleStreams.size} live",
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                    color = MaterialTheme.colorScheme.error
+                                    "${visibleStreams.size} live now",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            HeroStreamCard(
-                                stream = lead,
-                                onClick = { onStreamClick(lead) },
-                                onChannelClick = { onChannelClick(lead.channel.slug) },
-                                previewPlayer = previewPlayer
-                            )
                         }
-                    }
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                if (selectedCategory == null) "More live channels" else selectedCategory!!,
-                                style = MaterialTheme.typography.titleMediumEmphasized,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                "A live-first feed, without duplicate shelves",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        items(visibleStreams, key = { "cat_feed_" + it.id }) { stream ->
+                            StreamItem(stream, { onStreamClick(stream) }, { onChannelClick(stream.channel.slug) })
                         }
-                    }
-                    items(visibleStreams.drop(1), key = { "feed_" + it.id }) { stream ->
-                        StreamItem(stream, { onStreamClick(stream) }, { onChannelClick(stream.channel.slug) })
                     }
                     if (state.isLoadingMore) item {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
@@ -306,121 +349,6 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * Spotlight card: 28dp corners, connected LIVE/viewer pills, shaped live avatar,
- * tonal WATCH pill and a subtle wavy progress line that says "this is happening now".
- */
-@Composable
-private fun HeroStreamCard(
-    stream: LiveStream,
-    onClick: () -> Unit,
-    onChannelClick: () -> Unit,
-    previewPlayer: ExoPlayer? = null
-) {
-    KdsPressableSurface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        pressedScale = 0.98f
-    ) {
-        Box(Modifier.fillMaxWidth()) {
-            AsyncImage(
-                model = stream.thumbnail?.src,
-                contentDescription = stream.title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                contentScale = ContentScale.Crop
-            )
-            if (previewPlayer != null) {
-                AndroidView(
-                    factory = { context ->
-                        PlayerView(context).apply {
-                            useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                            player = previewPlayer
-                        }
-                    },
-                    update = { it.player = previewPlayer },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                )
-            }
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.18f),
-                            0.30f to Color.Transparent,
-                            0.55f to Color.Black.copy(alpha = 0.45f),
-                            1f to Color.Black.copy(alpha = 0.94f)
-                        )
-                    )
-            )
-            KdsLiveStatusPills(
-                viewersText = "${formatViewers(stream.viewerCount)} watching",
-                modifier = Modifier.align(Alignment.TopStart).padding(14.dp)
-            )
-            Column(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 12.dp)
-            ) {
-                Text(
-                    stream.title,
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        KdsShapedAvatar(
-                            isLive = true,
-                            size = 46.dp,
-                            modifier = Modifier.clickable { onChannelClick() }
-                        ) {
-                            AsyncImage(
-                                model = stream.channel.profilePic,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stream.channel.username,
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleSmallEmphasized,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                stream.category.name,
-                                color = Color.White.copy(alpha = 0.76f),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    KdsWatchButton(onClick = onClick)
-                }
-                Spacer(Modifier.height(12.dp))
-                LinearWavyProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                    trackColor = Color.White.copy(alpha = 0.12f)
-                )
             }
         }
     }

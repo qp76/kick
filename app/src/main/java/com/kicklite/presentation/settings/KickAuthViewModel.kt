@@ -23,6 +23,10 @@ class KickAuthViewModel @Inject constructor(
             initialValue = !tokenStore.getAccessToken().isNullOrBlank()
         )
 
+    val status = oauthManager.status
+
+    fun clearStatus() = oauthManager.clearStatus()
+
     fun startLogin(context: android.content.Context): Boolean = oauthManager.startLogin(context)
 
     fun handleCallback(context: android.content.Context, uri: android.net.Uri): Boolean =

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,7 +47,9 @@ import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.R
+import com.kicklite.designsystem.components.KdsOutlinedButton
 import com.kicklite.designsystem.components.KdsPalettePicker
+import com.kicklite.designsystem.components.KdsPrimaryButton
 import com.kicklite.designsystem.components.KdsPillIconButton
 import com.kicklite.designsystem.components.KdsSegmentedControl
 import com.kicklite.designsystem.components.KdsSegmentedGroup
@@ -71,6 +75,10 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val autoHideNavigation by dataSaverVm.prefs.autoHideNavigation.collectAsState()
     val keepScreenOn by dataSaverVm.prefs.keepScreenOn.collectAsState()
     val hapticsEnabled by dataSaverVm.prefs.hapticsEnabled.collectAsState()
+    val authViewModel: KickAuthViewModel = hiltViewModel()
+    val signedIn by authViewModel.configured.collectAsState()
+    val loginStatus by authViewModel.status.collectAsState()
+    val context = LocalContext.current
     val paletteId by viewModel.paletteId.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
     val amoled by viewModel.amoled.collectAsState()
@@ -185,6 +193,54 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                                 )
                             }
                         )
+                    }
+                }
+            }
+            item {
+                SettingsSectionHeader("KICK ACCOUNT")
+                KdsSegmentedItem(index = 0, count = 1) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KdsShapedIconBadge(Icons.Default.Person, polygon = MaterialShapes.Cookie9Sided)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text(
+                                    if (signedIn) "Signed in with Kick" else "Not signed in",
+                                    style = MaterialTheme.typography.titleMediumEmphasized
+                                )
+                                Text(
+                                    if (signedIn) "Your Kick account is connected on this device."
+                                    else "Connect your Kick account to unlock account features.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        loginStatus?.let { message ->
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (signedIn) {
+                            KdsOutlinedButton(
+                                text = "Log out",
+                                onClick = {
+                                    authViewModel.clearToken()
+                                    authViewModel.clearStatus()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            KdsPrimaryButton(
+                                text = "Log in with Kick",
+                                onClick = { authViewModel.startLogin(context) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }

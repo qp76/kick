@@ -55,6 +55,46 @@ class KickAccountRepository @Inject constructor(
         }
     }
 
+    sealed interface SendResult {
+        data object Sent : SendResult
+        data class Failed(val message: String) : SendResult
+    }
+
+    private val broadcasterIds = mutableMapOf<String, Long>()
+
+    /** Posts [content] to [channelSlug]'s chat as the signed-in user via the official API. */
+    suspend fun sendChat(channelSlug: String, content: String, replyToMessageId: String? = null): SendResult {
+        return try {
+            val token = freshToken() ?: return SendResult.Failed("Log in to chat.")
+            val broadcasterId = broadcasterIds[channelSlug] ?: run {
+                val res = api.getChannels(slugs = listOf(channelSlug))
+                val id = res.body()?.firstData()?.long("broadcaster_user_id")
+                    ?: return SendResult.Failed("Couldn't find this channel to chat in.")
+                broadcasterIds[channelSlug] = id
+                id
+            }
+            val body = JsonObject().apply {
+                addProperty("content", content)
+                addProperty("type", "user")
+                addProperty("broadcaster_user_id", broadcasterId)
+                if (replyToMessageId != null) addProperty("reply_to_message_id", replyToMessageId)
+            }
+            var response = api.postChat("Bearer $token", body)
+            if (response.code() == 401 && oauth.refreshAccessTokenBlocking() == KickOAuthManager.RefreshResult.OK) {
+                response = api.postChat("Bearer ${tokenStore.getAccessToken().orEmpty()}", body)
+            }
+            when {
+                response.isSuccessful -> SendResult.Sent
+                response.code() == 401 -> SendResult.Failed("Your session expired. Log in again.")
+                response.code() == 403 -> SendResult.Failed("You can't chat here (followers/subscribers only, timed out, or the sign-in is missing chat permission — log out and log in again).")
+                response.code() == 429 -> SendResult.Failed("Slow down, you're sending too fast.")
+                else -> SendResult.Failed("Message not sent (error ${response.code()}).")
+            }
+        } catch (e: Exception) {
+            SendResult.Failed("No connection. Message not sent.")
+        }
+    }
+
     fun refreshProfile() {
         scope.launch { if (signedIn.value) loadProfile() }
     }

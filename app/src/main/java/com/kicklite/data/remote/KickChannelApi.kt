@@ -27,6 +27,12 @@ interface KickChannelApi {
         @Query("cursor") cursor: String? = null
     ): Response<com.kicklite.data.dto.ClipsResponseDto>
     
+    /** Channel + global emote sets; shape: [{id, slug, emotes:[{id, name, subscribers_only}]}]. */
+    @GET("v2/emotes/{slug}")
+    suspend fun getEmotes(
+        @Path("slug") slug: String
+    ): Response<com.google.gson.JsonArray>
+
     companion object {
         const val BASE_URL = "https://kick.com/api/"
     }

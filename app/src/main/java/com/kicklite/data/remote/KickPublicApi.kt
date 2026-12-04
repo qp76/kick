@@ -3,6 +3,8 @@ package com.kicklite.data.remote
 import com.google.gson.JsonObject
 import retrofit2.Response
 import retrofit2.http.GET
+import retrofit2.http.Body
+import retrofit2.http.POST
 import retrofit2.http.Header
 import retrofit2.http.Query
 
@@ -48,5 +50,12 @@ interface KickPublicApi {
     @GET("public/v1/channels")
     suspend fun getMyChannel(
         @Header("Authorization") authorization: String
+    ): Response<JsonObject>
+
+    /** Sends a chat message as the signed-in user (needs a user access token with `chat:write`). */
+    @POST("public/v1/chat")
+    suspend fun postChat(
+        @Header("Authorization") authorization: String,
+        @Body body: JsonObject
     ): Response<JsonObject>
 }

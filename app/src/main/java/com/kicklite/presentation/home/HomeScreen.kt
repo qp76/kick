@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -146,6 +147,33 @@ fun HomeScreen(
             lastVisible >= listState.layoutInfo.totalItemsCount - 3) viewModel.loadMoreStreams()
     }
 
+    var crashReport by remember {
+        mutableStateOf(
+            runCatching {
+                java.io.File(context.filesDir, "last_crash.txt").takeIf { it.exists() }?.readText()
+            }.getOrNull()
+        )
+    }
+    crashReport?.let { report ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            title = { Text("The app closed unexpectedly") },
+            text = {
+                Text(
+                    report.lines().take(14).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    runCatching { java.io.File(context.filesDir, "last_crash.txt").delete() }
+                    crashReport = null
+                }) { Text("OK") }
+            }
+        )
+    }
+
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // ── Top bar: brand, language pill, grouped actions ──
         Row(
@@ -231,25 +259,12 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             if (categories.isNotEmpty()) item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp)
-                ) {
-                    item {
-                        KdsFilterChip(
-                            selected = selectedCategory == null,
-                            onClick = { selectedCategory = null },
-                            label = "For you"
-                        )
-                    }
-                    items(categories, key = { "category_$it" }) { category ->
-                        KdsFilterChip(
-                            selected = selectedCategory == category,
-                            onClick = { selectedCategory = if (selectedCategory == category) null else category },
-                            label = category
-                        )
-                    }
-                }
+                com.kicklite.presentation.home.components.SelectMenu(
+                    options = categories,
+                    selected = selectedCategory,
+                    allLabel = "For you",
+                    onSelect = { selectedCategory = it }
+                )
             }
             when {
                 state.isLoading && state.streams.isEmpty() -> item {

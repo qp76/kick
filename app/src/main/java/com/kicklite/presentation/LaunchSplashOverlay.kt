@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -52,11 +53,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun LaunchSplashOverlay(onFinished: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val background = scheme.background
-    val primary = scheme.primary
-    val accent = scheme.tertiary
-    val textColor = scheme.onBackground
-    val muted = scheme.onSurfaceVariant
+    // The splash always uses the brand look: black stage, neon Kick green.
+    val background = androidx.compose.ui.graphics.Color.Black
+    val primary = androidx.compose.ui.graphics.Color(0xFF53FC18)
+    val accent = androidx.compose.ui.graphics.Color(0xFF53FC18)
+    val textColor = androidx.compose.ui.graphics.Color.White
+    val muted = androidx.compose.ui.graphics.Color(0xFF9AA39A)
 
     val word = "KICK LITE"
     val glow = remember { Animatable(0f) }
@@ -152,33 +154,15 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                         }
                     }
 
-                    // Bloom of rounded petals: 6 squircle-ish blades rotate open with the spring.
-                    val petals = 6
-                    val side = size.minDimension * 0.36f * bloom.value.coerceAtLeast(0f)
-                    for (i in 0 until petals) {
-                        val base = i * (360f / petals)
-                        val angle = base + spin.value * 90f + drift * 0.08f
-                        val color = if (i % 2 == 0) primary else accent
-                        rotate(degrees = angle, pivot = c) {
-                            drawRoundRect(
-                                color = color.copy(alpha = 0.20f + 0.10f * breathe),
-                                topLeft = Offset(c.x - side / 2f, c.y - side * 0.95f),
-                                size = Size(side, side * 0.95f),
-                                cornerRadius = CornerRadius(side * 0.46f, side * 0.46f)
-                            )
-                        }
-                    }
-                    // Solid core disc the logo sits on.
+                    // Soft neon halo behind the logo that breathes.
                     drawCircle(
-                        color = scheme.surfaceContainerHigh,
-                        radius = size.minDimension * 0.19f * logo.value.coerceAtLeast(0f),
+                        brush = Brush.radialGradient(
+                            colors = listOf(primary.copy(alpha = (0.30f + 0.12f * breathe) * glow.value), Color.Transparent),
+                            center = c,
+                            radius = size.minDimension * (0.30f + 0.12f * bloom.value.coerceIn(0f, 1.2f))
+                        ),
+                        radius = size.minDimension * 0.5f,
                         center = c
-                    )
-                    drawCircle(
-                        color = primary.copy(alpha = 0.55f),
-                        radius = size.minDimension * 0.19f * logo.value.coerceAtLeast(0f),
-                        center = c,
-                        style = Stroke(width = 2.dp.toPx())
                     )
                 }
                 Image(
@@ -186,11 +170,12 @@ fun LaunchSplashOverlay(onFinished: () -> Unit) {
                     contentDescription = "Kick Lite",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(112.dp)
+                        .size(170.dp)
                         .graphicsLayer {
-                            val s = logo.value.coerceAtLeast(0f) * (1f + 0.03f * breathe)
+                            val s = (0.5f + 0.5f * logo.value.coerceAtLeast(0f)) * (1f + 0.03f * breathe)
                             scaleX = s
                             scaleY = s
+                            rotationZ = (1f - spin.value.coerceIn(0f, 1f)) * -14f
                             alpha = logo.value.coerceIn(0f, 1f)
                         }
                 )

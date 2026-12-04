@@ -5,6 +5,7 @@ package com.kicklite.presentation.home.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -84,28 +85,19 @@ fun LanguageFilter(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(220.dp),
+            modifier = Modifier.width(240.dp).heightIn(max = 420.dp),
             shape = MaterialTheme.shapes.large
         ) {
             languages.forEach { language ->
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(language.flag)
-                            Text(language.name, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    },
+                SelectMenuRow(
+                    label = language.name,
+                    leading = language.flag,
+                    selected = language.code == selectedLanguage,
                     onClick = {
                         expanded = false
                         if (language.code == null) onClearFilter()
                         else onLanguageSelected(language.code)
-                    },
-                    leadingIcon = if (language.code == selectedLanguage) {
-                        { Text("✓", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLargeEmphasized) }
-                    } else null
+                    }
                 )
             }
         }

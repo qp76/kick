@@ -186,7 +186,7 @@ fun FollowingScreen(
                                 modifier = Modifier.padding(bottom = 14.dp)
                             )
                         }
-                        items(state.liveStreams, key = { "live_${it.id}" }) { stream ->
+                        itemsIndexed(state.liveStreams, key = { i, it -> "live_${i}_${it.id}" }) { _, stream ->
                             StreamShelfCard(
                                 stream = stream,
                                 onClick = { onStreamClick(stream) },
@@ -205,7 +205,7 @@ fun FollowingScreen(
                             )
                         }
                         val offline = state.offlineChannels
-                        itemsIndexed(offline, key = { _, channel -> "offline_${channel.user.id}" }) { index, channel ->
+                        itemsIndexed(offline, key = { i, channel -> "offline_${i}_${channel.user.id}" }) { index, channel ->
                             OfflineChannelItem(
                                 channel = channel,
                                 onClick = { onChannelClick(channel.user.username) },

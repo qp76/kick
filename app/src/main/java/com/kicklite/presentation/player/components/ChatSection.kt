@@ -295,6 +295,7 @@ fun ChatSection(
                     }
                 }
             }
+            ChatComposer(channelSlug = channelName.lowercase().replace('_', '-'))
         }
     }
 }

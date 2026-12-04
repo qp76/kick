@@ -2,6 +2,9 @@ name = "kick"
 main = "src/index.ts"
 compatibility_date = "2026-10-06"
 
+# Keep anything added in the dashboard (like KICK_CLIENT_SECRET) when a deploy runs.
+keep_vars = true
+
 # Turns on Worker logs (Cloudflare dashboard > Workers & Pages > kick > Logs).
 [observability]
 enabled = true

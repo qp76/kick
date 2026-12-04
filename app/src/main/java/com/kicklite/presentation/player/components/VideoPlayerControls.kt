@@ -1,23 +1,70 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.player.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.kicklite.R
+import com.kicklite.data.model.StreamQuality
+import com.kicklite.designsystem.components.KdsPressableSurface
+import com.kicklite.designsystem.components.KdsPulsingDot
+import com.kicklite.designsystem.components.kdsPressScale
+import com.kicklite.designsystem.tokens.KdsMotion
 import com.kicklite.domain.model.ChannelDetails
 import com.kicklite.domain.model.LiveStream
-import com.kicklite.data.model.StreamQuality
-import com.kicklite.R
+
+/** Translucent forest glass used by every floating control that sits on top of video. */
+private val OverlayGlass = Color(0xCC16251F)
+private val OverlayContent = Color.White
 
 @Composable
 fun VideoPlayerControls(
@@ -49,206 +96,220 @@ fun VideoPlayerControls(
     modifier: Modifier = Modifier
 ) {
     val showOverlay = showControls || isBuffering || alwaysShowBottomBar
-    if (showOverlay) {
-        Box(modifier = modifier.fillMaxSize()) {
-            // Top controls (only when controls are shown)
-            if (showControls || isBuffering) {
-                Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .safeDrawingPadding()
-                    .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(22.dp))
-                    .padding(horizontal = 6.dp)
-                    .align(Alignment.TopStart),
-                horizontalArrangement = Arrangement.SpaceBetween,
+    if (!showOverlay) return
+
+    val channelName = channelDetails?.user?.username ?: stream?.channel?.username.orEmpty()
+    val viewers = channelDetails?.livestream?.viewerCount ?: stream?.viewerCount
+
+    Box(modifier = modifier.fillMaxSize()) {
+        // ── Top: channel pill (left) + floating toolbar with Favorite / Mute / Fullscreen (right) ──
+        AnimatedVisibility(
+            visible = showControls || isBuffering,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .safeDrawingPadding(),
+            enter = fadeIn(KdsMotion.effects()) + slideInVertically(KdsMotion.spatial()) { -it / 2 } + scaleIn(KdsMotion.spatial(), initialScale = 0.9f),
+            exit = fadeOut(KdsMotion.effects()) + slideOutVertically(KdsMotion.spatial()) { -it / 2 } + scaleOut(KdsMotion.spatial(), targetScale = 0.9f)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f, fill = false),
+                    shape = CircleShape,
+                    color = OverlayGlass,
+                    contentColor = OverlayContent,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
                 ) {
-                // Back button - only show when not in fullscreen
-                if (!isFullscreen) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.size(48.dp)
+                    Row(
+                        Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                } else {
-                    // Empty spacer to maintain layout balance in fullscreen
-                    Spacer(modifier = Modifier.size(48.dp))
-                }
-
-                channelDetails?.let { channel ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onChannelClick(channel.user.username) },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = channel.user.username,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        if (channel.livestream?.isLive == true) {
-                            Text(
-                                text = stringResource(
-                                    R.string.live_viewers_count,
-                                    channel.livestream?.viewerCount ?: 0
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                } ?: stream?.let { streamData ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onChannelClick(streamData.channel.username) },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = streamData.channel.username,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
-                        Text(
-                            text = stringResource(R.string.live_viewers_count, streamData.viewerCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-
-                // Follow button
-                IconButton(
-                    onClick = onFollowClick,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (isFollowed) stringResource(R.string.unfollow) else stringResource(R.string.follow),
-                        tint = if (isFollowed) Color.Red else Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                MuteButton(
-                    isMuted = isMuted,
-                    onMuteToggle = onMuteToggle,
-                    modifier = Modifier.size(48.dp)
-                )
-
-                // Fullscreen button - always at the end
-                IconButton(
-                    onClick = onFullscreenToggle,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                        contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                // PiP button removed - now automatic on app background
-                }
-            }
-
-            // Center play/pause button
-            if (showControls || isBuffering) {
-                if (isBuffering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(60.dp)
-                            .align(Alignment.Center),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 4.dp
-                    )
-                } else {
-                    IconButton(
-                        onClick = onPlayPause,
-                        modifier = Modifier
-                            .size(80.dp)
-                            .background(Color.Black.copy(alpha = 0.46f), CircleShape)
-                            .align(Alignment.Center)
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color.White,
-                            modifier = Modifier.size(48.dp)
-                        )
-                    }
-                }
-            }
-
-            // Bottom controls
-            val showBottomBar = alwaysShowBottomBar || showControls || isBuffering
-            if (showBottomBar) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .safeDrawingPadding()
-                        .background(Color.Black.copy(alpha = 0.46f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                        .align(Alignment.BottomCenter),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // LIVE indicator / GO TO LIVE button
-                    if (channelDetails?.livestream?.isLive == true || stream != null) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isLiveBehind) 
-                                    Color.Gray.copy(alpha = 0.8f) 
-                                else 
-                                    Color.Red.copy(alpha = 0.8f)
-                            ),
-                            modifier = Modifier.clickable { onLiveClick() }
+                        if (!isFullscreen) {
+                            IconButton(onClick = onBackClick, modifier = Modifier.size(40.dp)) {
+                                Icon(
+                                    Icons.Default.ArrowBack,
+                                    contentDescription = stringResource(R.string.back),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        } else Spacer(Modifier.width(10.dp))
+                        Column(
+                            Modifier
+                                .weight(1f, fill = false)
+                                .clickable { if (channelName.isNotEmpty()) onChannelClick(channelName) }
+                                .padding(start = 2.dp, end = 14.dp, top = 2.dp, bottom = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
+                            Text(
+                                channelName,
+                                style = MaterialTheme.typography.titleSmallEmphasized,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live),
-                                    color = Color.White,
+                                    if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live),
+                                    color = OverlayContent.copy(alpha = 0.75f),
                                     style = MaterialTheme.typography.labelSmall
                                 )
-                                if (isLiveBehind && liveBehindSeconds > 0) {
+                                if (viewers != null) {
                                     Text(
-                                        text = stringResource(R.string.live_latency_seconds, liveBehindSeconds),
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.8f
-                                        )
+                                        "  ·  " + stringResource(R.string.live_viewers_count, viewers).removePrefix("LIVE • "),
+                                        color = OverlayContent.copy(alpha = 0.6f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         }
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
                     }
-                    
-                    // Quality selector
-                    if (availableQualities.isNotEmpty()) {
-                        QualitySelector(
-                            qualities = availableQualities,
-                            selectedQuality = selectedQuality,
-                            onQualitySelected = onQualitySelected,
-                            onSelectChatOnly = onSelectChatOnly,
-                            onSelectAudioWithChat = onSelectAudioWithChat,
-                            currentMode = currentMode
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = OverlayGlass,
+                    contentColor = OverlayContent,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onFollowClick, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = if (isFollowed) stringResource(R.string.unfollow) else stringResource(R.string.follow),
+                                tint = if (isFollowed) Color(0xFFFF5964) else OverlayContent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = onMuteToggle, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                                contentDescription = if (isMuted) "Unmute" else "Mute",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = onFullscreenToggle, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                                contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Centre: play / pause or buffering ──
+        AnimatedVisibility(
+            visible = showControls || isBuffering,
+            modifier = Modifier.align(Alignment.Center),
+            enter = fadeIn(KdsMotion.effects()) + scaleIn(KdsMotion.spatial(), initialScale = 0.6f),
+            exit = fadeOut(KdsMotion.effects()) + scaleOut(KdsMotion.spatial(), targetScale = 0.6f)
+        ) {
+            if (isBuffering) {
+                LoadingIndicator(Modifier.size(56.dp), color = Color.White)
+            } else {
+                KdsPressableSurface(
+                    onClick = onPlayPause,
+                    modifier = Modifier.size(68.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    pressedScale = 0.9f
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
+                            modifier = Modifier.size(34.dp)
                         )
                     }
+                }
+            }
+        }
+
+        // ── Bottom: LIVE pill and quality chip, two separate floating controls that spring in/out ──
+        AnimatedVisibility(
+            visible = alwaysShowBottomBar || showControls || isBuffering,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .safeDrawingPadding(),
+            enter = fadeIn(KdsMotion.effects()) + slideInVertically(KdsMotion.spatial()) { it / 2 } + scaleIn(KdsMotion.spatial(), initialScale = 0.9f),
+            exit = fadeOut(KdsMotion.effects()) + slideOutVertically(KdsMotion.spatial()) { it / 2 } + scaleOut(KdsMotion.spatial(), targetScale = 0.9f)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (channelDetails?.livestream?.isLive == true || stream != null) {
+                    LivePill(
+                        isLiveBehind = isLiveBehind,
+                        liveBehindSeconds = liveBehindSeconds,
+                        onClick = onLiveClick
+                    )
+                } else Spacer(Modifier.width(1.dp))
+                if (availableQualities.isNotEmpty()) {
+                    QualitySelector(
+                        qualities = availableQualities,
+                        selectedQuality = selectedQuality,
+                        onQualitySelected = onQualitySelected,
+                        onSelectChatOnly = onSelectChatOnly,
+                        onSelectAudioWithChat = onSelectAudioWithChat,
+                        currentMode = currentMode
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** "LIVE" status pill; turns neutral and shows latency when the viewer is behind the live edge. */
+@Composable
+private fun LivePill(
+    isLiveBehind: Boolean,
+    liveBehindSeconds: Long,
+    onClick: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    KdsPressableSurface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (isLiveBehind) OverlayGlass else scheme.errorContainer,
+        contentColor = if (isLiveBehind) OverlayContent else scheme.onErrorContainer,
+        pressedScale = 0.92f
+    ) {
+        Row(
+            Modifier.padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (isLiveBehind) {
+                Box(Modifier.padding(5.dp).size(8.dp).background(OverlayContent, CircleShape))
+            } else {
+                KdsPulsingDot(color = scheme.onErrorContainer, size = 8.dp)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live),
+                    style = MaterialTheme.typography.labelLargeEmphasized
+                )
+                if (isLiveBehind && liveBehindSeconds > 0) {
+                    Text(
+                        stringResource(R.string.live_latency_seconds, liveBehindSeconds),
+                        color = OverlayContent.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
         }

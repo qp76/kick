@@ -15,5 +15,6 @@ data class ChannelDetails(
     val verified: Boolean,
     val canHost: Boolean,
     val user: ChannelUser,
-    val livestream: ChannelLivestream?
+    val livestream: ChannelLivestream?,
+    val chatroomId: Long? = null
 )

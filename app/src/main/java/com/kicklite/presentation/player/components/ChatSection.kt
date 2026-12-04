@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.player.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,11 +24,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.kicklite.designsystem.components.KdsActionPill
+import com.kicklite.designsystem.components.KdsPillIconButton
+import com.kicklite.designsystem.tokens.KdsMotion
+import com.kicklite.designsystem.tokens.KdsShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -98,7 +107,7 @@ fun ChatSection(
 
     // Newest message first (the list is drawn with reverseLayout, so index 0 is the bottom)
     val visible = remember(chatMessages, hideCommands, hideBots, mutedSet) {
-        chatMessages.asReversed().distinctBy { it.id }.filter {
+        chatMessages.asReversed().filter {
             (!hideCommands || !it.content.startsWith("!")) &&
                 (!hideBots || it.sender.username.lowercase() !in KNOWN_BOTS) &&
                 it.sender.username.lowercase() !in mutedSet
@@ -146,39 +155,37 @@ fun ChatSection(
     }
 
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        color = MaterialTheme.colorScheme.surface
+        modifier = modifier.animateContentSize(KdsMotion.spatial()),
+        shape = KdsShape.sheet,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(start = 14.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.chat_channel_title, channelName),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = { showSettings = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = "Chat settings",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Box(Modifier.fillMaxWidth().padding(top = 9.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(34.dp).height(4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outlineVariant))
                 }
-                if (onClose != null) {
-                    IconButton(onClick = onClose) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(channelName, style = MaterialTheme.typography.titleLargeEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.error))
+                            Text("LIVE CHAT  ·  " + chatMessages.size, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
+                    }
+                    // Compact pill: chat settings + close, grouped
+                    KdsActionPill {
+                        KdsPillIconButton(
+                            icon = Icons.Filled.Tune,
+                            contentDescription = "Chat settings",
+                            onClick = { showSettings = true }
                         )
+                        if (onClose != null) {
+                            KdsPillIconButton(
+                                icon = Icons.Filled.Close,
+                                contentDescription = "Close chat",
+                                onClick = onClose
+                            )
+                        }
                     }
                 }
             }
@@ -187,8 +194,9 @@ fun ChatSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                        .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
+                        .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("\uD83D\uDCCC", fontSize = 14.sp)
@@ -229,7 +237,7 @@ fun ChatSection(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 6.dp)
                     ) {
-                        items(visible, key = { it.id }) { message ->
+                        items(visible, key = { it.id }, contentType = { "chat_message" }) { message ->
                             ChatMessageItem(
                                 message = message,
                                 textSize = textSize,
@@ -240,6 +248,10 @@ fun ChatSection(
                                 highlight = highlightList.isNotEmpty() &&
                                     message.content.lowercase().let { c -> highlightList.any { c.contains(it) } },
                                 modifier = Modifier.fillMaxWidth()
+                                    .animateContentSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
@@ -283,78 +295,46 @@ fun ChatSection(
                     }
                 }
             }
+            ChatComposer(channelSlug = channelName.lowercase().replace('_', '-'))
         }
     }
 }
 
 @Composable
 private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
-    val textSize by prefs.textSize.collectAsStateWithLifecycle()
     val compact by prefs.compact.collectAsStateWithLifecycle()
-    val hideCommands by prefs.hideCommands.collectAsStateWithLifecycle()
     val showBadges by prefs.showBadges.collectAsStateWithLifecycle()
-    val emoteScale by prefs.emoteScale.collectAsStateWithLifecycle()
     val animateEmotes by prefs.animateEmotes.collectAsStateWithLifecycle()
-    val performanceMode by prefs.performanceMode.collectAsStateWithLifecycle()
-    val maxMessages by prefs.maxMessages.collectAsStateWithLifecycle()
-    val showTimestamps by prefs.showTimestamps.collectAsStateWithLifecycle()
-    val hideBots by prefs.hideBots.collectAsStateWithLifecycle()
-    val sideWidth by prefs.sideWidth.collectAsStateWithLifecycle()
-    val chatLeft by prefs.chatLeft.collectAsStateWithLifecycle()
-    val highlightWords by prefs.highlightWords.collectAsStateWithLifecycle()
-    val mutedUsers by prefs.mutedUsers.collectAsStateWithLifecycle()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Chat settings") },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        title = { Text("Chat appearance") },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Text size: ${textSize.toInt()}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = textSize, onValueChange = { prefs.setTextSize(it.toInt().toFloat()) }, valueRange = 11f..24f)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingSwitch("Show Kick badges", showBadges, prefs::setShowBadges)
                 SettingSwitch("Compact messages", compact, prefs::setCompact)
-                SettingSwitch("Show badges", showBadges, prefs::setShowBadges)
-                Text("Emote size: ${"%.1f".format(emoteScale)}x", style = MaterialTheme.typography.labelLarge)
-                Slider(value = emoteScale, onValueChange = { prefs.setEmoteScale(Math.round(it * 10f) / 10f) }, valueRange = 1.0f..3.2f)
                 SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
-                SettingSwitch("Show timestamps", showTimestamps, prefs::setShowTimestamps)
-                SettingSwitch("Hide ! commands", hideCommands, prefs::setHideCommands)
-                SettingSwitch("Hide bot messages", hideBots, prefs::setHideBots)
-                Spacer(Modifier.height(8.dp))
-                Text("Performance", style = MaterialTheme.typography.titleSmall)
-                SettingSwitch("Performance mode (no animations, lighter chat)", performanceMode, prefs::setPerformanceMode)
-                Text("Messages kept in memory: ${maxMessages.toInt()}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = maxMessages, onValueChange = { prefs.setMaxMessages((it / 50f).toInt() * 50f) }, valueRange = 50f..500f)
-                Spacer(Modifier.height(8.dp))
-                Text("Fullscreen chat width: ${sideWidth.toInt()}", style = MaterialTheme.typography.labelLarge)
-                Slider(value = sideWidth, onValueChange = { prefs.setSideWidth(it.toInt().toFloat()) }, valueRange = 220f..440f)
-                SettingSwitch("Fullscreen chat on the left", chatLeft, prefs::setChatLeft)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = highlightWords,
-                    onValueChange = prefs::setHighlightWords,
-                    label = { Text("Highlight words (comma separated)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = mutedUsers,
-                    onValueChange = prefs::setMutedUsers,
-                    label = { Text("Muted users (comma separated)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }
 
 @Composable
 private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            modifier = Modifier.weight(1f).padding(end = 16.dp),
+            style = MaterialTheme.typography.bodyMedium
+        )
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
@@ -385,10 +365,12 @@ fun ChatMessageItem(
             .getOrDefault(primary)
     }
 
-    val (text, inline) = remember(message.id, textSize, showBadges, emoteScale, animate, showTimestamps, nameColor, primary) {
+    val timestampColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val (text, inline) = remember(message.id, textSize, showBadges, emoteScale, animate, showTimestamps, nameColor, primary, timestampColor) {
         buildChatText(
             message, nameColor, primary, showBadges,
-            (textSize * emoteScale).sp, (textSize * 1.3f).sp, animate, showTimestamps
+            (textSize * emoteScale).sp, (textSize * 1.3f).sp, animate, showTimestamps,
+            timestampColor
         )
     }
     val reply = remember(message.id) { parseReply(message.metadata) }
@@ -437,25 +419,26 @@ private fun buildChatText(
     emoteSize: TextUnit,
     badgeSize: TextUnit,
     animate: Boolean,
-    showTimestamps: Boolean
+    showTimestamps: Boolean,
+    timestampColor: Color
 ): Pair<AnnotatedString, Map<String, InlineTextContent>> {
     val inline = HashMap<String, InlineTextContent>()
     val content = message.content
     val text = buildAnnotatedString {
         if (showTimestamps) {
-            withStyle(SpanStyle(color = Color(0xFF8A968E))) { append(formatTime(message.createdAt)); append(" ") }
+            withStyle(SpanStyle(color = timestampColor)) { append(formatTime(message.createdAt)); append(" ") }
         }
         if (showBadges) {
-            for (b in message.sender.identity.badges) {
+            for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {
                 if (!isKnownBadge(b.type)) continue
-                val key = "b_${b.type}"
+                val key = "b_${b.type.lowercase().replace('-', '_')}_${b.level ?: b.count ?: 0}_$badgeIndex"
                 appendInlineContent(key, "[badge]")
                 append(" ")
                 if (!inline.containsKey(key)) {
                     inline[key] = InlineTextContent(
                         Placeholder(badgeSize, badgeSize, PlaceholderVerticalAlign.Center)
                     ) {
-                        KickBadgeIcon(b.type, Modifier.fillMaxSize())
+                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize(), b.imageUrl)
                     }
                 }
             }
@@ -508,4 +491,20 @@ private fun AnnotatedString.Builder.appendWithMentions(s: String, color: Color) 
         i = m.range.last + 1
     }
     if (i < s.length) append(s.substring(i))
+}
+
+
+private fun badgeAssetType(raw: String, count: Int? = null): String {
+    val normalized = raw.lowercase().replace('-', '_').replace(' ', '_')
+    val tier = count?.takeIf { it in setOf(25, 50, 100, 200) }
+    return when (normalized) {
+        "mod", "moderator" -> "moderator"
+        "sub_gifter", "subgifter", "top_gifter", "gifter" ->
+            tier?.let { "subgifter$it" } ?: "subgifter"
+        "sub_gifter_25", "subgifter_25" -> "subgifter25"
+        "sub_gifter_50", "subgifter_50" -> "subgifter50"
+        "sub_gifter_100", "subgifter_100" -> "subgifter100"
+        "sub_gifter_200", "subgifter_200" -> "subgifter200"
+        else -> normalized
+    }
 }

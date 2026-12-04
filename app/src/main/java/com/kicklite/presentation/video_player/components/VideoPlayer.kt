@@ -35,7 +35,8 @@ fun VideoPlayer(
     onPositionChanged: ((Long, Long) -> Unit)? = null, // currentPosition, duration
     onVideoCompleted: (() -> Unit)? = null, // called when video ends
     controlsPersistent: Boolean = false,
-    showQualitySelector: Boolean = true
+    showQualitySelector: Boolean = true,
+    videoTitle: String? = null
 ) {
     val context = LocalContext.current
     
@@ -280,6 +281,7 @@ fun VideoPlayer(
             },
             onFullscreenToggle = onFullscreenToggle,
             isFullscreen = isFullscreen,
+            videoTitle = videoTitle,
             modifier = Modifier.fillMaxSize()
         )
         }

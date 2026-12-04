@@ -1,0 +1,302 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package com.kicklite.presentation.home.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.kicklite.designsystem.components.KdsPressableSurface
+import com.kicklite.designsystem.components.KdsShapedAvatar
+import com.kicklite.domain.model.LiveStream
+
+/** A browse category built from the live feed: art comes from its most-watched stream. */
+data class HomeCategory(
+    val name: String,
+    val slug: String,
+    val viewers: Int,
+    val cover: String?,
+    val tags: List<String>
+)
+
+fun buildHomeCategories(streams: List<LiveStream>, limit: Int = 12): List<HomeCategory> =
+    streams
+        .filter { it.category.name.isNotBlank() }
+        .groupBy { it.category.name }
+        .map { (name, items) ->
+            val top = items.maxByOrNull { it.viewerCount }
+            HomeCategory(
+                name = name,
+                slug = items.first().category.slug,
+                viewers = items.sumOf { it.viewerCount },
+                cover = top?.thumbnail?.src,
+                tags = items.flatMap { it.tags }.map { it.trim() }.filter { it.isNotEmpty() }
+                    .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
+                    .map { it.key }.take(2)
+            )
+        }
+        .sortedByDescending { it.viewers }
+        .take(limit)
+
+/** "Featured Creators" style heading: first word in the accent colour, the rest in text colour. */
+@Composable
+fun ShelfHeader(accent: String, rest: String, modifier: Modifier = Modifier) {
+    Row(modifier) {
+        Text(
+            accent,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            color = MaterialTheme.colorScheme.tertiary
+        )
+        Text(
+            " $rest",
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    }
+}
+
+@Composable
+fun ViewerChip(count: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.Black.copy(alpha = 0.62f))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
+        Text(
+            formatViewers(count),
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+@Composable
+fun ShelfTag(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+private fun languageLabel(code: String): String? {
+    if (code.isBlank()) return null
+    @Suppress("DEPRECATION")
+    val name = java.util.Locale(code).getDisplayLanguage(java.util.Locale.ENGLISH)
+    return name.takeIf { it.isNotBlank() } ?: code.uppercase()
+}
+
+/** Translucent tag that stays readable on top of a thumbnail. */
+@Composable
+private fun OverlayTag(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.18f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+/**
+ * Official-app style stream card: the thumbnail fills the card, with the viewer count on top and
+ * the channel avatar, name, tags and title laid over a soft gradient at the bottom.
+ * Pass [width] for shelf cards; leave it unspecified to fill the available width in a feed.
+ */
+@Composable
+fun StreamShelfCard(
+    stream: LiveStream,
+    onClick: () -> Unit,
+    onChannelClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = Dp.Unspecified,
+    aspect: Float = 4f / 3f,
+    previewPlayer: ExoPlayer? = null
+) {
+    val sizeModifier = if (width != Dp.Unspecified) modifier.width(width) else modifier.fillMaxWidth()
+    KdsPressableSurface(
+        onClick = onClick,
+        modifier = sizeModifier,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        pressedScale = 0.97f
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(aspect)) {
+            AsyncImage(
+                model = stream.thumbnail?.src,
+                contentDescription = stream.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            if (previewPlayer != null) {
+                AndroidView(
+                    factory = { context ->
+                        PlayerView(context).apply {
+                            useController = false
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            player = previewPlayer
+                        }
+                    },
+                    update = { it.player = previewPlayer },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.22f),
+                            0.30f to Color.Transparent,
+                            0.55f to Color.Black.copy(alpha = 0.35f),
+                            1f to Color.Black.copy(alpha = 0.90f)
+                        )
+                    )
+            )
+            ViewerChip(stream.viewerCount, Modifier.align(Alignment.TopStart).padding(12.dp))
+            Row(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                KdsShapedAvatar(isLive = true, size = 46.dp) {
+                    AsyncImage(
+                        model = stream.channel.profilePic,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            stream.channel.username,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        languageLabel(stream.language)?.let { OverlayTag(it) }
+                        if (stream.isMature) OverlayTag("18+")
+                    }
+                    Text(
+                        stream.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Portrait category card: cover art, total viewers, name and top tags. */
+@Composable
+fun CategoryShelfCard(
+    category: HomeCategory,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = 150.dp
+) {
+    KdsPressableSurface(
+        onClick = onClick,
+        modifier = modifier.width(width),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
+        pressedScale = 0.96f
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(3f / 4f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                AsyncImage(
+                    model = category.cover,
+                    contentDescription = category.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.25f),
+                                0.45f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.55f)
+                            )
+                        )
+                )
+                ViewerChip(category.viewers, Modifier.align(Alignment.TopStart).padding(8.dp))
+            }
+            Text(
+                category.name,
+                modifier = Modifier.padding(horizontal = 2.dp),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                category.tags.take(1).forEach { ShelfTag(it, Modifier.weight(1f, fill = false)) }
+            }
+        }
+    }
+}

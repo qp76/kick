@@ -1,7 +1,6 @@
-name: Android build
+name: Android build • Alpha 1.0.1
 
 on:
-  pull_request:
   push:
   workflow_dispatch:
 
@@ -15,12 +14,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       KICK_API_BASE_URL: https://api.kick.com/
       KICK_OAUTH_GATEWAY_URL: https://kick.boy82102.workers.dev
       KICK_CLIENT_ID: ${{ vars.KICK_CLIENT_ID }}
+      APP_BUILD_LABEL: Alpha 1.0.1
       ANDROID_HOME: /usr/local/lib/android/sdk
+      ENABLE_R8: 'false'
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -31,38 +32,50 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's Ubuntu runner already contains Android command-line tools.
-      # Avoid android-actions/setup-android: its legacy "tools" install fails
-      # against current Google SDK repositories.
       - name: Install Android SDK packages
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" --channel=3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.2'
+          gradle-version: '9.4.1'
 
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build installable release APK — Alpha 1.0.1
+        run: |
+          echo "Building $APP_BUILD_LABEL"
+          gradle --no-daemon clean assembleRelease
 
-      - name: Build optimized release APK
-        env:
-          ENABLE_R8: 'true'
-        run: gradle --no-daemon assembleRelease
+      - name: Verify and prepare the single installable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$SOURCE_APK"
+          APK_BYTES="$(stat -c '%s' "$SOURCE_APK")"
+          echo "Release APK size: $((APK_BYTES / 1024 / 1024)) MiB ($APK_BYTES bytes)"
+          if [ "$APK_BYTES" -lt $((8 * 1024 * 1024)) ]; then
+            echo "::error::Release APK is unexpectedly small ($APK_BYTES bytes). Check shrinking/packaging."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$SOURCE_APK" | tee apk-badging.txt
+          grep -q "package: name='com.kicklite'" apk-badging.txt
+          unzip -t "$SOURCE_APK" >/dev/null
+          unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\.dex' >/dev/null
+          cp "$SOURCE_APK" Kick-Lite-Alpha-1.0.1.apk
+          sha256sum Kick-Lite-Alpha-1.0.1.apk
+          ls -lh Kick-Lite-Alpha-1.0.1.apk
 
-      - name: Upload APKs
+      - name: Upload the one installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: kick-lite-apks
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release.apk
+          name: kick-lite-alpha-1.0.1
+          path: Kick-Lite-Alpha-1.0.1.apk
           if-no-files-found: error

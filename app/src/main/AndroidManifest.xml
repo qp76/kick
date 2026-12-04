@@ -8,9 +8,6 @@
     <!-- Notifications for playback status (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:targetApi="33" />
     
-    <!-- Picture in Picture permission -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
     <application
         android:name=".KickLiteApplication"
         android:allowBackup="true"
@@ -26,6 +23,7 @@
         <activity
             android:name=".presentation.MainActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
             android:label="@string/app_name"
             android:theme="@style/Theme.KickLite"
             android:supportsPictureInPicture="true"
@@ -41,6 +39,11 @@
                 <data android:scheme="kicklite" android:host="oauth" android:path="/callback" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".presentation.KickWebActivity"
+            android:exported="false"
+            android:configChanges="screenSize|orientation|keyboardHidden"
+            android:theme="@style/Theme.KickLite" />
         <activity
             android:name=".presentation.ExpandNowPlayingActivity"
             android:exported="false"

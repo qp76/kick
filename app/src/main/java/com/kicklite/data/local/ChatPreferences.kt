@@ -70,10 +70,9 @@ class ChatPreferences @Inject constructor(
     val emoteScale: StateFlow<Float> = _emoteScale.asStateFlow()
     fun setEmoteScale(v: Float) { _emoteScale.value = v; prefs.edit().putFloat(EMOTE_SCALE, v).apply() }
 
-    /** Effective values used by the chat engine (performance mode caps history and slows batching). */
+    /** Effective message retention limit used by the chat UI. */
     fun effectiveMaxMessages(): Int =
         if (_performanceMode.value) minOf(100, _maxMessages.value.toInt()) else _maxMessages.value.toInt()
-    fun batchDelayMs(): Long = if (_performanceMode.value) 500L else 250L
 
     fun setTextSize(v: Float) { _textSize.value = v; prefs.edit().putFloat(TEXT_SIZE, v).apply() }
     fun setCompact(v: Boolean) { _compact.value = v; prefs.edit().putBoolean(COMPACT, v).apply() }

@@ -23,24 +23,32 @@ object OfficialApiParser {
     private fun stream(o: JsonObject): LiveStream {
         val channel = o.obj("channel")
         val category = o.obj("category")
-        val thumbnail = o.obj("thumbnail")
-        val channelId = o.long("broadcaster_user_id", "user_id") ?: channel?.long("user_id", "id") ?: 0L
-        val channelSlug = o.string("channel_slug", "slug") ?: channel?.string("slug", "username") ?: ""
-        val username = o.string("broadcaster_username", "username") ?: channel?.string("username", "slug") ?: channelSlug
+        val broadcaster = o.obj("broadcaster_user")
+        val thumbUrl = o.get("thumbnail")?.let { el ->
+            when {
+                el.isJsonNull -> null
+                el.isJsonPrimitive -> el.asString
+                el.isJsonObject -> el.asJsonObject.string("url", "src")
+                else -> null
+            }
+        }?.takeIf { it.isNotBlank() }
+        val channelId = o.long("broadcaster_user_id", "user_id") ?: broadcaster?.long("id") ?: channel?.long("user_id", "id") ?: 0L
+        val channelSlug = o.string("channel_slug", "slug") ?: channel?.string("slug", "username") ?: broadcaster?.string("username") ?: ""
+        val username = o.string("broadcaster_username", "username") ?: broadcaster?.string("username") ?: channel?.string("username", "slug") ?: channelSlug
         return LiveStream(
             id = o.string("id", "stream_id") ?: "",
-            title = o.string("title", "session_title") ?: "",
+            title = o.string("title", "stream_title", "session_title") ?: "",
             viewerCount = o.int("viewer_count", "viewers") ?: 0,
-            thumbnail = thumbnail?.let { parseThumbnail(it) },
+            thumbnail = thumbUrl?.let { StreamThumbnail(src = it) },
             startTime = o.string("started_at", "start_time", "created_at") ?: "",
-            channel = StreamChannel(channelId, channelSlug, channel?.string("profile_picture", "profile_pic", "avatar") ?: "", username),
+            channel = StreamChannel(channelId, channelSlug, (broadcaster ?: channel)?.string("profile_picture", "profile_pic", "avatar") ?: o.string("profile_picture") ?: "", username),
             category = StreamCategory(
                 category?.long("id") ?: o.long("category_id") ?: 0L,
                 category?.string("name", "title") ?: o.string("category_name") ?: "Unknown",
                 category?.string("slug") ?: ""
             ),
-            language = o.string("language") ?: "",
-            isMature = o.bool("is_mature", "mature") ?: false,
+            language = o.string("language_code", "language") ?: "",
+            isMature = o.bool("has_mature_content", "is_mature", "mature") ?: false,
             tags = o.arrayStrings("tags")
         )
     }

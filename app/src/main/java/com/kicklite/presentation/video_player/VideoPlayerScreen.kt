@@ -180,6 +180,8 @@ fun VideoPlayerScreen(
     } else {
         // Normal mode with scaffold
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 TopAppBar(
                     title = {},
@@ -314,6 +316,7 @@ private fun VideoPlayerContent(
         ) {
             VideoPlayer(
                 videoUrl = currentVideoUrl ?: video.source ?: "https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4",
+                videoTitle = video.sessionTitle,
                 resumePosition = resumePosition,
                 onResumePositionHandled = onResumePositionHandled,
                 availableQualities = availableQualities,
@@ -355,6 +358,7 @@ private fun VideoPlayerContent(
             ) {
             VideoPlayer(
                 videoUrl = currentVideoUrl ?: video.source ?: "https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4",
+                videoTitle = video.sessionTitle,
                 resumePosition = resumePosition,
                 onResumePositionHandled = onResumePositionHandled,
                 availableQualities = availableQualities,

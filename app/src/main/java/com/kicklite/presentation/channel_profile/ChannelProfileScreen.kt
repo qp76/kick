@@ -1,5 +1,6 @@
 package com.kicklite.presentation.channel_profile
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -83,7 +84,7 @@ fun ChannelProfileScreen(
                             enabled = !uiState.isFollowLoading,
                             modifier = Modifier
                                 .padding(end = 8.dp)
-                                .height(32.dp),
+                                .height(42.dp),
                             colors = if (uiState.isFollowed) {
                                 ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -92,7 +93,7 @@ fun ChannelProfileScreen(
                             } else {
                                 ButtonDefaults.buttonColors()
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp)
                         ) {
                             if (uiState.isFollowLoading) {
                                 CircularProgressIndicator(
@@ -177,7 +178,7 @@ fun ChannelProfileScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(200.dp),
+                                    .aspectRatio(16f / 9f),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator()
@@ -401,7 +402,7 @@ private fun SimpleChoiceChip(
     label: String
 ) {
     // Use Kick brand green when selected
-    val containerColor = if (selected) com.kicklite.ui.theme.KickGreen else MaterialTheme.colorScheme.surfaceVariant
+    val containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val contentColor = if (selected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         modifier = Modifier.clickable { onClick() },
@@ -429,7 +430,7 @@ private fun ClipItem(
         modifier = modifier
             .fillMaxWidth()
             .let { if (onClick != null) it.clickable { onClick() } else it },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -532,19 +533,15 @@ private fun ChannelProfileHeader(
     when {
         isLoading -> {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp),
+                modifier = Modifier.fillMaxWidth().height(250.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         }
         error != null -> {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -555,236 +552,224 @@ private fun ChannelProfileHeader(
             }
         }
         channelDetails != null -> {
-            Column {
-                // Banner Image
+            val isLive = channelDetails.livestream?.isLive == true
+            val bannerUrl = channelDetails.bannerImage?.src?.takeIf { it.isNotBlank() }
+                ?: channelDetails.offlineBannerImage?.src?.takeIf { it.isNotBlank() }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize()
+                    .padding(horizontal = 16.dp)
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp)
+                        .height(176.dp)
+                        .animateContentSize()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF252525),
+                                    Color(0xFF151515),
+                                    Color(0xFF111318)
+                                )
+                            )
+                        )
                 ) {
-                    if (channelDetails.bannerImage?.src != null) {
+                    if (!bannerUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(channelDetails.bannerImage.src)
+                                .data(bannerUrl)
                                 .crossfade(true)
                                 .build(),
                             contentDescription = stringResource(R.string.channel_banner_content_description),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
-                                        )
-                                    )
-                                )
-                        )
                     }
-                }
-
-                // Profile Info
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Profile Picture with Live Indicator
                     Box(
                         modifier = Modifier
-                            .size(80.dp)
-                            .clickable {
-                                if (channelDetails.livestream?.isLive == true) {
-                                    onLiveStreamClick(channelDetails)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.02f),
+                                        Color(0xFF111318).copy(alpha = 0.72f)
+                                    )
+                                )
+                            )
+                    )
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF111318).copy(alpha = 0.78f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            Color.White.copy(alpha = 0.16f)
+                        )
                     ) {
-                        // Live border (kırmızı çerçeve)
-                        if (channelDetails.livestream?.isLive == true) {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Red)
-                                    .padding(3.dp)
+                        Text(
+                            text = "CHANNEL",
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            color = Color(0xFFE4E8DD),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                    if (isLive) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.error
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surface),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (channelDetails.user.profilePic != null) {
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(LocalContext.current)
-                                                .data(channelDetails.user.profilePic)
-                                                .crossfade(true)
-                                                .build(),
-                                            contentDescription = stringResource(R.string.profile_picture_content_description),
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(CircleShape),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    } else {
-                                        Icon(
-                                            Icons.Default.Person,
-                                            contentDescription = stringResource(R.string.default_profile_icon_description),
-                                            modifier = Modifier.size(40.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (channelDetails.user.profilePic != null) {
-                                    AsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(channelDetails.user.profilePic)
-                                            .crossfade(true)
-                                            .build(),
-                                        contentDescription = stringResource(R.string.profile_picture_content_description),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(CircleShape),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                } else {
-                                    Icon(
-                                        Icons.Default.Person,
-                                        contentDescription = stringResource(R.string.default_profile_icon_description),
-                                        modifier = Modifier.size(40.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                        
-                        // Live yazısı
-                        if (channelDetails.livestream?.isLive == true) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .offset(y = (-5).dp)
-                                    .background(
-                                        Color.Red,
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
                                 Text(
                                     text = stringResource(R.string.live),
                                     color = Color.White,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Surface(
+                        modifier = Modifier.size(86.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = androidx.compose.foundation.BorderStroke(
+                            4.dp,
+                            MaterialTheme.colorScheme.surface
+                        ),
+                        shadowElevation = 8.dp
+                    ) {
+                        if (!channelDetails.user.profilePic.isNullOrBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(channelDetails.user.profilePic)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = stringResource(R.string.profile_picture_content_description),
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.Person,
+                                    contentDescription = stringResource(R.string.default_profile_icon_description),
+                                    modifier = Modifier.size(38.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    // Channel Info
+                    Spacer(Modifier.width(14.dp))
                     Column(
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(
-                            text = channelDetails.user.username,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = channelDetails.user.username,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (channelDetails.verified) {
+                                Spacer(Modifier.width(7.dp))
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Check,
+                                        contentDescription = stringResource(R.string.verified_label),
+                                        modifier = Modifier.padding(4.dp).size(13.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
                         if (channelDetails.user.bio?.isNotBlank() == true) {
                             Text(
                                 text = channelDetails.user.bio,
-                                fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Text(
+                            text = stringResource(
+                                R.string.followers_count,
+                                channelDetails.followersCount
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
 
-                        // Live status indicator
-                        if (channelDetails.livestream?.isLive == true) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .background(Color.Red, CircleShape)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.channel_live_now),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color.Red
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(
-                                            R.string.viewers,
-                                            channelDetails.livestream?.viewerCount ?: 0
-                                        ),
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                
-                                Button(
-                                    onClick = { 
-                                        onLiveStreamClick(channelDetails)
-                                    },
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color.Red,
-                                        contentColor = Color.White
-                                    )
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.watch_live_stream),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-
+                if (isLive) {
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        )
+                    ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.padding(top = 8.dp)
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = stringResource(R.string.followers_count, channelDetails.followersCount),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            
-                            if (channelDetails.verified) {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(R.string.verified_label),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = stringResource(R.string.channel_live_now),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.viewers,
+                                        channelDetails.livestream?.viewerCount ?: 0
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Button(
+                                onClick = { onLiveStreamClick(channelDetails) },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.watch_live_stream),
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -815,8 +800,8 @@ private fun VideoItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             // Video Thumbnail
@@ -908,7 +893,7 @@ private fun VideoItem(
                             
                             // Progress bar  
                             val progressColor = if (isCompleted) {
-                                Color(0xFF4CAF50) // Green for completed videos
+                                Color(0xFF79A69A) // Green for completed videos
                             } else {
                                 Color(0xFFFF0000) // Red for in-progress videos
                             }
@@ -934,7 +919,7 @@ private fun VideoItem(
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp),
                             shape = CircleShape,
-                            color = Color(0xFF4CAF50),
+                            color = Color(0xFF79A69A),
                             shadowElevation = 2.dp
                         ) {
                             Icon(

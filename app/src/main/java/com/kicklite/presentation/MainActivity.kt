@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.collectAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.tween
+import com.kicklite.designsystem.tokens.KdsMotion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -52,13 +55,16 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.presentation.home.HomeScreen
+import com.kicklite.designsystem.components.KdsFloatingNavBar
 import com.kicklite.presentation.player.PlayerScreenWithStream
 import com.kicklite.presentation.player.PipModeManager
 import com.kicklite.presentation.following.FollowingScreen
 import com.kicklite.presentation.search.SearchScreen
 import com.kicklite.presentation.channel_profile.ChannelProfileScreen
+import com.kicklite.presentation.profile.ProfileScreen
 import com.kicklite.presentation.settings.SettingsScreen
 import com.kicklite.presentation.settings.ThemeViewModel
+import com.kicklite.presentation.settings.DataSaverViewModel
 import com.kicklite.presentation.video_player.VideoPlayerScreen
 import com.kicklite.presentation.MiniPlayerNew
 import com.kicklite.presentation.shared.SharedDataViewModel
@@ -142,6 +148,10 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
+            val appPreferencesViewModel: DataSaverViewModel = hiltViewModel()
+            val autoHideNavigation by appPreferencesViewModel.prefs.autoHideNavigation.collectAsState()
+            val keepScreenOn by appPreferencesViewModel.prefs.keepScreenOn.collectAsState()
+            val hapticsEnabled by appPreferencesViewModel.prefs.hapticsEnabled.collectAsState()
             val themePreference by themeViewModel.themePreference.collectAsState()
             val systemDarkTheme = isSystemInDarkTheme()
             val useDarkTheme = when (themePreference) {
@@ -149,17 +159,25 @@ class MainActivity : ComponentActivity() {
                 ThemePreference.LIGHT -> false
                 ThemePreference.DARK -> true
             }
-            val useDynamicColor = false
+            val paletteId by themeViewModel.paletteId.collectAsState()
+            val useDynamicColor by themeViewModel.dynamicColor.collectAsState()
+            val amoled by themeViewModel.amoled.collectAsState()
 
             KickLiteTheme(
                 darkTheme = useDarkTheme,
-                dynamicColor = useDynamicColor
+                dynamicColor = useDynamicColor,
+                paletteId = paletteId,
+                amoled = amoled
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        var showLaunchSplash by remember { mutableStateOf(savedInstanceState == null) }
+                        if (showLaunchSplash) {
+                            LaunchSplashOverlay(onFinished = { showLaunchSplash = false })
+                        }
                         val showNotifEdu = remember { mutableStateOf(false) }
                         
                         // Show one-time education sheet on first launch (Android 13+ and permission not granted)
@@ -246,14 +264,18 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         var selectedTab by remember { mutableStateOf("home") }
+                    var navBarVisible by remember { mutableStateOf(true) }
+                    var isKickChatFocused by remember { mutableStateOf(false) }
                     
                     // Update selected tab based on current route
                     LaunchedEffect(currentRoute) {
                         Log.d("Navigation", "Current route changed to: $currentRoute")
+                        navBarVisible = true
                         when (currentRoute) {
                             "home" -> selectedTab = "home"
                             "following" -> selectedTab = "following"
                             "search" -> selectedTab = "search"
+                            "settings" -> selectedTab = "settings"
                             // Don't change selectedTab for player or other screens
                         }
                     }
@@ -275,7 +297,22 @@ class MainActivity : ComponentActivity() {
                     val isPlayerScreen = currentRoute == "player"
                     val isChannelProfileScreen = currentRoute?.startsWith("channel_profile") == true
                     val shouldShowMiniPlayer = isMiniPlayerVisible && miniPlayerContent != null && !isPlayerScreen && !isPipMode
-                    val shouldShowBottomBar = !isPipMode && (isMainScreen || (shouldShowMiniPlayer && (isMainScreen || isChannelProfileScreen)))
+                    val shouldShowBottomBar = !isPipMode && !isKickChatFocused && (isMainScreen || (shouldShowMiniPlayer && (isMainScreen || isChannelProfileScreen)))
+
+                    // Keep the display awake only while the user is actively watching media.
+                    DisposableEffect(currentRoute, keepScreenOn) {
+                        val isWatchingMedia = currentRoute == "player" ||
+                            currentRoute?.startsWith("video_player") == true ||
+                            currentRoute?.startsWith("clip_player") == true
+                        if (keepScreenOn && isWatchingMedia) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        onDispose {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                    }
                     
                     // Debug messages
                     println("DEBUG: Route='$currentRoute', isMainScreen=$isMainScreen, isPlayerScreen=$isPlayerScreen, isChannelProfile=$isChannelProfileScreen, isMiniPlayerVisible=$isMiniPlayerVisible, hasContent=${miniPlayerContent != null}, shouldShowMiniPlayer=$shouldShowMiniPlayer, shouldShowBottomBar=$shouldShowBottomBar, isPipMode=$isPipMode")
@@ -289,6 +326,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         // Normal mode with Scaffold
                         Scaffold(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                contentColor = MaterialTheme.colorScheme.onBackground,
                                 modifier = if (!isFullscreen) Modifier.systemBarsPadding() else Modifier,
                                 bottomBar = {
                                     if (shouldShowBottomBar && !isFullscreen) {
@@ -336,87 +375,26 @@ class MainActivity : ComponentActivity() {
                                         }
                                         
                                         // Navigation Bar - only show on main screens
-                                        if (isMainScreen) {
-                                            NavigationBar(
-                                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                                                tonalElevation = 0.dp
-                                            ) {
-                                        NavigationBarItem(
-                                            icon = { 
-                                                Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home)) 
-                                            },
-                                            label = { Text(stringResource(R.string.nav_home)) },
-                                            selected = selectedTab == "home",
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                            ),
-                                            onClick = {
-                                                Log.d("Navigation", "Home tab clicked, selectedTab: $selectedTab, currentRoute: $currentRoute")
-                                                if (selectedTab != "home") {
-                                                    selectedTab = "home"
-                                                    navController.navigate("home") {
-                                                        popUpTo("home") { saveState = true }
-                                                        launchSingleTop = true
-                                                        restoreState = true
+                                        AnimatedVisibility(
+                                            visible = isMainScreen &&
+                                                (currentRoute != "home" || !autoHideNavigation || navBarVisible),
+                                            enter = fadeIn(KdsMotion.effects()) + slideInVertically(KdsMotion.spatial()) { it / 2 },
+                                            exit = fadeOut(KdsMotion.effects()) + slideOutVertically(KdsMotion.spatial()) { it / 2 }
+                                        ) {
+                                            KdsFloatingNavBar(
+                                                selectedTab = selectedTab,
+                                                hapticsEnabled = hapticsEnabled,
+                                                onTabSelected = { destination ->
+                                                    if (selectedTab != destination) {
+                                                        selectedTab = destination
+                                                        navController.navigate(destination) {
+                                                            popUpTo("home") { saveState = true }
+                                                            launchSingleTop = true
+                                                            restoreState = true
+                                                        }
                                                     }
                                                 }
-                                            }
-                                        )
-                                        NavigationBarItem(
-                                            icon = { 
-                                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.nav_search)) 
-                                            },
-                                            label = { Text(stringResource(R.string.nav_search)) },
-                                            selected = selectedTab == "search",
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                            ),
-                                            onClick = {
-                                                Log.d("Navigation", "Search tab clicked, selectedTab: $selectedTab, currentRoute: $currentRoute")
-                                                if (selectedTab != "search") {
-                                                    selectedTab = "search"
-                                                    navController.navigate("search") {
-                                                        popUpTo("home") { saveState = true }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
-                                            }
-                                        )
-                                        NavigationBarItem(
-                                            icon = { 
-                                                Icon(Icons.Default.Favorite, contentDescription = stringResource(R.string.nav_following)) 
-                                            },
-                                            label = { Text(stringResource(R.string.nav_following)) },
-                                            selected = selectedTab == "following",
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                            ),
-                                            onClick = {
-                                                Log.d("Navigation", "Following tab clicked, selectedTab: $selectedTab, currentRoute: $currentRoute")
-                                                if (selectedTab != "following") {
-                                                    selectedTab = "following"
-                                                    navController.navigate("following") {
-                                                        popUpTo("home") { saveState = true }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
-                                            }
-                                        )
-                                    }
+                                            )
                                         }
                                         }
                                     }
@@ -426,10 +404,10 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             startDestination = "home",
                             modifier = Modifier.fillMaxSize(),
-                            enterTransition = { fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 18 } },
-                            exitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { -it / 24 } },
-                            popEnterTransition = { fadeIn(tween(180)) + slideInHorizontally(tween(180)) { -it / 24 } },
-                            popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { it / 18 } }
+                            enterTransition = { fadeIn(KdsMotion.effects()) + slideInHorizontally(KdsMotion.spatial()) { it / 22 } },
+                            exitTransition = { fadeOut(KdsMotion.effects()) + slideOutHorizontally(KdsMotion.spatial()) { -it / 28 } },
+                            popEnterTransition = { fadeIn(KdsMotion.effects()) + slideInHorizontally(KdsMotion.spatial()) { -it / 28 } },
+                            popExitTransition = { fadeOut(KdsMotion.effects()) + slideOutHorizontally(KdsMotion.spatial()) { it / 22 } }
                         ) {
                             composable("home") {
                                 HomeScreen(
@@ -437,14 +415,15 @@ class MainActivity : ComponentActivity() {
                                         sharedDataViewModel.setSelectedStream(stream)
                                         navController.navigate("player")
                                     },
-                                    onSettingsClick = {
-                                        navController.navigate("settings")
-                                    },
                                     onChannelClick = { username: String ->
                                         navController.navigate("channel_profile/$username")
                                     },
-                                    sharedDataViewModel = sharedDataViewModel,
-                                    modifier = Modifier.fillMaxSize()
+                                    onSettingsClick = { navController.navigate("settings") },
+                                    onProfileClick = { navController.navigate("profile") },
+                                    modifier = Modifier.fillMaxSize(),
+                                    onScrollDirectionChanged = { scrollingDown ->
+                                        if (autoHideNavigation) navBarVisible = !scrollingDown
+                                    }
                                 )
                             }
                             composable("following") {
@@ -467,6 +446,18 @@ class MainActivity : ComponentActivity() {
                                     onCategoryClick = { categorySlug: String ->
                                         // TODO: Navigate to category screen when implemented
                                     }
+                                )
+                            }
+                            composable("profile") {
+                                ProfileScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onOpenChannel = { slug: String ->
+                                        navController.navigate("channel_profile/$slug")
+                                    },
+                                    onOpenFollowing = {
+                                        navController.navigate("following") { launchSingleTop = true }
+                                    },
+                                    onOpenSettings = { navController.navigate("settings") }
                                 )
                             }
                             composable("settings") {
@@ -772,9 +763,20 @@ class MainActivity : ComponentActivity() {
     }
 
     fun setVideoPlayingState(isPlaying: Boolean, isOnPlayer: Boolean) {
-        // This method is called from PlayerScreen to track video state
-        // Update notification state as well
+        this.isVideoPlaying = isPlaying
+        this.isOnPlayerScreen = isOnPlayer
         playbackNotificationManager.onPlaybackStateChanged(isPlaying)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    params.setAutoEnterEnabled(isPlaying && isOnPlayer)
+                }
+                setPictureInPictureParams(params.build())
+            }
+        }
     }
 
     fun requestNotificationPermissionIfNeeded() {
@@ -790,164 +792,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Enter system PiP when leaving the app during active live playback. */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        
-        // Enter Picture-in-Picture mode when user leaves the app while watching
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-                    try {
-                    println("DEBUG: onUserLeaveHint called")
-                    
-                    // Get current route for more reliable screen detection
-                    val currentRoute = navController?.currentDestination?.route
-                    println("DEBUG: Current route = $currentRoute")
-                    println("DEBUG: isOnVideoPlayerScreen = $isOnVideoPlayerScreen")
-                    println("DEBUG: isOnPlayerScreen = $isOnPlayerScreen") 
-                    println("DEBUG: currentVideoPlayerViewModel = $currentVideoPlayerViewModel")
-                    println("DEBUG: currentPlayerViewModel = $currentPlayerViewModel")
-                    
-                    val miniPlayerContent = sharedDataViewModel?.getMiniPlayerContent()
-                    val isMiniPlayerVisible = sharedDataViewModel?.isMiniPlayerVisible?.value == true
-                    val isPlayerActive = playerManager.isPlaying()
-                    
-                    println("DEBUG: isMiniPlayerVisible = $isMiniPlayerVisible")
-                    println("DEBUG: miniPlayerContent = $miniPlayerContent")
-                    println("DEBUG: isPlayerActive = $isPlayerActive")
-                    
-                    // Check if we're on video player screen (by route or flag)
-                    val isOnVideoPlayerRoute = currentRoute?.startsWith("video_player") == true
-                    if (isOnVideoPlayerScreen || isOnVideoPlayerRoute) {
-                        println("DEBUG: On video player screen, preparing for PiP")
-                        // First, tell the ViewModel to enter fullscreen, then PiP (if available)
-                        currentVideoPlayerViewModel?.prepareForPipMode()
-                        
-                        // Give a small delay for fullscreen to take effect, then enter PiP
-                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                            enterPipModeForVideo()
-                        }, 200) // 200ms delay to let fullscreen take effect
-                        return
-                    }
-                    
-                    // Check if we're on live stream player screen (by route or flag)
-                    val isOnPlayerRoute = currentRoute == "player"
-                    if (isOnPlayerScreen || isOnPlayerRoute) {
-                        println("DEBUG: On live stream player screen, preparing for PiP")
-                        currentPlayerViewModel?.prepareForPipMode()
-                        
-                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                            enterPipModeForLiveStream()
-                        }, 200) // 200ms delay to let fullscreen take effect
-                        return
-                    }
-                    
-                    if (isMiniPlayerVisible && miniPlayerContent != null && isPlayerActive) {
-                        println("DEBUG: Mini player visible and player is active, preparing for PiP")
-                        
-                        // Create a temporary fullscreen video view for PiP
-                        // This is a workaround since PiP requires fullscreen video
-                        
-                        when (miniPlayerContent) {
-                            is MiniPlayerContent.LiveStreamContent -> {
-                                // For live streams, navigate to player first
-                                sharedDataViewModel?.setSelectedStream(miniPlayerContent.stream)
-                                sharedDataViewModel?.hideMiniPlayer()
-                                navController?.navigate("player")
-                                
-                                // Wait a bit for navigation and then enter PiP
-                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                    // Enter PiP from the now-active player screen
-                                    try {
-                                        val params = PictureInPictureParams.Builder()
-                                            .setAspectRatio(Rational(16, 9))
-                                            .build()
-                                        
-                                        val pipResult = enterPictureInPictureMode(params)
-                                        if (pipResult) {
-                                            println("DEBUG: Successfully entered PiP mode for live stream from mini player")
-                                        } else {
-                                            println("DEBUG: Failed to enter PiP mode for live stream")
-                                        }
-                                    } catch (e: Exception) {
-                                        println("DEBUG: Exception entering PiP mode: ${e.message}")
-                                    }
-                                }, 100) // Short delay for navigation
-                            }
-                            is MiniPlayerContent.VideoContent -> {
-                                // For videos, navigate to video player first  
-                                sharedDataViewModel?.hideMiniPlayer()
-                                val nc = navController
-                                if (nc != null) {
-                                    nc.navigate("video_player/${miniPlayerContent.username}/${miniPlayerContent.video.id}") {
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                                
-                                // Wait a bit for navigation and then enter PiP
-                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                    // Enter PiP from the now-active video player screen
-                                    try {
-                                        val params = PictureInPictureParams.Builder()
-                                            .setAspectRatio(Rational(16, 9))
-                                            .build()
-                                        
-                                        val pipResult = enterPictureInPictureMode(params)
-                                        if (pipResult) {
-                                            println("DEBUG: Successfully entered PiP mode for video from mini player")
-                                        } else {
-                                            println("DEBUG: Failed to enter PiP mode for video")
-                                        }
-                                    } catch (e: Exception) {
-                                        println("DEBUG: Exception entering PiP mode: ${e.message}")
-                                    }
-                                }, 100) // Short delay for navigation
-                            }
-                            is MiniPlayerContent.ClipContent -> {
-                                // For clips, navigate to clip player first
-                                sharedDataViewModel?.hideMiniPlayer()
-                                val encodedTitle = android.net.Uri.encode(miniPlayerContent.title)
-                                val encodedUrl = android.net.Uri.encode(miniPlayerContent.url)
-                                val v = miniPlayerContent.views ?: 0
-                                val d = miniPlayerContent.durationSec ?: 0
-                                val encodedDate = android.net.Uri.encode(miniPlayerContent.date ?: "")
-                                navController?.navigate("clip_player?title=$encodedTitle&url=$encodedUrl&views=$v&duration=$d&date=$encodedDate")
-                                
-                                // Wait a bit then enter PiP
-                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                    try {
-                                        val params = PictureInPictureParams.Builder()
-                                            .setAspectRatio(Rational(16, 9))
-                                            .build()
-                                        val pipResult = enterPictureInPictureMode(params)
-                                        if (pipResult) {
-                                            println("DEBUG: Successfully entered PiP mode for clip from mini player")
-                                        } else {
-                                            println("DEBUG: Failed to enter PiP mode for clip")
-                                        }
-                                    } catch (e: Exception) {
-                                        println("DEBUG: Exception entering PiP mode for clip: ${e.message}")
-                                    }
-                                }, 100)
-                            }
-                        }
-                        return
-                    }
-                    
-                    println("DEBUG: No active video/stream found for PiP")
-                    
-                } catch (e: Exception) {
-                    println("DEBUG: Failed to auto-enter PiP mode: ${e.message}")
-                    e.printStackTrace()
-                }
-            } else {
-                println("DEBUG: PiP not supported by device")
-            }
-        } else {
-            println("DEBUG: Android version too old for PiP (requires API 26+)")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            isVideoPlaying && isOnPlayerScreen && !isInPictureInPictureMode
+        ) {
+            enterPipModeForLiveStream()
         }
     }
-    
+
     private fun enterPipModeForVideo() {
         try {
             val params = PictureInPictureParams.Builder()
@@ -971,11 +826,12 @@ class MainActivity : ComponentActivity() {
     
     private fun enterPipModeForLiveStream() {
         try {
-            val params = PictureInPictureParams.Builder()
+            val builder = PictureInPictureParams.Builder()
                 .setAspectRatio(Rational(16, 9))
-                .build()
-            
-            val pipResult = enterPictureInPictureMode(params)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                builder.setAutoEnterEnabled(true)
+            }
+            val pipResult = enterPictureInPictureMode(builder.build())
             if (pipResult) {
                 currentPlayerViewModel?.onPipModeEnter()
                 println("DEBUG: Successfully entered PiP mode for live stream")
@@ -1009,7 +865,7 @@ class MainActivity : ComponentActivity() {
             currentPlayerViewModel?.onPipModeExit()
         }
         
-        // Notify PipModeManager
+        sharedDataViewModel?.setPipMode(isInPictureInPictureMode)
         pipModeManager.setPipMode(isInPictureInPictureMode)
     }
 }

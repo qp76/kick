@@ -15,7 +15,7 @@ interface KickPublicApi {
     suspend fun getLivestreams(
         @Query("limit") limit: Int = 25,
         @Query("cursor") cursor: String? = null,
-        @Query("language") language: String? = null,
+        @Query("language_code") language: String? = null,
         @Query("category_id") categoryId: Long? = null,
         @Query("broadcaster_user_id") broadcasterUserId: List<Long>? = null
     ): Response<JsonObject>

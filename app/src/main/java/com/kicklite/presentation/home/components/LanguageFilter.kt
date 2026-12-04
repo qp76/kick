@@ -4,18 +4,18 @@ package com.kicklite.presentation.home.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kicklite.R
-import com.kicklite.designsystem.components.kdsPressScale
+import com.kicklite.designsystem.components.KdsPressableSurface
 
 private data class StreamLanguage(
     val code: String?,
@@ -63,31 +63,21 @@ fun LanguageFilter(
         StreamLanguage("zh", "中文", "🇨🇳"),
         StreamLanguage("th", "ไทย", "🇹🇭")
     )
-    val selected = languages.firstOrNull { it.code == selectedLanguage } ?: languages.first()
-
     androidx.compose.foundation.layout.Box(modifier = modifier) {
-        val interactionSource = remember { MutableInteractionSource() }
-        OutlinedButton(
+        KdsPressableSurface(
             onClick = { expanded = true },
-            modifier = Modifier.kdsPressScale(interactionSource, 0.94f),
+            modifier = Modifier.size(44.dp),
             shape = CircleShape,
-            interactionSource = interactionSource,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+            color = if (selectedLanguage != null) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            pressedScale = 0.92f
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(selected.flag)
-                Text(
-                    selected.name,
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    maxLines = 1
-                )
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = null
+                    imageVector = Icons.Default.Language,
+                    contentDescription = "Stream language",
+                    tint = if (selectedLanguage != null) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurface
                 )
             }
         }

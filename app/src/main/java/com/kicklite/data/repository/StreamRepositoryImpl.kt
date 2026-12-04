@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
+import com.kicklite.domain.model.Pagination
 import javax.inject.Singleton
 
 @Singleton
@@ -31,14 +32,19 @@ class StreamRepositoryImpl @Inject constructor(
         try {
             DebugLogger.logApi("Official KICK API /public/v2/livestreams limit=$limit cursor=$cursor language=$language")
             val response = officialApi.getLivestreams(
-                limit = limit.coerceIn(1, 100),
-                cursor = cursor,
+                limit = 1000,
+                cursor = null,
                 language = language
             )
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    val streams = OfficialApiParser.livestreams(body)
+                    val parsed = OfficialApiParser.livestreams(body)
+                    // v2 has no sort option and lists oldest first, so rank by viewers here.
+                    val streams = parsed.copy(
+                        livestreams = parsed.livestreams.sortedByDescending { it.viewerCount }.take(limit.coerceAtLeast(60)),
+                        pagination = Pagination(null)
+                    )
                     if (streams.livestreams.isNotEmpty() || cursor != null) {
                         emit(Resource.Success(streams))
                         return@flow

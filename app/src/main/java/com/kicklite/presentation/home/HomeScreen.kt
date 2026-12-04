@@ -2,8 +2,6 @@
 
 package com.kicklite.presentation.home
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -188,17 +186,28 @@ fun HomeScreen(
                     )
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
+                if (state.isRefreshing) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(Modifier.size(28.dp))
+                    }
+                } else {
+                    KdsActionPill {
+                        KdsPillIconButton(
+                            icon = Icons.Default.Refresh,
+                            contentDescription = "Refresh streams",
+                            onClick = viewModel::refresh
+                        )
+                    }
+                }
             AuthHeaderActions(
                 signedIn = signedIn,
                 profile = profile,
                 onLogin = { authViewModel.startLogin(context) },
-                onSignUp = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://kick.com/")))
-                    }
-                },
                 onProfile = onProfileClick
             )
+            }
         }
 
         if (!signedIn && !loginStatus.isNullOrBlank()) {
@@ -221,40 +230,6 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Find your next live",
-                        style = MaterialTheme.typography.headlineLargeEmphasized,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        "Creators and communities streaming now",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
-                        if (state.isRefreshing) {
-                            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                                LoadingIndicator(Modifier.size(30.dp))
-                            }
-                        } else {
-                            KdsActionPill {
-                                KdsPillIconButton(
-                                    icon = Icons.Default.Refresh,
-                                    contentDescription = "Refresh streams",
-                                    onClick = viewModel::refresh
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             if (categories.isNotEmpty()) item {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -401,7 +376,6 @@ private fun AuthHeaderActions(
     signedIn: Boolean,
     profile: KickProfile?,
     onLogin: () -> Unit,
-    onSignUp: () -> Unit,
     onProfile: () -> Unit
 ) {
     if (signedIn) {
@@ -431,24 +405,15 @@ private fun AuthHeaderActions(
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                "Log in",
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(onClick = onLogin)
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                color = MaterialTheme.colorScheme.onBackground
-            )
             KdsPressableSurface(
-                onClick = onSignUp,
+                onClick = onLogin,
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.tertiary,
                 pressedScale = 0.94f
             ) {
                 Text(
-                    "Sign up",
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                    "Log in",
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 11.dp),
                     style = MaterialTheme.typography.titleSmallEmphasized,
                     color = MaterialTheme.colorScheme.onTertiary
                 )

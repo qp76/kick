@@ -123,59 +123,88 @@ private fun languageLabel(code: String): String? {
     return name.takeIf { it.isNotBlank() } ?: code.uppercase()
 }
 
-/** Official-site style stream card: thumbnail with viewer chip, avatar + title, tag pills. */
+/** Translucent tag that stays readable on top of a thumbnail. */
+@Composable
+private fun OverlayTag(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.18f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+/**
+ * Official-app style stream card: the thumbnail fills the card, with the viewer count on top and
+ * the channel avatar, name, tags and title laid over a soft gradient at the bottom.
+ * Pass [width] for shelf cards; leave it unspecified to fill the available width in a feed.
+ */
 @Composable
 fun StreamShelfCard(
     stream: LiveStream,
-    width: Dp,
     onClick: () -> Unit,
     onChannelClick: () -> Unit,
     modifier: Modifier = Modifier,
+    width: Dp = Dp.Unspecified,
+    aspect: Float = 4f / 3f,
     previewPlayer: ExoPlayer? = null
 ) {
+    val sizeModifier = if (width != Dp.Unspecified) modifier.width(width) else modifier.fillMaxWidth()
     KdsPressableSurface(
         onClick = onClick,
-        modifier = modifier.width(width),
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent,
+        modifier = sizeModifier,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         pressedScale = 0.97f
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(aspect)) {
+            AsyncImage(
+                model = stream.thumbnail?.src,
+                contentDescription = stream.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            if (previewPlayer != null) {
+                AndroidView(
+                    factory = { context ->
+                        PlayerView(context).apply {
+                            useController = false
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            player = previewPlayer
+                        }
+                    },
+                    update = { it.player = previewPlayer },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             Box(
                 Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            ) {
-                AsyncImage(
-                    model = stream.thumbnail?.src,
-                    contentDescription = stream.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-                if (previewPlayer != null) {
-                    AndroidView(
-                        factory = { context ->
-                            PlayerView(context).apply {
-                                useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                player = previewPlayer
-                            }
-                        },
-                        update = { it.player = previewPlayer },
-                        modifier = Modifier.fillMaxSize()
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.22f),
+                            0.30f to Color.Transparent,
+                            0.55f to Color.Black.copy(alpha = 0.35f),
+                            1f to Color.Black.copy(alpha = 0.90f)
+                        )
                     )
-                }
-                ViewerChip(stream.viewerCount, Modifier.align(Alignment.TopStart).padding(10.dp))
-            }
+            )
+            ViewerChip(stream.viewerCount, Modifier.align(Alignment.TopStart).padding(12.dp))
             Row(
-                Modifier.padding(horizontal = 2.dp),
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                KdsShapedAvatar(isLive = true, size = 42.dp) {
+                KdsShapedAvatar(isLive = true, size = 46.dp) {
                     AsyncImage(
                         model = stream.channel.profilePic,
                         contentDescription = null,
@@ -183,30 +212,30 @@ fun StreamShelfCard(
                         contentScale = ContentScale.Crop
                     )
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stream.channel.username,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            stream.channel.username,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        languageLabel(stream.language)?.let { OverlayTag(it) }
+                        if (stream.isMature) OverlayTag("18+")
+                    }
                     Text(
                         stream.title,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.82f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(start = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (stream.category.name.isNotBlank()) ShelfTag(stream.category.name, Modifier.weight(1f, fill = false))
-                languageLabel(stream.language)?.let { ShelfTag(it) }
-                if (stream.isMature) ShelfTag("18+")
             }
         }
     }

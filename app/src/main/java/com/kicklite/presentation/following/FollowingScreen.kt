@@ -2,6 +2,15 @@
 
 package com.kicklite.presentation.following
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.kicklite.designsystem.components.KdsShapedAvatar
+import com.kicklite.presentation.home.components.StreamShelfCard
+import com.kicklite.presentation.settings.KickAuthViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +60,9 @@ fun FollowingScreen(
     viewModel: FollowingViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val authViewModel: KickAuthViewModel = hiltViewModel()
+    val signedIn by authViewModel.signedIn.collectAsStateWithLifecycle()
+    val profile by authViewModel.profile.collectAsStateWithLifecycle()
 
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -101,6 +113,40 @@ fun FollowingScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (signedIn) {
+                                Row(
+                                    Modifier
+                                        .padding(top = 12.dp)
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    KdsShapedAvatar(isLive = false, size = 40.dp) {
+                                        AsyncImage(
+                                            model = profile?.avatarUrl,
+                                            contentDescription = null,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            "Signed in as ${profile?.name ?: "your Kick account"}",
+                                            style = MaterialTheme.typography.titleSmallEmphasized,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            "Kick doesn't share account follows with other apps yet. Tap the heart on a channel here to keep it in this list.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -141,11 +187,12 @@ fun FollowingScreen(
                             )
                         }
                         items(state.liveStreams, key = { "live_${it.id}" }) { stream ->
-                            StreamItem(
+                            StreamShelfCard(
                                 stream = stream,
                                 onClick = { onStreamClick(stream) },
                                 onChannelClick = { onChannelClick(stream.channel.username) },
-                                modifier = Modifier.padding(bottom = 14.dp)
+                                modifier = Modifier.padding(bottom = 14.dp),
+                                aspect = 16f / 10f
                             )
                         }
                     }

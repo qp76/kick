@@ -61,6 +61,7 @@ import com.kicklite.presentation.player.PipModeManager
 import com.kicklite.presentation.following.FollowingScreen
 import com.kicklite.presentation.search.SearchScreen
 import com.kicklite.presentation.channel_profile.ChannelProfileScreen
+import com.kicklite.presentation.profile.ProfileScreen
 import com.kicklite.presentation.settings.SettingsScreen
 import com.kicklite.presentation.settings.ThemeViewModel
 import com.kicklite.presentation.settings.DataSaverViewModel
@@ -418,6 +419,7 @@ class MainActivity : ComponentActivity() {
                                         navController.navigate("channel_profile/$username")
                                     },
                                     onSettingsClick = { navController.navigate("settings") },
+                                    onProfileClick = { navController.navigate("profile") },
                                     modifier = Modifier.fillMaxSize(),
                                     onScrollDirectionChanged = { scrollingDown ->
                                         if (autoHideNavigation) navBarVisible = !scrollingDown
@@ -444,6 +446,18 @@ class MainActivity : ComponentActivity() {
                                     onCategoryClick = { categorySlug: String ->
                                         // TODO: Navigate to category screen when implemented
                                     }
+                                )
+                            }
+                            composable("profile") {
+                                ProfileScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onOpenChannel = { slug: String ->
+                                        navController.navigate("channel_profile/$slug")
+                                    },
+                                    onOpenFollowing = {
+                                        navController.navigate("following") { launchSingleTop = true }
+                                    },
+                                    onOpenSettings = { navController.navigate("settings") }
                                 )
                             }
                             composable("settings") {

@@ -2,6 +2,15 @@
 
 package com.kicklite.presentation.home
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import com.kicklite.data.repository.KickProfile
+import com.kicklite.presentation.settings.KickAuthViewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -81,12 +90,19 @@ fun HomeScreen(
     onStreamClick: (LiveStream) -> Unit,
     onChannelClick: (String) -> Unit = {},
     onSettingsClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel(),
     onScrollDirectionChanged: (Boolean) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
+    val authViewModel: KickAuthViewModel = hiltViewModel()
+    val signedIn by authViewModel.signedIn.collectAsState()
+    val profile by authViewModel.profile.collectAsState()
+    val loginStatus by authViewModel.status.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(signedIn) { if (signedIn) authViewModel.clearStatus() }
     val previewViewModel: PreviewViewModel = hiltViewModel()
     val previewsEnabled by previewViewModel.settings.previews.collectAsState()
     val dataSaverEnabled by previewViewModel.settings.enabled.collectAsState()
@@ -150,7 +166,7 @@ fun HomeScreen(
                     Column {
                         Text(
                             "KICK",
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = MaterialTheme.colorScheme.tertiary,
                             style = MaterialTheme.typography.headlineSmallEmphasized.copy(letterSpacing = 1.2.sp)
                         )
                         Text(
@@ -172,26 +188,31 @@ fun HomeScreen(
                     )
                 }
             }
-            LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
-            Spacer(Modifier.width(8.dp))
-            KdsActionPill {
-                KdsPillIconButton(
-                    icon = Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    onClick = onSettingsClick
-                )
-                if (state.isRefreshing) {
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        LoadingIndicator(Modifier.size(30.dp))
+            AuthHeaderActions(
+                signedIn = signedIn,
+                profile = profile,
+                onLogin = { authViewModel.startLogin(context) },
+                onSignUp = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://kick.com/")))
                     }
-                } else {
-                    KdsPillIconButton(
-                        icon = Icons.Default.Refresh,
-                        contentDescription = "Refresh streams",
-                        onClick = viewModel::refresh
-                    )
-                }
-            }
+                },
+                onProfile = onProfileClick
+            )
+        }
+
+        if (!signedIn && !loginStatus.isNullOrBlank()) {
+            Text(
+                loginStatus.orEmpty(),
+                modifier = Modifier
+                    .padding(horizontal = 18.dp, vertical = 4.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
 
         LazyColumn(
@@ -212,6 +233,26 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
+                        if (state.isRefreshing) {
+                            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                LoadingIndicator(Modifier.size(30.dp))
+                            }
+                        } else {
+                            KdsActionPill {
+                                KdsPillIconButton(
+                                    icon = Icons.Default.Refresh,
+                                    contentDescription = "Refresh streams",
+                                    onClick = viewModel::refresh
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (categories.isNotEmpty()) item {
@@ -279,7 +320,7 @@ fun HomeScreen(
                                     itemsIndexed(featured, key = { _, item -> "feat_" + item.id }) { index, stream ->
                                         StreamShelfCard(
                                             stream = stream,
-                                            width = 300.dp,
+                                            width = 310.dp,
                                             onClick = { onStreamClick(stream) },
                                             onChannelClick = { onChannelClick(stream.channel.slug) },
                                             previewPlayer = if (index == 0) previewPlayer else null
@@ -326,7 +367,7 @@ fun HomeScreen(
                             ShelfHeader("More", "Live Channels")
                         }
                         items(rest, key = { "feed_" + it.id }) { stream ->
-                            StreamItem(stream, { onStreamClick(stream) }, { onChannelClick(stream.channel.slug) })
+                            StreamShelfCard(stream = stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
                         }
                     } else {
                         item {
@@ -340,7 +381,7 @@ fun HomeScreen(
                             }
                         }
                         items(visibleStreams, key = { "cat_feed_" + it.id }) { stream ->
-                            StreamItem(stream, { onStreamClick(stream) }, { onChannelClick(stream.channel.slug) })
+                            StreamShelfCard(stream = stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
                         }
                     }
                     if (state.isLoadingMore) item {
@@ -349,6 +390,68 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Official-app style account entry: "Log in" + "Sign up" when signed out, the avatar when signed in. */
+@Composable
+private fun AuthHeaderActions(
+    signedIn: Boolean,
+    profile: KickProfile?,
+    onLogin: () -> Unit,
+    onSignUp: () -> Unit,
+    onProfile: () -> Unit
+) {
+    if (signedIn) {
+        KdsPressableSurface(
+            onClick = onProfile,
+            modifier = Modifier.size(46.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            pressedScale = 0.92f
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (!profile?.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = profile?.avatarUrl,
+                        contentDescription = "Profile",
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = "Profile",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                "Log in",
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onLogin)
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            KdsPressableSurface(
+                onClick = onSignUp,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiary,
+                pressedScale = 0.94f
+            ) {
+                Text(
+                    "Sign up",
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    color = MaterialTheme.colorScheme.onTertiary
+                )
             }
         }
     }

@@ -9,7 +9,7 @@ A small Cloudflare Worker that does the "Log in with Kick" steps that need the c
 3. **Kick → Worker** `GET /oauth/callback`: the Worker checks `state`, trades the code for tokens at `https://id.kick.com/oauth/token` (server-side, with the secret and the original verifier), stores them for 90 seconds under a one-time code, and shows a "Returning to Kick Lite" page that opens `kicklite://oauth/callback`.
 4. **App → Worker** `POST /oauth/exchange`: the app trades the one-time code for the token.
 
-Other routes: `GET /health`, `POST /oauth/revoke`, and `/api/*` (authenticated proxy to `https://api.kick.com`).
+Other routes: `GET /health`, `POST /oauth/refresh`, `POST /oauth/revoke`, and `/api/*` (authenticated proxy to `https://api.kick.com`).
 
 ## Settings the Worker needs
 

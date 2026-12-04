@@ -325,6 +325,45 @@ export default {
       return json(record.token);
     }
 
+    // Trade a refresh token for a fresh access token (needs the client secret, so it happens here).
+    if (url.pathname === "/oauth/refresh" && request.method === "POST") {
+      const missing = missingLoginConfig(env);
+      if (missing.length > 0) return json({ error: "OAuth gateway is not fully configured", missing }, 503);
+      const payload = await request.json().catch(() => null) as { refresh_token?: string } | null;
+      const refreshToken = payload?.refresh_token;
+      if (typeof refreshToken !== "string" || refreshToken.length < 10 || refreshToken.length > 4096) {
+        return json({ error: "refresh_token is required" }, 400);
+      }
+      let upstream: Response;
+      try {
+        upstream = await fetch(KICK_TOKEN, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            grant_type: "refresh_token",
+            refresh_token: refreshToken,
+            client_id: env.KICK_CLIENT_ID.trim(),
+            client_secret: env.KICK_CLIENT_SECRET.trim()
+          })
+        });
+      } catch {
+        log("refresh_unreachable");
+        return json({ error: "Could not reach Kick" }, 502);
+      }
+      if (!upstream.ok) {
+        log("refresh_failed", { status: upstream.status });
+        // 401 tells the app the session is really over and the user must sign in again.
+        return json({ error: "refresh_failed", kick_status: upstream.status },
+          upstream.status === 400 || upstream.status === 401 ? 401 : 502);
+      }
+      const refreshed = await upstream.json().catch(() => null) as Record<string, unknown> | null;
+      if (!refreshed || typeof refreshed.access_token !== "string") {
+        return json({ error: "Kick answered without an access token" }, 502);
+      }
+      log("refresh_ok");
+      return json(refreshed);
+    }
+
     if (url.pathname === "/oauth/revoke" && request.method === "POST") {
       const auth = request.headers.get("authorization");
       if (!auth) return json({ error: "authorization required" }, 401);

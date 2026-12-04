@@ -75,10 +75,6 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val autoHideNavigation by dataSaverVm.prefs.autoHideNavigation.collectAsState()
     val keepScreenOn by dataSaverVm.prefs.keepScreenOn.collectAsState()
     val hapticsEnabled by dataSaverVm.prefs.hapticsEnabled.collectAsState()
-    val authViewModel: KickAuthViewModel = hiltViewModel()
-    val signedIn by authViewModel.configured.collectAsState()
-    val loginStatus by authViewModel.status.collectAsState()
-    val context = LocalContext.current
     val paletteId by viewModel.paletteId.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
     val amoled by viewModel.amoled.collectAsState()
@@ -193,54 +189,6 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                                 )
                             }
                         )
-                    }
-                }
-            }
-            item {
-                SettingsSectionHeader("KICK ACCOUNT")
-                KdsSegmentedItem(index = 0, count = 1) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            KdsShapedIconBadge(Icons.Default.Person, polygon = MaterialShapes.Cookie9Sided)
-                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                                Text(
-                                    if (signedIn) "Signed in with Kick" else "Not signed in",
-                                    style = MaterialTheme.typography.titleMediumEmphasized
-                                )
-                                Text(
-                                    if (signedIn) "Your Kick account is connected on this device."
-                                    else "Connect your Kick account to unlock account features.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        loginStatus?.let { message ->
-                            Text(
-                                message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (signedIn) {
-                            KdsOutlinedButton(
-                                text = "Log out",
-                                onClick = {
-                                    authViewModel.clearToken()
-                                    authViewModel.clearStatus()
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            KdsPrimaryButton(
-                                text = "Log in with Kick",
-                                onClick = { authViewModel.startLogin(context) },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
                     }
                 }
             }

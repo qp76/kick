@@ -156,7 +156,11 @@ class KickOAuthManager @Inject constructor(
                         return@use
                     }
 
-                    tokenStore.saveAccessToken(accessToken)
+                    tokenStore.saveTokens(
+                        accessToken = accessToken,
+                        refreshToken = json.optString("refresh_token").takeIf { it.isNotBlank() },
+                        expiresInSeconds = json.optLong("expires_in", 0L)
+                    )
                     prefs.edit().clear().apply()
                     Log.i(tag, "Kick login completed; access token saved")
                     _status.value = "Signed in with Kick."
@@ -166,6 +170,52 @@ class KickOAuthManager @Inject constructor(
             }
         }.start()
         return true
+    }
+
+    enum class RefreshResult { OK, SESSION_ENDED, FAILED }
+
+    /**
+     * Trades the stored refresh token for a new access token through the gateway.
+     * Blocking: call it from a background thread. SESSION_ENDED means the user must sign in again.
+     */
+    @Synchronized
+    fun refreshAccessTokenBlocking(): RefreshResult {
+        val gateway = BuildConfig.KICK_OAUTH_GATEWAY_URL.trim().trimEnd('/')
+        val refreshToken = tokenStore.getRefreshToken()
+        if (gateway.isBlank() || refreshToken.isNullOrBlank()) return RefreshResult.FAILED
+
+        val body = JSONObject().put("refresh_token", refreshToken)
+            .toString().toRequestBody("application/json".toMediaType())
+        val request = Request.Builder().url("$gateway/oauth/refresh").post(body).build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                when {
+                    response.code == 401 -> RefreshResult.SESSION_ENDED
+                    !response.isSuccessful -> {
+                        Log.e(tag, "Token refresh failed: HTTP ${response.code}")
+                        RefreshResult.FAILED
+                    }
+                    else -> {
+                        val json = JSONObject(text)
+                        val access = json.optString("access_token")
+                        if (access.isBlank()) {
+                            RefreshResult.FAILED
+                        } else {
+                            tokenStore.saveTokens(
+                                accessToken = access,
+                                refreshToken = json.optString("refresh_token").takeIf { it.isNotBlank() },
+                                expiresInSeconds = json.optLong("expires_in", 0L)
+                            )
+                            RefreshResult.OK
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Token refresh failed: ${e.javaClass.simpleName}")
+            RefreshResult.FAILED
+        }
     }
 
     private fun randomUrlString(bytes: Int): String {

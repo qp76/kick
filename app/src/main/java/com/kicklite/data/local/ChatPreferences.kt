@@ -20,6 +20,11 @@ class ChatPreferences @Inject constructor(
     private val _compact = MutableStateFlow(prefs.getBoolean(COMPACT, true))
     val compact: StateFlow<Boolean> = _compact.asStateFlow()
 
+    /** 0 = Tight, 1 = Medium, 2 = Loose. Starts from the old "compact" choice. */
+    private val _spacing = MutableStateFlow(prefs.getInt(SPACING, if (prefs.getBoolean(COMPACT, true)) 0 else 1))
+    val spacing: StateFlow<Int> = _spacing.asStateFlow()
+    fun setSpacing(v: Int) { _spacing.value = v; prefs.edit().putInt(SPACING, v).apply() }
+
     private val _hideCommands = MutableStateFlow(prefs.getBoolean(HIDE_COMMANDS, false))
     val hideCommands: StateFlow<Boolean> = _hideCommands.asStateFlow()
 
@@ -93,6 +98,7 @@ class ChatPreferences @Inject constructor(
         const val HIDE_BOTS = "hide_bots"
         const val TEXT_SIZE = "text_size"
         const val COMPACT = "compact"
+        const val SPACING = "message_spacing"
         const val HIDE_COMMANDS = "hide_commands"
         const val SHOW_BADGES = "show_badges"
         const val BIG_EMOTES = "big_emotes"

@@ -97,7 +97,7 @@ fun ChatSection(
     val canReply by composerViewModel.signedIn.collectAsStateWithLifecycle()
     val prefs = settingsViewModel.prefs
     val textSize by prefs.textSize.collectAsStateWithLifecycle()
-    val compact by prefs.compact.collectAsStateWithLifecycle()
+    val spacing by prefs.spacing.collectAsStateWithLifecycle()
     val hideCommands by prefs.hideCommands.collectAsStateWithLifecycle()
     val showBadges by prefs.showBadges.collectAsStateWithLifecycle()
     val emoteScale by prefs.emoteScale.collectAsStateWithLifecycle()
@@ -247,7 +247,7 @@ fun ChatSection(
                         reverseLayout = true,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 6.dp)
+                        verticalArrangement = Arrangement.spacedBy(when (spacing) { 0 -> 1.dp; 1 -> 6.dp; else -> 12.dp })
                     ) {
                         items(visible, key = { it.id }, contentType = { "chat_message" }) { message ->
                             val replyOwner = parseReply(message.metadata)?.first
@@ -351,28 +351,82 @@ fun ChatSection(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
-    val compact by prefs.compact.collectAsStateWithLifecycle()
+    val spacing by prefs.spacing.collectAsStateWithLifecycle()
+    val textSize by prefs.textSize.collectAsStateWithLifecycle()
     val showBadges by prefs.showBadges.collectAsStateWithLifecycle()
     val animateEmotes by prefs.animateEmotes.collectAsStateWithLifecycle()
+    val showTimestamps by prefs.showTimestamps.collectAsStateWithLifecycle()
+    val hideCommands by prefs.hideCommands.collectAsStateWithLifecycle()
+    val hideBots by prefs.hideBots.collectAsStateWithLifecycle()
+    val sizes = listOf(13f, 15f, 17f, 20f)
+    val sizeLabels = listOf("Small", "Default", "Large", "Larger")
+    val sizeIndex = sizes.indices.minByOrNull { kotlin.math.abs(sizes[it] - textSize) } ?: 1
 
-    AlertDialog(
+    androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Chat appearance") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SettingSwitch("Show Kick badges", showBadges, prefs::setShowBadges)
-                SettingSwitch("Compact messages", compact, prefs::setCompact)
-                SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Chat Appearance", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surface
-    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Font size", style = MaterialTheme.typography.titleSmall)
+                androidx.compose.material3.Slider(
+                    value = sizeIndex.toFloat(),
+                    onValueChange = { prefs.setTextSize(sizes[it.toInt().coerceIn(0, 3)]) },
+                    valueRange = 0f..3f,
+                    steps = 2
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    sizeLabels.forEachIndexed { i, l ->
+                        Text(
+                            l,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (i == sizeIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Message spacing", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Tight", "Medium", "Loose").forEachIndexed { i, label ->
+                        val on = i == spacing
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(50))
+                                .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .clickable { prefs.setSpacing(i) }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+            SettingSwitch("Timestamps", showTimestamps, prefs::setShowTimestamps)
+            SettingSwitch("Show badges", showBadges, prefs::setShowBadges)
+            SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
+            SettingSwitch("Hide !commands", hideCommands, prefs::setHideCommands)
+            SettingSwitch("Hide bots", hideBots, prefs::setHideBots)
+        }
+    }
 }
 
 @Composable

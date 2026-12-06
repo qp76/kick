@@ -9,11 +9,14 @@ import javax.inject.Inject
 @HiltViewModel
 class KickAuthViewModel @Inject constructor(
     private val account: KickAccountRepository,
-    private val oauthManager: KickOAuthManager
+    private val oauthManager: KickOAuthManager,
+    private val enhancer: com.kicklite.data.remote.EnhancerEmotes
 ) : ViewModel() {
     val signedIn = account.signedIn
     val profile = account.profile
     val status = oauthManager.status
+
+    suspend fun badges(username: String) = enhancer.userBadges(username)
 
     fun clearStatus() = oauthManager.clearStatus()
 

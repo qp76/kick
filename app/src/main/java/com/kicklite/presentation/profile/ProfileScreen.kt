@@ -40,7 +40,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -139,29 +141,30 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             item {
-                // Profile card: channel banner, overlapping avatar, name.
-                Column(
+                // Profile card: blurred banner behind the round avatar, name with global badges beside it.
+                val badges by androidx.compose.runtime.produceState(emptyList<com.kicklite.data.remote.UserBadge>(), profile?.name) {
+                    value = profile?.name?.let { runCatching { viewModel.badges(it) }.getOrDefault(emptyList()) }.orEmpty()
+                }
+                val backdrop = profile?.bannerUrl?.takeIf { it.isNotBlank() } ?: profile?.avatarUrl
+                Box(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(32.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                 ) {
-                    Box(Modifier.fillMaxWidth().height(150.dp)) {
-                        if (!profile?.bannerUrl.isNullOrBlank()) {
+                    Box(Modifier.matchParentSize()) {
+                        if (!backdrop.isNullOrBlank()) {
                             AsyncImage(
-                                model = profile?.bannerUrl,
+                                model = backdrop,
                                 contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().blur(28.dp),
                                 contentScale = ContentScale.Crop
                             )
                         } else {
                             Box(
                                 Modifier.fillMaxSize().background(
                                     Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.primaryContainer,
-                                            MaterialTheme.colorScheme.tertiaryContainer
-                                        )
+                                        listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)
                                     )
                                 )
                             )
@@ -169,21 +172,24 @@ fun ProfileScreen(
                         Box(
                             Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(
-                                    0.5f to Color.Transparent,
-                                    1f to MaterialTheme.colorScheme.surfaceContainer
+                                    0f to Color.Black.copy(alpha = 0.25f),
+                                    1f to MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)
                                 )
                             )
                         )
                     }
                     Column(
-                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        KdsShapedAvatar(
-                            isLive = false,
-                            size = 92.dp,
-                            modifier = Modifier.padding(top = 0.dp)
+                        Box(
+                            Modifier
+                                .size(112.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.18f))
+                                .padding(4.dp)
+                                .clip(CircleShape)
                         ) {
                             if (!profile?.avatarUrl.isNullOrBlank()) {
                                 AsyncImage(
@@ -196,16 +202,30 @@ fun ProfileScreen(
                                 Icon(
                                     Icons.Default.Person,
                                     contentDescription = null,
-                                    modifier = Modifier.align(Alignment.Center).size(40.dp),
+                                    modifier = Modifier.align(Alignment.Center).size(48.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        Text(
-                            profile?.name ?: "Kick account",
-                            style = MaterialTheme.typography.headlineSmallEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                profile?.name ?: "Kick account",
+                                style = MaterialTheme.typography.headlineSmallEmphasized,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            badges.take(6).forEach { badge ->
+                                AsyncImage(
+                                    model = badge.imageUrl,
+                                    contentDescription = badge.name,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
                         Text(
                             if (!slug.isNullOrBlank()) "kick.com/$slug" else "Signed in with Kick",
                             style = MaterialTheme.typography.bodyMedium,

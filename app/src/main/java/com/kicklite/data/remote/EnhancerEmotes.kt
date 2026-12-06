@@ -20,11 +20,14 @@ data class PickerEmote(
     val id: String,
     val code: String,
     val provider: String,
-    val url: String
+    val url: String,
+    val subscribersOnly: Boolean = false
 ) {
     /** Kick's own emotes must be sent as [emote:id:code]; other providers are sent as plain code. */
     val isKickNative: Boolean get() = provider == "kick"
 }
+
+data class UserBadge(val id: String, val name: String, val imageUrl: String)
 
 /**
  * Emotes from the Enhancer Emotes API (https://docs.enhancer.at/emotes-api/).
@@ -62,9 +65,56 @@ class EnhancerEmotes @Inject constructor(
         channelMemory[slug]?.let { return it }
         val encoded = URLEncoder.encode(slug, "UTF-8")
         val body = fetch("$BASE/v1/channel/$encoded/emotes?platform=kick") ?: return emptyList()
-        val parsed = parse(body)
+        var parsed = parse(body)
+        // Kick's own list knows which emotes are subscriber-only; Enhancer may not say. Best effort.
+        val locked = lockedKickEmoteIds(slug)
+        if (locked.isNotEmpty()) parsed = parsed.map { if (it.isKickNative && it.id in locked) it.copy(subscribersOnly = true) else it }
         if (parsed.isNotEmpty()) channelMemory[slug] = parsed
         return parsed
+    }
+
+    private suspend fun lockedKickEmoteIds(slug: String): Set<String> {
+        val body = fetch("https://kick.com/emotes/${URLEncoder.encode(slug, "UTF-8")}") ?: return emptySet()
+        return runCatching {
+            val out = HashSet<String>()
+            val root = JsonParser.parseString(body)
+            val groups = if (root.isJsonArray) root.asJsonArray else return emptySet()
+            for (g in groups) {
+                val list = g.takeIf { it.isJsonObject }?.asJsonObject?.getAsJsonArray("emotes") ?: continue
+                for (e in list) {
+                    val o = e.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                    val sub = o.get("subscribers_only")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
+                    if (sub) o.get("id")?.asString?.let { out += it }
+                }
+            }
+            out
+        }.getOrDefault(emptySet())
+    }
+
+    private val badgeMemory = HashMap<String, List<UserBadge>>()
+
+    /** Badges a Kick user shows everywhere (Enhancer global appearance). Empty when none or unavailable. */
+    suspend fun userBadges(username: String): List<UserBadge> {
+        badgeMemory[username]?.let { return it }
+        val body = fetch("https://api.enhancer.at/v1/channel/kick/global/users/${URLEncoder.encode(username, "UTF-8")}") ?: return emptyList()
+        val list = runCatching {
+            val root = JsonParser.parseString(body).asJsonObject
+            val arr = root.getAsJsonArray("badges") ?: root.getAsJsonObject("user")?.getAsJsonArray("badges") ?: JsonArray()
+            arr.mapNotNull { b ->
+                val o = b.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+                val images = o.getAsJsonObject("images")
+                val url = listOf("4x", "2x", "1x").firstNotNullOfOrNull { k ->
+                    images?.get(k)?.takeIf { it.isJsonPrimitive }?.asString
+                } ?: return@mapNotNull null
+                UserBadge(
+                    id = o.get("id")?.asString ?: url,
+                    name = o.get("name")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty(),
+                    imageUrl = url
+                )
+            }
+        }.getOrDefault(emptyList())
+        badgeMemory[username] = list
+        return list
     }
 
     private suspend fun fetch(url: String): String? = withContext(Dispatchers.IO) {
@@ -109,7 +159,9 @@ class EnhancerEmotes @Inject constructor(
         val url = urls.firstOrNull { it.first == "2x" }?.second
             ?: urls.lastOrNull()?.second
             ?: if (provider == "kick") "https://files.kick.com/emotes/$id/fullsize" else return null
-        return PickerEmote(id, code, provider, url)
+        val sub = listOf("subscribersOnly", "subscribers_only", "subscriberOnly", "locked")
+            .any { k -> o.get(k)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true }
+        return PickerEmote(id, code, provider, url, subscribersOnly = sub)
     }
 
     companion object {

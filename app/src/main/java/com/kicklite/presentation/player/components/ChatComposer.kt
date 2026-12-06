@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.Color
@@ -179,14 +180,17 @@ fun ChatComposer(
     var pickerOpen by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(0) } // 0 = Channel, 1 = Global
     var query by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(channelSlug) { vm.load(channelSlug) }
+    LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(3500); notice = null } }
 
     fun submit() = vm.send(channelSlug, field.text, replyTo?.id) {
         field = TextFieldValue("")
         onClearReply()
     }
 
-    Column(modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+    Column(modifier.fillMaxWidth()) {
         if (!signedIn) {
             Text(
                 "Log in from the Home screen to chat.",
@@ -279,6 +283,17 @@ fun ChatComposer(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     )
                 )
+                notice?.let {
+                    Text(
+                        it,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     when {
                         shown.isNotEmpty() -> LazyVerticalGrid(
@@ -290,6 +305,7 @@ fun ChatComposer(
                         ) {
                             items(shown, key = { "${it.provider}_${it.id}" }) { e ->
                                 EmoteCell(e) {
+                                    if (e.subscribersOnly) notice = "\uD83D\uDD12 ${e.code} is a subscriber-only emote. It only works if you're subscribed to this channel."
                                     val t = field.text
                                     val sep = if (t.isEmpty() || t.endsWith(" ")) "" else " "
                                     val next = t + sep + e.code + " "
@@ -316,7 +332,7 @@ fun ChatComposer(
         ) {
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable { pickerOpen = !pickerOpen },
+                    .clickable { pickerOpen = !pickerOpen; if (pickerOpen) focusManager.clearFocus() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -368,6 +384,20 @@ private fun EmoteCell(emote: PickerEmote, onClick: () -> Unit) {
         Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(3.dp),
         contentAlignment = Alignment.Center
     ) {
-        AsyncImage(model = request, contentDescription = emote.code, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        AsyncImage(
+            model = request,
+            contentDescription = emote.code,
+            contentScale = ContentScale.Fit,
+            alpha = if (emote.subscribersOnly) 0.45f else 1f,
+            modifier = Modifier.fillMaxSize()
+        )
+        if (emote.subscribersOnly) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Lock, "Subscribers only", modifier = Modifier.size(11.dp), tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }

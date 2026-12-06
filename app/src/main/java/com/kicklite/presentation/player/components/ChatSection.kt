@@ -7,6 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import android.os.Build
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.platform.LocalContext
 import coil.decode.GifDecoder
@@ -74,6 +79,7 @@ private fun parseReply(metadata: String?): Pair<String, String>? {
 
 private fun emoteUrl(id: String) = "https://files.kick.com/emotes/$id/fullsize"
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatSection(
     chatMessages: List<ChatMessage>,
@@ -81,8 +87,14 @@ fun ChatSection(
     pinnedMessage: ChatMessage? = null,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
-    settingsViewModel: ChatSettingsViewModel = hiltViewModel()
+    settingsViewModel: ChatSettingsViewModel = hiltViewModel(),
+    composerViewModel: ChatComposerViewModel = hiltViewModel()
 ) {
+    val myName by composerViewModel.myName.collectAsStateWithLifecycle()
+    var replyTarget by remember { mutableStateOf<ChatMessage?>(null) }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val canReply by composerViewModel.signedIn.collectAsStateWithLifecycle()
     val prefs = settingsViewModel.prefs
     val textSize by prefs.textSize.collectAsStateWithLifecycle()
     val compact by prefs.compact.collectAsStateWithLifecycle()
@@ -238,21 +250,55 @@ fun ChatSection(
                         verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 6.dp)
                     ) {
                         items(visible, key = { it.id }, contentType = { "chat_message" }) { message ->
-                            ChatMessageItem(
-                                message = message,
-                                textSize = textSize,
-                                showBadges = showBadges,
-                                emoteScale = emoteScale,
-                                animate = animate,
-                                showTimestamps = showTimestamps,
-                                highlight = highlightList.isNotEmpty() &&
-                                    message.content.lowercase().let { c -> highlightList.any { c.contains(it) } },
-                                modifier = Modifier.fillMaxWidth()
-                                    .animateContentSize()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            val replyOwner = parseReply(message.metadata)?.first
+                            val toMe = !myName.isNullOrBlank() && (
+                                replyOwner.equals(myName, ignoreCase = true) ||
+                                    message.content.contains("@$myName", ignoreCase = true)
+                                ) && !message.sender.username.equals(myName, ignoreCase = true)
+                            val shape = RoundedCornerShape(14.dp)
+                            Box {
+                                ChatMessageItem(
+                                    message = message,
+                                    textSize = textSize,
+                                    showBadges = showBadges,
+                                    emoteScale = emoteScale,
+                                    animate = animate,
+                                    showTimestamps = showTimestamps,
+                                    highlight = highlightList.isNotEmpty() &&
+                                        message.content.lowercase().let { c -> highlightList.any { c.contains(it) } },
+                                    modifier = Modifier.fillMaxWidth()
+                                        .animateContentSize()
+                                        .clip(shape)
+                                        .background(
+                                            if (toMe) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f)
+                                        )
+                                        .then(if (toMe) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+                                        .combinedClickable(onClick = {}, onLongClick = { menuFor = message.id })
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                                androidx.compose.material3.DropdownMenu(
+                                    expanded = menuFor == message.id,
+                                    onDismissRequest = { menuFor = null },
+                                    shape = RoundedCornerShape(20.dp)
+                                ) {
+                                    if (canReply) {
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text("Reply") },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Reply, null) },
+                                            onClick = { replyTarget = message; menuFor = null }
+                                        )
+                                    }
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Copy") },
+                                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
+                                        onClick = {
+                                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(message.content.replace(EMOTE_TOKEN, "$1")))
+                                            menuFor = null
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -295,7 +341,12 @@ fun ChatSection(
                     }
                 }
             }
-            ChatComposer(channelSlug = channelName.lowercase().replace('_', '-'))
+            ChatComposer(
+                channelSlug = channelName.lowercase().replace('_', '-'),
+                viewModel = composerViewModel,
+                replyTo = replyTarget,
+                onClearReply = { replyTarget = null }
+            )
         }
     }
 }

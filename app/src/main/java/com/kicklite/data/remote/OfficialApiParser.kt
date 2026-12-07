@@ -45,7 +45,14 @@ object OfficialApiParser {
             category = StreamCategory(
                 category?.long("id") ?: o.long("category_id") ?: 0L,
                 category?.string("name", "title") ?: o.string("category_name") ?: "Unknown",
-                category?.string("slug") ?: ""
+                category?.string("slug") ?: "",
+                category?.get("thumbnail")?.let { el ->
+                    when {
+                        el.isJsonPrimitive -> el.asString
+                        el.isJsonObject -> el.asJsonObject.string("url", "src")
+                        else -> null
+                    }
+                }?.takeIf { it.isNotBlank() }
             ),
             language = o.string("language_code", "language") ?: "",
             isMature = o.bool("has_mature_content", "is_mature", "mature") ?: false,

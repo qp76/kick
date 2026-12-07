@@ -263,6 +263,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        val navAuthViewModel: com.kicklite.presentation.settings.KickAuthViewModel = hiltViewModel()
+                        val navSignedIn by navAuthViewModel.signedIn.collectAsState()
                         var selectedTab by remember { mutableStateOf("home") }
                     var navBarVisible by remember { mutableStateOf(true) }
                     var isKickChatFocused by remember { mutableStateOf(false) }
@@ -276,6 +278,7 @@ class MainActivity : ComponentActivity() {
                             "following" -> selectedTab = "following"
                             "search" -> selectedTab = "search"
                             "settings" -> selectedTab = "settings"
+                            "profile" -> selectedTab = "profile"
                             // Don't change selectedTab for player or other screens
                         }
                     }
@@ -293,7 +296,7 @@ class MainActivity : ComponentActivity() {
                         }
                     
                     // Determine if we should show bottom bar
-                    val isMainScreen = currentRoute in listOf("home", "following", "search")
+                    val isMainScreen = currentRoute in listOf("home", "following", "search", "profile")
                     val isPlayerScreen = currentRoute == "player"
                     val isChannelProfileScreen = currentRoute?.startsWith("channel_profile") == true
                     val shouldShowMiniPlayer = isMiniPlayerVisible && miniPlayerContent != null && !isPlayerScreen && !isPipMode
@@ -385,7 +388,10 @@ class MainActivity : ComponentActivity() {
                                                 selectedTab = selectedTab,
                                                 hapticsEnabled = hapticsEnabled,
                                                 onTabSelected = { destination ->
-                                                    if (selectedTab != destination) {
+                                                    if (destination == "profile" && !navSignedIn) {
+                                                        // Logged out: the Profile tab starts Kick login instead.
+                                                        navAuthViewModel.startLogin(this@MainActivity)
+                                                    } else if (selectedTab != destination) {
                                                         selectedTab = destination
                                                         navController.navigate(destination) {
                                                             popUpTo("home") { saveState = true }
@@ -420,6 +426,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onSettingsClick = { navController.navigate("settings") },
                                     onProfileClick = { navController.navigate("profile") },
+                                    onSearchClick = { navController.navigate("search") { launchSingleTop = true } },
                                     modifier = Modifier.fillMaxSize(),
                                     onScrollDirectionChanged = { scrollingDown ->
                                         if (autoHideNavigation) navBarVisible = !scrollingDown

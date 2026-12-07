@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +57,7 @@ fun buildHomeCategories(streams: List<LiveStream>, limit: Int = 12): List<HomeCa
                 name = name,
                 slug = items.first().category.slug,
                 viewers = items.sumOf { it.viewerCount },
-                cover = top?.thumbnail?.src,
+                cover = items.firstNotNullOfOrNull { it.category.thumbnail } ?: top?.thumbnail?.src,
                 tags = items.flatMap { it.tags }.map { it.trim() }.filter { it.isNotEmpty() }
                     .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
                     .map { it.key }.take(2)
@@ -298,5 +299,88 @@ fun CategoryShelfCard(
                 category.tags.take(1).forEach { ShelfTag(it, Modifier.weight(1f, fill = false)) }
             }
         }
+    }
+}
+
+
+/** Row of shaped, live avatars with a LIVE pill, like the "stories" strip. */
+@Composable
+fun LiveAvatarsRow(
+    streams: List<LiveStream>,
+    onClick: (LiveStream) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 18.dp)
+    ) {
+        items(streams, key = { "live_av_" + it.channel.slug }) { stream ->
+            KdsPressableSurface(
+                onClick = { onClick(stream) },
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Transparent,
+                pressedScale = 0.94f
+            ) {
+                Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(contentAlignment = Alignment.BottomCenter) {
+                        KdsShapedAvatar(isLive = true, size = 68.dp) {
+                            AsyncImage(
+                                model = stream.channel.profilePic,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Text(
+                            "LIVE",
+                            modifier = Modifier
+                                .offset(y = 8.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.tertiary)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiary
+                        )
+                    }
+                    Text(
+                        stream.channel.username.ifBlank { stream.channel.slug },
+                        modifier = Modifier.padding(top = 12.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Big first card plus a full-width WATCH NOW button. */
+@Composable
+fun HeroLiveCard(
+    stream: LiveStream,
+    onWatch: () -> Unit,
+    onChannelClick: () -> Unit,
+    previewPlayer: ExoPlayer?,
+    modifier: Modifier = Modifier
+) {
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 36.dp
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StreamShelfCard(
+            stream = stream,
+            width = width,
+            onClick = onWatch,
+            onChannelClick = onChannelClick,
+            aspect = 16f / 10f,
+            previewPlayer = previewPlayer
+        )
+        com.kicklite.designsystem.components.KdsPrimaryButton(
+            text = "WATCH NOW",
+            onClick = onWatch,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

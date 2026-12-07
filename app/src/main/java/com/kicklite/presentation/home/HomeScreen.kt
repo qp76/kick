@@ -42,6 +42,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -90,6 +91,7 @@ fun HomeScreen(
     onChannelClick: (String) -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onSearchClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel(),
@@ -258,6 +260,34 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            item(key = "search_pill") {
+                KdsPressableSurface(
+                    onClick = onSearchClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    pressedScale = 0.98f
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Search creators, games",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (selectedCategory == null && visibleStreams.size > 1) item(key = "live_avatars") {
+                com.kicklite.presentation.home.components.LiveAvatarsRow(
+                    streams = visibleStreams.take(14),
+                    onClick = onStreamClick
+                )
+            }
             if (categories.isNotEmpty()) item {
                 com.kicklite.presentation.home.components.SelectMenu(
                     options = categories,
@@ -296,10 +326,32 @@ fun HomeScreen(
                     }
                 }
                 else -> {
-                    val featured = visibleStreams.take(8)
-                    val forYou = visibleStreams.drop(featured.size).take(10)
-                    val rest = visibleStreams.drop(featured.size + forYou.size)
+                    val hero = visibleStreams.first()
+                    val featured = visibleStreams.drop(1).take(8)
+                    val forYou = visibleStreams.drop(1 + featured.size).take(10)
+                    val rest = visibleStreams.drop(1 + featured.size + forYou.size)
                     if (selectedCategory == null) {
+                        item(key = "hero") {
+                            com.kicklite.presentation.home.components.HeroLiveCard(
+                                stream = hero,
+                                onWatch = { onStreamClick(hero) },
+                                onChannelClick = { onChannelClick(hero.channel.slug) },
+                                previewPlayer = previewPlayer
+                            )
+                        }
+                        if (shelfCategories.isNotEmpty()) item(key = "shelf_categories_top") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Top Live", "Categories")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    items(shelfCategories, key = { "cat_" + it.name }) { category ->
+                                        CategoryShelfCard(category = category, onClick = { selectedCategory = category.name })
+                                    }
+                                }
+                            }
+                        }
                         item(key = "shelf_featured") {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 ShelfHeader("Featured", "Creators")
@@ -313,7 +365,7 @@ fun HomeScreen(
                                             width = 310.dp,
                                             onClick = { onStreamClick(stream) },
                                             onChannelClick = { onChannelClick(stream.channel.slug) },
-                                            previewPlayer = if (index == 0) previewPlayer else null
+                                            previewPlayer = null
                                         )
                                     }
                                 }
@@ -332,22 +384,6 @@ fun HomeScreen(
                                             width = 280.dp,
                                             onClick = { onStreamClick(stream) },
                                             onChannelClick = { onChannelClick(stream.channel.slug) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (shelfCategories.isNotEmpty()) item(key = "shelf_categories") {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ShelfHeader("Categories", "For You")
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    contentPadding = PaddingValues(end = 18.dp)
-                                ) {
-                                    items(shelfCategories, key = { "cat_" + it.name }) { category ->
-                                        CategoryShelfCard(
-                                            category = category,
-                                            onClick = { selectedCategory = category.name }
                                         )
                                     }
                                 }

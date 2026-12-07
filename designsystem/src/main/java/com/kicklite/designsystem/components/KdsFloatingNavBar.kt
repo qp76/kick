@@ -77,7 +77,7 @@ fun KdsFloatingNavBar(
     }
     val selectedIndex = items.indexOfFirst { it.route == selectedTab }.coerceAtLeast(0)
     val scheme = MaterialTheme.colorScheme
-    val blobShape = remember { MaterialShapes.Cookie9Sided.toShape() }
+    val blobShape = MaterialShapes.Cookie9Sided.toShape()
 
     Surface(
         modifier = modifier.fillMaxWidth(),

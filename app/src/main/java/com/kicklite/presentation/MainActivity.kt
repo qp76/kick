@@ -320,7 +320,7 @@ class MainActivity : ComponentActivity() {
                     // Debug messages
                     println("DEBUG: Route='$currentRoute', isMainScreen=$isMainScreen, isPlayerScreen=$isPlayerScreen, isChannelProfile=$isChannelProfileScreen, isMiniPlayerVisible=$isMiniPlayerVisible, hasContent=${miniPlayerContent != null}, shouldShowMiniPlayer=$shouldShowMiniPlayer, shouldShowBottomBar=$shouldShowBottomBar, isPipMode=$isPipMode")
                     
-                    if (isPipMode) {
+                    if (isPipMode && !isPlayerScreen) {
                         // In PiP mode, show minimal UI - just the player content
                         Box(modifier = Modifier.fillMaxSize()) {
                             // The player content is already showing in PiP window
@@ -335,48 +335,6 @@ class MainActivity : ComponentActivity() {
                                 bottomBar = {
                                     if (shouldShowBottomBar && !isFullscreen) {
                                         Column {
-                                            // Mini Player - above navigation
-                                            if (shouldShowMiniPlayer) {
-                                            MiniPlayerNew(
-                                                content = miniPlayerContent!!,
-                                                isVisible = isMiniPlayerVisible,
-                                                onDismiss = {
-                                                    sharedDataViewModel.hideMiniPlayer()
-                                                    // Stop video when mini player is dismissed
-                                                    playerManager.stop()
-                                                },
-                                                onTap = {
-                                                    // Navigate to appropriate player screen based on content type
-                                                    when (val content = miniPlayerContent) {
-                                                        is MiniPlayerContent.LiveStreamContent -> {
-                                                            sharedDataViewModel.setSelectedStream(content.stream)
-                                                            sharedDataViewModel.hideMiniPlayer()
-                                                            navController.navigate("player")
-                                                        }
-                                                        is MiniPlayerContent.VideoContent -> {
-                                                            sharedDataViewModel.hideMiniPlayer()
-                                                            navController.navigate("video_player/${content.username}/${content.video.id}") {
-                                                                launchSingleTop = true
-                                                                restoreState = true
-                                                            }
-                                                        }
-                                                        is MiniPlayerContent.ClipContent -> {
-                                                            sharedDataViewModel.hideMiniPlayer()
-                                                            val encodedTitle = android.net.Uri.encode(content.title)
-                                                            val encodedUrl = android.net.Uri.encode(content.url)
-                                                            val v = content.views ?: 0
-                                                            val d = content.durationSec ?: 0
-                                                            val encodedDate = android.net.Uri.encode(content.date ?: "")
-                                                            navController.navigate("clip_player?title=$encodedTitle&url=$encodedUrl&views=$v&duration=$d&date=$encodedDate")
-                                                        }
-                                                        null -> {
-                                                            // Handle null case - shouldn't happen but required for exhaustive when
-                                                        }
-                                                    }
-                                                }
-                                            )
-                                        }
-                                        
                                         // Navigation Bar - only show on main screens
                                         AnimatedVisibility(
                                             visible = isMainScreen &&
@@ -406,6 +364,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                             ) { _ ->
+                        Box(Modifier.fillMaxSize()) {
                         NavHost(
                             navController = navController,
                             startDestination = "home",
@@ -627,6 +586,55 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
+                        // Floating mini player overlay (above content, bottom-right, above the nav bar)
+                        Box(
+                            Modifier.fillMaxSize().padding(bottom = if (shouldShowBottomBar) 92.dp else 0.dp),
+                            contentAlignment = Alignment.BottomEnd
+                        ) {
+                                            // Floating mini player
+                                            if (shouldShowMiniPlayer) {
+                                            FloatingMiniPlayer(
+                                                content = miniPlayerContent!!,
+                                                isVisible = isMiniPlayerVisible,
+                                                onDismiss = {
+                                                    sharedDataViewModel.hideMiniPlayer()
+                                                    // Stop video when mini player is dismissed
+                                                    playerManager.stop()
+                                                },
+                                                onTap = {
+                                                    // Navigate to appropriate player screen based on content type
+                                                    when (val content = miniPlayerContent) {
+                                                        is MiniPlayerContent.LiveStreamContent -> {
+                                                            sharedDataViewModel.setSelectedStream(content.stream)
+                                                            sharedDataViewModel.hideMiniPlayer()
+                                                            navController.navigate("player")
+                                                        }
+                                                        is MiniPlayerContent.VideoContent -> {
+                                                            sharedDataViewModel.hideMiniPlayer()
+                                                            navController.navigate("video_player/${content.username}/${content.video.id}") {
+                                                                launchSingleTop = true
+                                                                restoreState = true
+                                                            }
+                                                        }
+                                                        is MiniPlayerContent.ClipContent -> {
+                                                            sharedDataViewModel.hideMiniPlayer()
+                                                            val encodedTitle = android.net.Uri.encode(content.title)
+                                                            val encodedUrl = android.net.Uri.encode(content.url)
+                                                            val v = content.views ?: 0
+                                                            val d = content.durationSec ?: 0
+                                                            val encodedDate = android.net.Uri.encode(content.date ?: "")
+                                                            navController.navigate("clip_player?title=$encodedTitle&url=$encodedUrl&views=$v&duration=$d&date=$encodedDate")
+                                                        }
+                                                        null -> {
+                                                            // Handle null case - shouldn't happen but required for exhaustive when
+                                                        }
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        
+                        }
                         }
                     }
                 }

@@ -177,7 +177,7 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         var showLaunchSplash by remember { mutableStateOf(savedInstanceState == null) }
                         if (showLaunchSplash) {
-                            LaunchSplashOverlay(onFinished = { showLaunchSplash = false })
+                            com.kicklite.presentation.splash.KickParticleSplash(onFinished = { showLaunchSplash = false })
                         }
                         val showNotifEdu = remember { mutableStateOf(false) }
                         

@@ -67,7 +67,14 @@ fun KickParticleSplash(onFinished: () -> Unit) {
             .fillMaxSize()
             .zIndex(100f)
             .alpha(fade.value)
-            .background(Color.Black)
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    0f to Color(0xFF042504),
+                    0.38f to Color(0xFF010401),
+                    0.62f to Color(0xFF010401),
+                    1f to Color(0xFF042504)
+                )
+            )
             .onSizeChanged { size = it }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

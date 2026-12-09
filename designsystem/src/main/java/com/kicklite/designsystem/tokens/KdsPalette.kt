@@ -132,7 +132,7 @@ object KdsPalettes {
             surfaceVariant = KdsColor.DarkSurfaceHigh, onSurfaceVariant = KdsColor.DarkTextMuted,
             surfaceTint = KdsColor.Sage,
             inverseSurface = KdsColor.DarkText, inverseOnSurface = KdsColor.DarkBackground,
-            surfaceDim = KdsColor.DarkSurfaceLowest, surfaceBright = Color(0xFF2E403A),
+            surfaceDim = KdsColor.DarkSurfaceLowest, surfaceBright = Color(0xFF223A24),
             surfaceContainerLowest = KdsColor.DarkSurfaceLowest,
             surfaceContainerLow = KdsColor.DarkSurfaceLow,
             surfaceContainer = KdsColor.DarkSurface,

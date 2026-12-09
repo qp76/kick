@@ -10,22 +10,22 @@ object KdsColor {
     // Accents
     val Brand = Color(0xFF53FC18)
     val BrandPressed = Color(0xFF3BCB12)
-    val BrandContainer = Color(0xFF233B30)
+    val BrandContainer = Color(0xFF173018)
     val Sage = Color(0xFFDCE6D5)            // primary / secondaryContainer accent
-    val SageContainer = Color(0xFF2B4035)
-    val OnSage = Color(0xFF0D1512)
+    val SageContainer = Color(0xFF1F3A21)
+    val OnSage = Color(0xFF030A04)
     val OnBrandContainer = Color(0xFFE1E8DC)
 
     // Dark forest surfaces (tonal ladder)
-    val DarkBackground = Color(0xFF0D1512)
-    val DarkSurfaceLowest = Color(0xFF09100D)
-    val DarkSurfaceLow = Color(0xFF121C18)
-    val DarkSurface = Color(0xFF17221E)          // surfaceContainer
-    val DarkSurfaceElevated = Color(0xFF1C2925)
-    val DarkSurfaceHigh = Color(0xFF21302B)      // surfaceContainerHigh
-    val DarkSurfaceHighest = Color(0xFF293A34)
-    val DarkOutline = Color(0xFF6F8176)
-    val DarkOutlineVariant = Color(0xFF2B4035)
+    val DarkBackground = Color(0xFF030A04)
+    val DarkSurfaceLowest = Color(0xFF010601)
+    val DarkSurfaceLow = Color(0xFF08110A)
+    val DarkSurface = Color(0xFF0D180E)          // surfaceContainer
+    val DarkSurfaceElevated = Color(0xFF122014)
+    val DarkSurfaceHigh = Color(0xFF172A19)      // surfaceContainerHigh
+    val DarkSurfaceHighest = Color(0xFF1E331F)
+    val DarkOutline = Color(0xFF5F7C60)
+    val DarkOutlineVariant = Color(0xFF1F3820)
     val DarkText = Color(0xFFE6EDE2)
     val DarkTextMuted = Color(0xFFB4C1AE)
 

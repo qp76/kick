@@ -18,8 +18,8 @@ android {
         applicationId = "com.kicklite"
         minSdk = 24
         targetSdk = 36
-        versionCode = 103
-        versionName = "1.0.3 ORB"
+        versionCode = 104
+        versionName = "1.0.4 NOVA"
 
         buildConfigField("String", "KICK_API_BASE_URL", "\"${System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\"")
         buildConfigField("String", "KICK_API_TOKEN", "\"${System.getenv("KICK_API_TOKEN") ?: ""}\"")
@@ -115,6 +115,9 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-compiler:2.60.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.3.0")
+
+    // Background update checks.
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     // Network.
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

@@ -1,4 +1,4 @@
-name: Android build • 1.0.3 ORB
+name: Android build • 1.0.4 NOVA
 
 on:
   push:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -19,7 +19,7 @@ jobs:
       KICK_API_BASE_URL: https://api.kick.com/
       KICK_OAUTH_GATEWAY_URL: https://kick.boy82102.workers.dev
       KICK_CLIENT_ID: ${{ vars.KICK_CLIENT_ID }}
-      APP_BUILD_LABEL: 1.0.3 ORB
+      APP_BUILD_LABEL: 1.0.4 NOVA
       ANDROID_HOME: /usr/local/lib/android/sdk
       ENABLE_R8: 'false'
     steps:
@@ -45,10 +45,25 @@ jobs:
         with:
           gradle-version: '9.4.1'
 
+      - name: Restore signing key (when configured)
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kicklite.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/kicklite.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=kicklite" >> "$GITHUB_ENV"
+          else
+            echo "No signing key configured; using the debug key (in-app updates will not install over older builds)."
+          fi
+
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build installable release APK — 1.0.3 ORB
+      - name: Build installable release APK — 1.0.4 NOVA
         run: |
           echo "Building $APP_BUILD_LABEL"
           gradle --no-daemon clean assembleRelease
@@ -79,3 +94,22 @@ jobs:
           name: kick-lite-alpha-1.0.1
           path: Kick-Lite-Alpha-1.0.1.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release (feeds the in-app updater)
+        if: github.ref == 'refs/heads/feat/native-kick-experience'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LABEL="$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')"
+          TAG="v$(echo "$LABEL" | cut -d' ' -f1)"
+          APK="Kick-Lite-$(echo "$LABEL" | tr ' ' '-').apk"
+          cp Kick-Lite-Alpha-1.0.1.apk "$APK"
+          NOTES="RELEASE_NOTES.md"; test -f "$NOTES" || echo "Bug fixes and improvements." > "$NOTES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --title "$LABEL" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "$LABEL" --notes-file "$NOTES"
+          fi

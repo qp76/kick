@@ -77,6 +77,7 @@ fun ProfileScreen(
     onOpenChannel: (String) -> Unit,
     onOpenFollowing: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit = {},
     viewModel: KickAuthViewModel = hiltViewModel()
 ) {
     val signedIn by viewModel.signedIn.collectAsState()
@@ -105,6 +106,7 @@ fun ProfileScreen(
         ProfileLink("Send feedback", Icons.Default.Email, MaterialShapes.Cookie7Sided) {
             openUrl("https://github.com/qp76/kick/issues")
         },
+        ProfileLink("About & updates", Icons.Default.Info, MaterialShapes.Flower) { onOpenAbout() },
         ProfileLink("Legal policies", Icons.Default.Info, MaterialShapes.Cookie6Sided) {
             openUrl("https://kick.com/terms-of-service")
         }

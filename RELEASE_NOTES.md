@@ -1,0 +1,5 @@
+- New About page with Check for updates, Star, Share and Send log
+- In-app updates: get notified and update without leaving the app
+- Player redesign with HD quality button and theme-matched controls
+- Profile banner and Home live-preview fixes
+- New logo, icon, launch animation and green-black theme

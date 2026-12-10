@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
                         if (showLaunchSplash) {
                             com.kicklite.presentation.splash.KickParticleSplash(onFinished = { showLaunchSplash = false })
                         }
+                        com.kicklite.presentation.about.UpdatePrompt()
                         val showNotifEdu = remember { mutableStateOf(false) }
                         
                         // Show one-time education sheet on first launch (Android 13+ and permission not granted)
@@ -424,8 +425,12 @@ class MainActivity : ComponentActivity() {
                                     onOpenFollowing = {
                                         navController.navigate("following") { launchSingleTop = true }
                                     },
-                                    onOpenSettings = { navController.navigate("settings") }
+                                    onOpenSettings = { navController.navigate("settings") },
+                                    onOpenAbout = { navController.navigate("about") }
                                 )
+                            }
+                            composable("about") {
+                                com.kicklite.presentation.about.AboutScreen(onBack = { navController.popBackStack() })
                             }
                             composable("settings") {
                                 SettingsScreen(

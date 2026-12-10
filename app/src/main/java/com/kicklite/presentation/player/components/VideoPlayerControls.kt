@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -62,9 +63,6 @@ import com.kicklite.designsystem.tokens.KdsMotion
 import com.kicklite.domain.model.ChannelDetails
 import com.kicklite.domain.model.LiveStream
 
-/** Translucent forest glass used by every floating control that sits on top of video. */
-private val OverlayGlass = Color(0xCC16251F)
-private val OverlayContent = Color.White
 
 @Composable
 fun VideoPlayerControls(
@@ -98,6 +96,11 @@ fun VideoPlayerControls(
     val showOverlay = showControls || isBuffering || alwaysShowBottomBar
     if (!showOverlay) return
 
+    // Glass follows the app theme so the player recolours with the palette.
+    val OverlayGlass = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f)
+    val OverlayContent = MaterialTheme.colorScheme.onSurface
+    val glassBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+
     val channelName = channelDetails?.user?.username ?: stream?.channel?.username.orEmpty()
     val viewers = channelDetails?.livestream?.viewerCount ?: stream?.viewerCount
 
@@ -122,7 +125,7 @@ fun VideoPlayerControls(
                     shape = CircleShape,
                     color = OverlayGlass,
                     contentColor = OverlayContent,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+                    border = BorderStroke(1.dp, glassBorder)
                 ) {
                     Row(
                         Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -151,10 +154,13 @@ fun VideoPlayerControls(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).background(if (isLiveBehind) OverlayContent.copy(alpha = 0.6f) else MaterialTheme.colorScheme.error, CircleShape))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     if (isLiveBehind) stringResource(R.string.go_to_live) else stringResource(R.string.live),
-                                    color = OverlayContent.copy(alpha = 0.75f),
-                                    style = MaterialTheme.typography.labelSmall
+                                    color = OverlayContent.copy(alpha = 0.85f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.clickable(onClick = onLiveClick)
                                 )
                                 if (viewers != null) {
                                     Text(
@@ -174,7 +180,7 @@ fun VideoPlayerControls(
                     shape = CircleShape,
                     color = OverlayGlass,
                     contentColor = OverlayContent,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+                    border = BorderStroke(1.dp, glassBorder)
                 ) {
                     Row(
                         Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
@@ -203,6 +209,18 @@ fun VideoPlayerControls(
                             )
                         }
                     }
+                }
+                if (availableQualities.isNotEmpty() && !alwaysShowBottomBar) {
+                    Spacer(Modifier.width(8.dp))
+                    QualitySelector(
+                        qualities = availableQualities,
+                        selectedQuality = selectedQuality,
+                        onQualitySelected = onQualitySelected,
+                        onSelectChatOnly = onSelectChatOnly,
+                        onSelectAudioWithChat = onSelectAudioWithChat,
+                        currentMode = currentMode,
+                        asHdIcon = true
+                    )
                 }
             }
         }
@@ -250,7 +268,7 @@ fun VideoPlayerControls(
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (channelDetails?.livestream?.isLive == true || stream != null) {
                     LivePill(
@@ -258,15 +276,31 @@ fun VideoPlayerControls(
                         liveBehindSeconds = liveBehindSeconds,
                         onClick = onLiveClick
                     )
-                } else Spacer(Modifier.width(1.dp))
-                if (availableQualities.isNotEmpty()) {
+                }
+                // Live-edge track: full when you are at the live edge, shorter the further behind you are.
+                val fraction = if (isLiveBehind) (1f - (liveBehindSeconds.coerceIn(0, 60) / 60f)).coerceIn(0.05f, 0.95f) else 1f
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .background(OverlayContent.copy(alpha = 0.25f), CircleShape)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(fraction)
+                            .height(4.dp)
+                            .background(if (isLiveBehind) OverlayContent else MaterialTheme.colorScheme.error, CircleShape)
+                    )
+                }
+                if (alwaysShowBottomBar && availableQualities.isNotEmpty()) {
                     QualitySelector(
                         qualities = availableQualities,
                         selectedQuality = selectedQuality,
                         onQualitySelected = onQualitySelected,
                         onSelectChatOnly = onSelectChatOnly,
                         onSelectAudioWithChat = onSelectAudioWithChat,
-                        currentMode = currentMode
+                        currentMode = currentMode,
+                        asHdIcon = true
                     )
                 }
             }
@@ -282,11 +316,13 @@ private fun LivePill(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val OverlayGlass = scheme.surfaceContainerHigh.copy(alpha = 0.82f)
+    val OverlayContent = scheme.onSurface
     KdsPressableSurface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (isLiveBehind) OverlayGlass else scheme.errorContainer,
-        contentColor = if (isLiveBehind) OverlayContent else scheme.onErrorContainer,
+        color = if (isLiveBehind) OverlayGlass else scheme.error,
+        contentColor = if (isLiveBehind) OverlayContent else scheme.onError,
         pressedScale = 0.92f
     ) {
         Row(
@@ -297,7 +333,7 @@ private fun LivePill(
             if (isLiveBehind) {
                 Box(Modifier.padding(5.dp).size(8.dp).background(OverlayContent, CircleShape))
             } else {
-                KdsPulsingDot(color = scheme.onErrorContainer, size = 8.dp)
+                KdsPulsingDot(color = scheme.onError, size = 8.dp)
             }
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(

@@ -145,7 +145,13 @@ fun ProfileScreen(
                 val badges by androidx.compose.runtime.produceState(emptyList<com.kicklite.data.remote.UserBadge>(), profile?.name) {
                     value = profile?.name?.let { runCatching { viewModel.badges(it) }.getOrDefault(emptyList()) }.orEmpty()
                 }
-                val backdrop = profile?.bannerUrl?.takeIf { it.isNotBlank() } ?: profile?.avatarUrl
+                val fetchedBanner by androidx.compose.runtime.produceState<String?>(null, profile?.slug, profile?.name) {
+                    if (profile?.bannerUrl.isNullOrBlank()) {
+                        val s = profile?.slug ?: profile?.name?.lowercase()?.replace('_', '-')
+                        value = s?.let { viewModel.bannerFor(it) }
+                    }
+                }
+                val backdrop = profile?.bannerUrl?.takeIf { it.isNotBlank() } ?: fetchedBanner ?: profile?.avatarUrl
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -157,7 +163,7 @@ fun ProfileScreen(
                             AsyncImage(
                                 model = backdrop,
                                 contentDescription = null,
-                                modifier = Modifier.fillMaxSize().blur(28.dp),
+                                modifier = Modifier.fillMaxSize().blur(6.dp),
                                 contentScale = ContentScale.Crop
                             )
                         } else {
@@ -172,8 +178,8 @@ fun ProfileScreen(
                         Box(
                             Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(
-                                    0f to Color.Black.copy(alpha = 0.25f),
-                                    1f to MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)
+                                    0f to Color.Black.copy(alpha = 0.10f),
+                                    1f to MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
                                 )
                             )
                         )

@@ -132,11 +132,7 @@ fun PlayerScreenWithStream(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.Black, Color.Black, Color.Black)
-                )
-            )
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // Soft ambient brand glow behind the portrait player and chat surface.
         Box(

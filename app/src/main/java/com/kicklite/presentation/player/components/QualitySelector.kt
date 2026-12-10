@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,17 +39,32 @@ fun QualitySelector(
     onSelectChatOnly: (() -> Unit)? = null,
     onSelectAudioWithChat: (() -> Unit)? = null,
     currentMode: PlaybackMode = PlaybackMode.NORMAL,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    asHdIcon: Boolean = false
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
-    FilledTonalButton(
+    if (asHdIcon) {
+        val glass = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f)
+        Surface(
+            onClick = { showDialog = true },
+            modifier = modifier.size(44.dp),
+            shape = CircleShape,
+            color = glass,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.HighQuality, contentDescription = "Quality", modifier = Modifier.size(24.dp))
+            }
+        }
+    } else FilledTonalButton(
         onClick = { showDialog = true },
         modifier = modifier.kdsPressScale(interactionSource, 0.92f),
         shape = CircleShape,
         interactionSource = interactionSource,
         contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xCC16251F), contentColor = Color.White)
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f), contentColor = MaterialTheme.colorScheme.onSurface)
     ) {
         Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(17.dp))
         Spacer(Modifier.width(7.dp))

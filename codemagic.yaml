@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.2 SUI
+    name: Kick Lite - Android APK • 1.0.3 ORB
     max_build_duration: 60
 
     environment:

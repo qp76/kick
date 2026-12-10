@@ -174,10 +174,7 @@ fun StreamShelfCard(
             if (previewPlayer != null) {
                 AndroidView(
                     factory = { context ->
-                        PlayerView(context).apply {
-                            useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        (android.view.LayoutInflater.from(context).inflate(com.kicklite.R.layout.preview_player_view, null) as PlayerView).apply {
                             player = previewPlayer
                         }
                     },

@@ -72,4 +72,9 @@ class DataSaverPreferences @Inject constructor(
     private val _backgroundEffect = MutableStateFlow(prefs.getInt("background_effect", 0))
     val backgroundEffect: StateFlow<Int> = _backgroundEffect.asStateFlow()
     fun setBackgroundEffect(v: Int) { _backgroundEffect.value = v; prefs.edit().putInt("background_effect", v).apply() }
+
+    /** Interface size in percent (85..115). */
+    private val _uiScale = MutableStateFlow(prefs.getInt("ui_scale", 100))
+    val uiScale: StateFlow<Int> = _uiScale.asStateFlow()
+    fun setUiScale(v: Int) { _uiScale.value = v; prefs.edit().putInt("ui_scale", v).apply() }
 }

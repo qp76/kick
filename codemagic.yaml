@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.5 ECHO
+    name: Kick Lite - Android APK • 1.0.6 PULSE
     max_build_duration: 60
 
     environment:

@@ -205,6 +205,12 @@ class MainActivity : ComponentActivity() {
                 paletteId = paletteId,
                 amoled = amoled
             ) {
+                val uiScale by dataSaverPrefs.uiScale.collectAsState()
+                val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides
+                        androidx.compose.ui.unit.Density(baseDensity.density * uiScale / 100f, baseDensity.fontScale)
+                ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -636,7 +642,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         val bgEffect by dataSaverPrefs.backgroundEffect.collectAsState()
-                        com.kicklite.presentation.shared.AmbientEffect(bgEffect)
+                        // Only on calm pages: never over the player, chat, channel pages or the stream/video cards.
+                        if (currentRoute == "settings" || currentRoute == "about" || currentRoute == "profile") {
+                            com.kicklite.presentation.shared.AmbientEffect(bgEffect)
+                        }
                         // Floating mini player overlay (above content, bottom-right, above the nav bar)
                         Box(
                             Modifier.fillMaxSize().padding(bottom = if (shouldShowBottomBar) 92.dp else 0.dp),
@@ -687,6 +696,7 @@ class MainActivity : ComponentActivity() {
                         }
                         }
                     }
+                }
                 }
             }
         }

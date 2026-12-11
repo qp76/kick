@@ -33,6 +33,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -112,6 +113,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
         SwitchRow("Picture-in-picture", "Keep the stream in a small window when you leave the app.", pipEnabled, { dataSaverVm.prefs.setPipEnabled(it) }, Icons.Default.Settings, MaterialShapes.Clover4Leaf),
         SwitchRow("Background play", "Keep audio going when the screen is off or the app is closed.", backgroundPlay, { dataSaverVm.prefs.setBackgroundPlay(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie7Sided)
     )
+    val uiScale by dataSaverVm.prefs.uiScale.collectAsState()
     val effectRows = listOf(
         SwitchRow("Launch animation", "Play the particle logo animation when the app opens.", launchAnimation, { dataSaverVm.prefs.setLaunchAnimation(it) }, Icons.Default.Palette, MaterialShapes.Flower)
     )
@@ -256,6 +258,25 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                                 onSelectionChanged = { dataSaverVm.prefs.setBackgroundEffect(it) }
                             )
                         }
+                    }
+                }
+            }
+            item {
+                SettingsSectionHeader("INTERFACE SIZE")
+                KdsSegmentedItem(index = 0, count = 1) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Interface size · $uiScale%", style = MaterialTheme.typography.titleMediumEmphasized)
+                        Text(
+                            "Make everything a little smaller or larger.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        androidx.compose.material3.Slider(
+                            value = uiScale.toFloat(),
+                            onValueChange = { dataSaverVm.prefs.setUiScale((it / 5f).roundToInt() * 5) },
+                            valueRange = 85f..115f,
+                            steps = 5
+                        )
                     }
                 }
             }

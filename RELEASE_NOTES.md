@@ -1,4 +1,2 @@
-- Swipe-back fixed: one swipe now always closes exactly one screen
-- Screens slide left/right instead of zooming
-- New Player settings: swipe for brightness & volume, picture-in-picture, background play
-- New Effects settings: launch animation on/off, snow / sakura / stars background effect
+- Background effects now only show on Profile, Settings and About (never over the player, chat or stream cards)
+- New Interface size slider in Settings

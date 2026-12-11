@@ -1,2 +1,3 @@
-- Background effects now only show on Profile, Settings and About (never over the player, chat or stream cards)
-- New Interface size slider in Settings
+- Ambient mode in the player: a soft glow tinted with the stream's colours
+- Background effects only on Profile, Settings and About
+- Interface size slider in Settings

@@ -134,19 +134,52 @@ fun PlayerScreenWithStream(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Soft ambient brand glow behind the portrait player and chat surface.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .size(340.dp)
-                .offset(x = 150.dp, y = (-130).dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color.Transparent, Color.Transparent)
-                    ),
-                    CircleShape
-                )
+        // Ambient mode: a soft glow tinted with the stream's own colours, gently pulsing behind the player.
+        val ambientCtx = androidx.compose.ui.platform.LocalContext.current
+        val fallbackGlow = MaterialTheme.colorScheme.primary
+        val glowColor by androidx.compose.runtime.produceState(fallbackGlow, stream.thumbnail?.src) {
+            val url = stream.thumbnail?.src ?: return@produceState
+            runCatching {
+                val request = coil.request.ImageRequest.Builder(ambientCtx).data(url).allowHardware(false).size(24, 24).build()
+                val bmp = (coil.Coil.imageLoader(ambientCtx).execute(request).drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                if (bmp != null) {
+                    var r = 0L; var g = 0L; var b = 0L; var n = 0
+                    for (x in 0 until bmp.width) for (y in 0 until bmp.height) {
+                        val px = bmp.getPixel(x, y)
+                        r += android.graphics.Color.red(px); g += android.graphics.Color.green(px); b += android.graphics.Color.blue(px); n++
+                    }
+                    if (n > 0) {
+                        val hsv = FloatArray(3)
+                        android.graphics.Color.RGBToHSV((r / n).toInt(), (g / n).toInt(), (b / n).toInt(), hsv)
+                        hsv[1] = (hsv[1] * 1.4f).coerceIn(0.45f, 1f)
+                        hsv[2] = hsv[2].coerceIn(0.65f, 1f)
+                        value = Color(android.graphics.Color.HSVToColor(hsv))
+                    }
+                }
+            }
+        }
+        val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "ambient").animateFloat(
+            initialValue = 0.30f,
+            targetValue = 0.50f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "ambientPulse"
         )
+        if (!state.isFullscreen) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(560.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(glowColor.copy(alpha = pulse), glowColor.copy(alpha = pulse * 0.35f), Color.Transparent)
+                        )
+                    )
+            )
+        }
         when {
             state.isPipMode -> {
                 // Picture-in-Picture mode - video only without any controls or chat

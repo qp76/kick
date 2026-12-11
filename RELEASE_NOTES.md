@@ -1,5 +1,4 @@
-- New About page with Check for updates, Star, Share and Send log
-- In-app updates: get notified and update without leaving the app
-- Player redesign with HD quality button and theme-matched controls
-- Profile banner and Home live-preview fixes
-- New logo, icon, launch animation and green-black theme
+- Swipe-back fixed: one swipe now always closes exactly one screen
+- Screens slide left/right instead of zooming
+- New Player settings: swipe for brightness & volume, picture-in-picture, background play
+- New Effects settings: launch animation on/off, snow / sakura / stars background effect

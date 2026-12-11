@@ -102,6 +102,19 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
         ThemePreference.DARK -> 2
     }
 
+    val swipeGestures by dataSaverVm.prefs.swipeGestures.collectAsState()
+    val pipEnabled by dataSaverVm.prefs.pipEnabled.collectAsState()
+    val backgroundPlay by dataSaverVm.prefs.backgroundPlay.collectAsState()
+    val launchAnimation by dataSaverVm.prefs.launchAnimation.collectAsState()
+    val backgroundEffect by dataSaverVm.prefs.backgroundEffect.collectAsState()
+    val playerRows = listOf(
+        SwitchRow("Swipe for brightness & volume", "In fullscreen, swipe the left side for brightness and the right side for volume.", swipeGestures, { dataSaverVm.prefs.setSwipeGestures(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie9Sided),
+        SwitchRow("Picture-in-picture", "Keep the stream in a small window when you leave the app.", pipEnabled, { dataSaverVm.prefs.setPipEnabled(it) }, Icons.Default.Settings, MaterialShapes.Clover4Leaf),
+        SwitchRow("Background play", "Keep audio going when the screen is off or the app is closed.", backgroundPlay, { dataSaverVm.prefs.setBackgroundPlay(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie7Sided)
+    )
+    val effectRows = listOf(
+        SwitchRow("Launch animation", "Play the particle logo animation when the app opens.", launchAnimation, { dataSaverVm.prefs.setLaunchAnimation(it) }, Icons.Default.Palette, MaterialShapes.Flower)
+    )
     val playbackRows = listOf(
         SwitchRow("Data saver", "Use less mobile data while watching streams.", dataSaver, { dataSaverVm.prefs.setEnabled(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie9Sided),
         SwitchRow("Live previews", "Show muted previews while exploring channels.", previews, { dataSaverVm.prefs.setPreviews(it) }, Icons.Default.Palette, MaterialShapes.Clover4Leaf)
@@ -218,6 +231,33 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
             item {
                 SettingsSectionHeader("PLAYBACK & DATA")
                 SwitchGroup(playbackRows)
+            }
+            item {
+                SettingsSectionHeader("PLAYER")
+                SwitchGroup(playerRows)
+            }
+            item {
+                SettingsSectionHeader("EFFECTS")
+                KdsSegmentedGroup {
+                    KdsSegmentedItem(index = 0, count = 2, onClick = { dataSaverVm.prefs.setLaunchAnimation(!launchAnimation) }) {
+                        PreferenceSwitchRow(effectRows[0])
+                    }
+                    KdsSegmentedItem(index = 1, count = 2) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Background effect", style = MaterialTheme.typography.titleMediumEmphasized)
+                            Text(
+                                "Soft falling snow, sakura petals or twinkling stars above the app.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            KdsSegmentedControl(
+                                options = listOf("Off", "Snow", "Sakura", "Stars"),
+                                selectedIndex = backgroundEffect,
+                                onSelectionChanged = { dataSaverVm.prefs.setBackgroundEffect(it) }
+                            )
+                        }
+                    }
+                }
             }
             item {
                 SettingsSectionHeader("INTERFACE")

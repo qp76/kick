@@ -51,4 +51,25 @@ class DataSaverPreferences @Inject constructor(
         _enabled.value = v
         prefs.edit().putBoolean("enabled", v).apply()
     }
+
+    private val _swipeGestures = MutableStateFlow(prefs.getBoolean("swipe_gestures", true))
+    val swipeGestures: StateFlow<Boolean> = _swipeGestures.asStateFlow()
+    fun setSwipeGestures(v: Boolean) { _swipeGestures.value = v; prefs.edit().putBoolean("swipe_gestures", v).apply() }
+
+    private val _pipEnabled = MutableStateFlow(prefs.getBoolean("pip_enabled", true))
+    val pipEnabled: StateFlow<Boolean> = _pipEnabled.asStateFlow()
+    fun setPipEnabled(v: Boolean) { _pipEnabled.value = v; prefs.edit().putBoolean("pip_enabled", v).apply() }
+
+    private val _backgroundPlay = MutableStateFlow(prefs.getBoolean("background_play", true))
+    val backgroundPlay: StateFlow<Boolean> = _backgroundPlay.asStateFlow()
+    fun setBackgroundPlay(v: Boolean) { _backgroundPlay.value = v; prefs.edit().putBoolean("background_play", v).apply() }
+
+    private val _launchAnimation = MutableStateFlow(prefs.getBoolean("launch_animation", true))
+    val launchAnimation: StateFlow<Boolean> = _launchAnimation.asStateFlow()
+    fun setLaunchAnimation(v: Boolean) { _launchAnimation.value = v; prefs.edit().putBoolean("launch_animation", v).apply() }
+
+    /** 0 = off, 1 = snow, 2 = sakura, 3 = stars */
+    private val _backgroundEffect = MutableStateFlow(prefs.getInt("background_effect", 0))
+    val backgroundEffect: StateFlow<Int> = _backgroundEffect.asStateFlow()
+    fun setBackgroundEffect(v: Int) { _backgroundEffect.value = v; prefs.edit().putInt("background_effect", v).apply() }
 }

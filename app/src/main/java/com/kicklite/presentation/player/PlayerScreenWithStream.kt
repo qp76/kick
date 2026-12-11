@@ -234,9 +234,12 @@ fun PlayerScreenWithStream(
                             modifier = Modifier.fillMaxSize()
                         )
 
+                        val gesturePrefs: com.kicklite.presentation.settings.DataSaverViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                        val swipeAdjust by gesturePrefs.prefs.swipeGestures.collectAsState()
                         PlayerGestureLayer(
                             onTap = { viewModel.onControlsToggle() },
                             onDoubleTap = { viewModel.onPlayPause() },
+                            swipeAdjustEnabled = swipeAdjust,
                             modifier = Modifier.fillMaxSize()
                         )
 

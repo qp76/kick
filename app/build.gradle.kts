@@ -18,8 +18,8 @@ android {
         applicationId = "com.kicklite"
         minSdk = 24
         targetSdk = 36
-        versionCode = 104
-        versionName = "1.0.4 NOVA"
+        versionCode = 105
+        versionName = "1.0.5 ECHO"
 
         buildConfigField("String", "KICK_API_BASE_URL", "\"${System.getenv("KICK_API_BASE_URL") ?: "https://api.kick.com/"}\"")
         buildConfigField("String", "KICK_API_TOKEN", "\"${System.getenv("KICK_API_TOKEN") ?: ""}\"")

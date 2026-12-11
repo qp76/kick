@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.4 NOVA
+    name: Kick Lite - Android APK • 1.0.5 ECHO
     max_build_duration: 60
 
     environment:

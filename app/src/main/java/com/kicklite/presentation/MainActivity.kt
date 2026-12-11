@@ -97,6 +97,38 @@ import androidx.compose.ui.unit.dp
 import com.kicklite.domain.model.ThemePreference
 
 @UnstableApi
+private val tabOrder = listOf("home", "search", "following", "profile")
+
+private typealias NavScope = androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>
+
+/** +1 / -1 when moving between two bottom tabs (right / left), 0 otherwise. */
+private fun tabDirection(scope: NavScope): Int {
+    val from = tabOrder.indexOf(scope.initialState.destination.route)
+    val to = tabOrder.indexOf(scope.targetState.destination.route)
+    return if (from >= 0 && to >= 0 && from != to) (if (to > from) 1 else -1) else 0
+}
+
+/** Horizontal slide only (no zoom): tabs slide by position, other screens push from / return to the right. */
+private fun slideEnter(scope: NavScope, pop: Boolean): androidx.compose.animation.EnterTransition {
+    val d = tabDirection(scope)
+    return androidx.compose.animation.slideInHorizontally(KdsMotion.spatial()) { w ->
+        if (d != 0) d * w else if (pop) -w / 3 else w
+    }
+}
+
+private fun slideExit(scope: NavScope, pop: Boolean): androidx.compose.animation.ExitTransition {
+    val d = tabDirection(scope)
+    return androidx.compose.animation.slideOutHorizontally(KdsMotion.spatial()) { w ->
+        if (d != 0) -d * w else if (pop) w else -w / 3
+    }
+}
+
+/** Plain (non-predictive) back so a swipe always pops exactly one screen, with the slide animation. */
+@androidx.compose.runtime.Composable
+private fun PlainBack(navController: androidx.navigation.NavController) {
+    androidx.activity.compose.BackHandler { navController.popBackStack() }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -109,6 +141,9 @@ class MainActivity : ComponentActivity() {
     
     @Inject
     lateinit var playbackNotificationManager: PlaybackNotificationManager
+
+    @Inject
+    lateinit var dataSaverPrefs: com.kicklite.data.local.DataSaverPreferences
 
     @Inject
     lateinit var kickOAuthManager: com.kicklite.data.remote.KickOAuthManager
@@ -175,7 +210,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        var showLaunchSplash by remember { mutableStateOf(savedInstanceState == null) }
+                        var showLaunchSplash by remember { mutableStateOf(savedInstanceState == null && dataSaverPrefs.launchAnimation.value) }
                         if (showLaunchSplash) {
                             com.kicklite.presentation.splash.KickParticleSplash(onFinished = { showLaunchSplash = false })
                         }
@@ -371,10 +406,10 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             startDestination = "home",
                             modifier = Modifier.fillMaxSize(),
-                            enterTransition = { fadeIn(KdsMotion.effects()) + slideInHorizontally(KdsMotion.spatial()) { it / 22 } },
-                            exitTransition = { fadeOut(KdsMotion.effects()) + slideOutHorizontally(KdsMotion.spatial()) { -it / 28 } },
-                            popEnterTransition = { fadeIn(KdsMotion.effects()) + slideInHorizontally(KdsMotion.spatial()) { -it / 28 } },
-                            popExitTransition = { fadeOut(KdsMotion.effects()) + slideOutHorizontally(KdsMotion.spatial()) { it / 22 } }
+                            enterTransition = { slideEnter(this, pop = false) },
+                            exitTransition = { slideExit(this, pop = false) },
+                            popEnterTransition = { slideEnter(this, pop = true) },
+                            popExitTransition = { slideExit(this, pop = true) }
                         ) {
                             composable("home") {
                                 HomeScreen(
@@ -395,6 +430,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("following") {
+                                PlainBack(navController)
                                 FollowingScreen(
                                     onStreamClick = { stream: LiveStream ->
                                         sharedDataViewModel.setSelectedStream(stream)
@@ -407,6 +443,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("search") {
+                                PlainBack(navController)
                                 SearchScreen(
                                     onChannelClick = { username: String ->
                                         navController.navigate("channel_profile/$username")
@@ -417,6 +454,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("profile") {
+                                PlainBack(navController)
                                 ProfileScreen(
                                     onBack = { navController.popBackStack() },
                                     onOpenChannel = { slug: String ->
@@ -430,14 +468,17 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("about") {
+                                PlainBack(navController)
                                 com.kicklite.presentation.about.AboutScreen(onBack = { navController.popBackStack() })
                             }
                             composable("settings") {
+                                PlainBack(navController)
                                 SettingsScreen(
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }
                             composable("channel_profile/{username}") { backStackEntry ->
+                                PlainBack(navController)
                                 val username = backStackEntry.arguments?.getString("username") ?: ""
                                 ChannelProfileScreen(
                                     username = username,
@@ -516,6 +557,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("player") {
+                                PlainBack(navController)
                                 // Hide mini player when entering full player
                                 LaunchedEffect(Unit) {
                                     sharedDataViewModel.hideMiniPlayer()
@@ -593,6 +635,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        val bgEffect by dataSaverPrefs.backgroundEffect.collectAsState()
+                        com.kicklite.presentation.shared.AmbientEffect(bgEffect)
                         // Floating mini player overlay (above content, bottom-right, above the nav bar)
                         Box(
                             Modifier.fillMaxSize().padding(bottom = if (shouldShowBottomBar) 92.dp else 0.dp),
@@ -793,7 +837,7 @@ class MainActivity : ComponentActivity() {
                 val params = PictureInPictureParams.Builder()
                     .setAspectRatio(Rational(16, 9))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    params.setAutoEnterEnabled(isPlaying && isOnPlayer)
+                    params.setAutoEnterEnabled(isPlaying && isOnPlayer && dataSaverPrefs.pipEnabled.value)
                 }
                 setPictureInPictureParams(params.build())
             }
@@ -813,12 +857,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // "Background play" off: stop audio/video when the app is no longer on screen (PiP excepted).
+        if (!dataSaverPrefs.backgroundPlay.value && !isInPictureInPictureMode) {
+            runCatching { playerManager.pause() }
+        }
+    }
+
     /** Enter system PiP when leaving the app during active live playback. */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
-            isVideoPlaying && isOnPlayerScreen && !isInPictureInPictureMode
+            isVideoPlaying && isOnPlayerScreen && !isInPictureInPictureMode &&
+            dataSaverPrefs.pipEnabled.value
         ) {
             enterPipModeForLiveStream()
         }

@@ -3,6 +3,7 @@
     <string name="app_name">Kick Lite</string>
     <string name="home_title">Popüler Yayınlar</string>
     <string name="viewers">%d izleyici</string>
+    <string name="viewers_watching">%1$s izleyici</string>
     <string name="follow">Takip et</string>
     <string name="following">Takip ediliyor</string>
     <string name="live">CANLI</string>

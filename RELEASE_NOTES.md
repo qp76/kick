@@ -1,0 +1,3 @@
+- Ambient mode in the player: a soft glow tinted with the stream's colours
+- Background effects only on Profile, Settings and About
+- Interface size slider in Settings

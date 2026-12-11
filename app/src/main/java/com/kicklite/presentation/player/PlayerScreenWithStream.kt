@@ -2,6 +2,7 @@
 
 package com.kicklite.presentation.player
 
+import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

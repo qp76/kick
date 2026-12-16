@@ -36,8 +36,7 @@ data class KickProfile(
 class KickAccountRepository @Inject constructor(
     private val tokenStore: KickTokenStore,
     private val api: KickPublicApi,
-    private val oauth: KickOAuthManager,
-    private val levels: com.kicklite.data.local.LevelPreferences
+    private val oauth: KickOAuthManager
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _profile = MutableStateFlow<KickProfile?>(null)
@@ -85,7 +84,7 @@ class KickAccountRepository @Inject constructor(
                 response = api.postChat("Bearer ${tokenStore.getAccessToken().orEmpty()}", body)
             }
             when {
-                response.isSuccessful -> { levels.addChatMessage(); SendResult.Sent }
+                response.isSuccessful -> SendResult.Sent
                 response.code() == 401 -> SendResult.Failed("Your session expired. Log in again.")
                 response.code() == 403 -> SendResult.Failed("You can't chat here (followers/subscribers only, timed out, or the sign-in is missing chat permission — log out and log in again).")
                 response.code() == 429 -> SendResult.Failed("Slow down, you're sending too fast.")
@@ -139,7 +138,6 @@ class KickAccountRepository @Inject constructor(
             val channel = runCatching { api.getMyChannel("Bearer $token") }
                 .getOrNull()?.takeIf { it.isSuccessful }?.body()?.firstData()
 
-            levels.setAccount(user.string("name"))
             _profile.value = KickProfile(
                 id = user.long("user_id") ?: 0L,
                 name = user.string("name") ?: "Kick account",

@@ -1,3 +1,3 @@
-- Ambient mode in the player: a soft glow tinted with the stream's colours
-- Background effects only on Profile, Settings and About
-- Interface size slider in Settings
+- New Kick Lite level on your profile: level badge, XP bar and progress
+- Earn XP by watching streams, sending chat messages and opening the app each day
+- Player ambient glow, background effects on calm pages, interface size slider

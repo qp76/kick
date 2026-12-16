@@ -122,6 +122,17 @@ fun PlayerScreenWithStream(
         if (!state.isFullscreen) showSideChat = false
     }
 
+    // Level XP: every 15 s of playback counts towards the Kick Lite level.
+    val levelVm: com.kicklite.presentation.profile.LevelViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    LaunchedEffect(state.isPlaying, state.streamUrl) {
+        if (state.isPlaying && state.streamUrl != null) {
+            while (true) {
+                kotlinx.coroutines.delay(15_000)
+                levelVm.levels.addWatchTick()
+            }
+        }
+    }
+
     // Auto-hide controls after 3 seconds
     LaunchedEffect(state.showControls) {
         if (state.showControls && !state.isBuffering) {

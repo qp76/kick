@@ -239,6 +239,43 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        val levelVm: LevelViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                        val level by levelVm.levels.info.collectAsState()
+                        androidx.compose.runtime.LaunchedEffect(profile?.name) { levelVm.levels.setAccount(profile?.name) }
+                        Column(
+                            Modifier.fillMaxWidth().padding(top = 14.dp, start = 8.dp, end = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                androidx.compose.material3.Surface(
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    color = Color(0xFF53FC18)
+                                ) {
+                                    Text(
+                                        "LVL ${level.level}",
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                        color = Color.Black,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                                Text(
+                                    "${level.xpInLevel} / ${level.xpForNext} XP",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { level.progress },
+                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                                color = Color(0xFF53FC18),
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            )
+                            Text(
+                                "Kick Lite level · earn XP by watching and chatting",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

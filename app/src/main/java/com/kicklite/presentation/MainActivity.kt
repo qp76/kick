@@ -143,6 +143,9 @@ class MainActivity : ComponentActivity() {
     lateinit var playbackNotificationManager: PlaybackNotificationManager
 
     @Inject
+    lateinit var levelPrefs: com.kicklite.data.local.LevelPreferences
+
+    @Inject
     lateinit var dataSaverPrefs: com.kicklite.data.local.DataSaverPreferences
 
     @Inject
@@ -182,6 +185,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         
+        levelPrefs.claimDailyBonus()
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
             val appPreferencesViewModel: DataSaverViewModel = hiltViewModel()

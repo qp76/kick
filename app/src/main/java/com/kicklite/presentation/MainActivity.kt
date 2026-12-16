@@ -470,13 +470,8 @@ class MainActivity : ComponentActivity() {
                                         navController.navigate("following") { launchSingleTop = true }
                                     },
                                     onOpenSettings = { navController.navigate("settings") },
-                                    onOpenAbout = { navController.navigate("about") },
-                                    onOpenLevelFinder = { navController.navigate("webprobe") }
+                                    onOpenAbout = { navController.navigate("about") }
                                 )
-                            }
-                            composable("webprobe") {
-                                PlainBack(navController)
-                                com.kicklite.presentation.webprobe.WebProbeScreen(onBack = { navController.popBackStack() })
                             }
                             composable("about") {
                                 PlainBack(navController)

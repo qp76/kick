@@ -1,2 +1,3 @@
-- New "Level finder (beta)" in Profile: sign in on kick.com inside the app and see where Kick's level data comes from
-- Player ambient glow, background effects on calm pages, interface size slider
+- Ambient mode in the player: a soft glow tinted with the stream's colours
+- Background effects only on Profile, Settings and About
+- Interface size slider in Settings

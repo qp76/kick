@@ -1,3 +1,2 @@
-- Ambient mode in the player: a soft glow tinted with the stream's colours
-- Background effects only on Profile, Settings and About
-- Interface size slider in Settings
+- Removed the Level finder beta, the app is back to how it was before it
+- Player ambient glow, background effects on calm pages, interface size slider

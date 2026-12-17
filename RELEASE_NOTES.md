@@ -1,3 +1,4 @@
-- Redesigned navigation: a floating pill with a gliding highlight, like the Claude app
-- Hold and slide across the tabs, the name bubble now appears instantly
-- The downloadable file is now named app-release.apk
+- New app logo and launch animation
+- Navigation label bubble now appears instantly and sits exactly above the tab
+- Home: tap your avatar to pull down an account menu (My channel, Profile, Settings, About, Log out)
+- Home: roomier spacing between sections

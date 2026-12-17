@@ -428,6 +428,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onSettingsClick = { navController.navigate("settings") },
                                     onProfileClick = { navController.navigate("profile") },
+                                    onAboutClick = { navController.navigate("about") },
                                     onSearchClick = { navController.navigate("search") { launchSingleTop = true } },
                                     modifier = Modifier.fillMaxSize(),
                                     onScrollDirectionChanged = { scrollingDown ->

@@ -16,11 +16,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -61,11 +56,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.shadow
 import com.kicklite.designsystem.tokens.KdsMotion
 
@@ -99,7 +90,15 @@ fun KdsFloatingNavBar(
     val density = LocalDensity.current
     val pill = RoundedCornerShape(36.dp)
 
-    Box(modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 14.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 14.dp)) {
+        val pillCell = (maxWidth - 16.dp) / items.size
+        val tipTarget = with(density) { (8.dp + pillCell * lastHovered + pillCell / 2).toPx() }
+        val tipCenter by animateFloatAsState(tipTarget, spring(dampingRatio = 0.8f, stiffness = 700f), label = "tip-x")
+        var tipW by remember { mutableStateOf(0) }
+        var tipH by remember { mutableStateOf(0) }
+        val tipOn by animateFloatAsState(
+            if (hovered != null) 1f else 0f, spring(dampingRatio = 0.65f, stiffness = 900f), label = "tip-on"
+        )
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
@@ -135,10 +134,6 @@ fun KdsFloatingNavBar(
             val shown = hovered ?: selectedIndex
             val x by animateDpAsState(cell * shown, spring(dampingRatio = 0.72f, stiffness = 420f), label = "hl-x")
             val grow by animateFloatAsState(if (hovered != null) 1.08f else 1f, spring(0.6f, 500f), label = "hl-grow")
-            val tipCenter by animateFloatAsState(
-                with(density) { (cell * lastHovered + cell / 2 + 8.dp + 28.dp).toPx() },
-                spring(dampingRatio = 0.8f, stiffness = 600f), label = "tip-x"
-            )
 
             Box(
                 Modifier
@@ -180,39 +175,30 @@ fun KdsFloatingNavBar(
                     }
                 }
             }
-
-            // The popup window stays composed so it opens instantly; it is zero-size while hidden.
-            val gap = with(density) { 12.dp.roundToPx() }
-            Popup(
-                popupPositionProvider = object : PopupPositionProvider {
-                    override fun calculatePosition(
-                        anchorBounds: IntRect, windowSize: IntSize,
-                        layoutDirection: LayoutDirection, popupContentSize: IntSize
-                    ) = IntOffset(
-                        (anchorBounds.left + tipCenter - popupContentSize.width / 2f).toInt()
-                            .coerceIn(8, (windowSize.width - popupContentSize.width - 8).coerceAtLeast(8)),
-                        anchorBounds.top - popupContentSize.height - gap
-                    )
-                }
-            ) {
-                AnimatedVisibility(
-                    visible = hovered != null,
-                    enter = fadeIn(tween(90)) + scaleIn(spring(0.6f, 700f), initialScale = 0.6f),
-                    exit = fadeOut(tween(110)) + scaleOut(tween(110), targetScale = 0.8f)
-                ) {
-                    Text(
-                        items[lastHovered].label,
-                        modifier = Modifier
-                            .shadow(8.dp, RoundedCornerShape(18.dp))
-                            .background(scheme.inverseSurface, RoundedCornerShape(18.dp))
-                            .padding(horizontal = 20.dp, vertical = 11.dp),
-                        color = scheme.inverseOnSurface,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1
-                    )
-                }
-            }
         }
+        // Tooltip bubble: drawn in the same layout (no popup window), so it appears with the press.
+        Text(
+            items[lastHovered].label,
+            modifier = Modifier
+                .onSizeChanged { tipW = it.width; tipH = it.height }
+                .offset {
+                    val gap = 10.dp.roundToPx()
+                    val maxX = (maxWidth.roundToPx() - tipW).coerceAtLeast(0)
+                    IntOffset((tipCenter - tipW / 2f).toInt().coerceIn(0, maxX), -tipH - gap)
+                }
+                .graphicsLayer {
+                    alpha = tipOn.coerceIn(0f, 1f)
+                    scaleX = 0.7f + 0.3f * tipOn
+                    scaleY = 0.7f + 0.3f * tipOn
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                }
+                .shadow(8.dp, RoundedCornerShape(18.dp))
+                .background(scheme.inverseSurface, RoundedCornerShape(18.dp))
+                .padding(horizontal = 20.dp, vertical = 11.dp),
+            color = scheme.inverseOnSurface,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1
+        )
     }
 }
 

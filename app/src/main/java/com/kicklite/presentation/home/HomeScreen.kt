@@ -36,6 +36,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -55,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -91,6 +97,7 @@ fun HomeScreen(
     onChannelClick: (String) -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -216,7 +223,7 @@ fun HomeScreen(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
                 if (state.isRefreshing) {
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
@@ -235,7 +242,11 @@ fun HomeScreen(
                 signedIn = signedIn,
                 profile = profile,
                 onLogin = { authViewModel.startLogin(context) },
-                onProfile = onProfileClick
+                onMyChannel = { slug -> onChannelClick(slug) },
+                onProfile = onProfileClick,
+                onSettings = onSettingsClick,
+                onAbout = onAboutClick,
+                onSignOut = { authViewModel.signOut() }
             )
             }
         }
@@ -257,8 +268,8 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             item(key = "search_pill") {
                 KdsPressableSurface(
@@ -421,36 +432,94 @@ fun HomeScreen(
     }
 }
 
-/** Official-app style account entry: "Log in" + "Sign up" when signed out, the avatar when signed in. */
+/** Official-app style account entry: "Log in" when signed out, an avatar that pulls down a menu when signed in. */
 @Composable
 private fun AuthHeaderActions(
     signedIn: Boolean,
     profile: KickProfile?,
     onLogin: () -> Unit,
-    onProfile: () -> Unit
+    onMyChannel: (String) -> Unit,
+    onProfile: () -> Unit,
+    onSettings: () -> Unit,
+    onAbout: () -> Unit,
+    onSignOut: () -> Unit
 ) {
     if (signedIn) {
-        KdsPressableSurface(
-            onClick = onProfile,
-            modifier = Modifier.size(46.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            pressedScale = 0.92f
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (!profile?.avatarUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = profile?.avatarUrl,
-                        contentDescription = "Profile",
-                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = "Profile",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        var open by remember { mutableStateOf(false) }
+        val state = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+        state.targetState = open
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val avatarTilt by androidx.compose.animation.core.animateFloatAsState(
+            if (open) 1f else 0f, androidx.compose.animation.core.spring(0.6f, 500f), label = "avatar-open"
+        )
+        Box {
+            KdsPressableSurface(
+                onClick = { open = !open },
+                modifier = Modifier
+                    .size(46.dp)
+                    .graphicsLayer { scaleX = 1f - 0.06f * avatarTilt; scaleY = 1f - 0.06f * avatarTilt },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                pressedScale = 0.92f
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (!profile?.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = profile?.avatarUrl,
+                            contentDescription = "Account menu",
+                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = "Account menu",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (state.currentState || state.targetState) {
+                androidx.compose.ui.window.Popup(
+                    alignment = Alignment.TopEnd,
+                    offset = androidx.compose.ui.unit.IntOffset(0, with(density) { 54.dp.roundToPx() }),
+                    onDismissRequest = { open = false },
+                    properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+                ) {
+                    AnimatedVisibility(
+                        visibleState = state,
+                        enter = fadeIn(androidx.compose.animation.core.tween(140)) +
+                            androidx.compose.animation.scaleIn(
+                                androidx.compose.animation.core.spring(0.72f, 420f),
+                                initialScale = 0.5f,
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
+                            ) +
+                            androidx.compose.animation.expandVertically(
+                                androidx.compose.animation.core.spring(0.78f, 380f),
+                                expandFrom = Alignment.Top
+                            ),
+                        exit = fadeOut(androidx.compose.animation.core.tween(120)) +
+                            androidx.compose.animation.scaleOut(
+                                androidx.compose.animation.core.tween(160),
+                                targetScale = 0.7f,
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
+                            ) +
+                            androidx.compose.animation.shrinkVertically(
+                                androidx.compose.animation.core.tween(180),
+                                shrinkTowards = Alignment.Top
+                            )
+                    ) {
+                        AccountMenu(
+                            profile = profile,
+                            open = open,
+                            onDismiss = { open = false },
+                            onMyChannel = { profile?.slug?.takeIf { it.isNotBlank() }?.let(onMyChannel) ?: onProfile() },
+                            onProfile = onProfile,
+                            onSettings = onSettings,
+                            onAbout = onAbout,
+                            onSignOut = onSignOut
+                        )
+                    }
                 }
             }
         }
@@ -468,6 +537,96 @@ private fun AuthHeaderActions(
                     style = MaterialTheme.typography.titleSmallEmphasized,
                     color = MaterialTheme.colorScheme.onTertiary
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountMenu(
+    profile: KickProfile?,
+    open: Boolean,
+    onDismiss: () -> Unit,
+    onMyChannel: () -> Unit,
+    onProfile: () -> Unit,
+    onSettings: () -> Unit,
+    onAbout: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    data class MenuRow(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val danger: Boolean, val run: () -> Unit)
+    val rows = listOf(
+        MenuRow("My channel", Icons.Default.AccountCircle, false, onMyChannel),
+        MenuRow("Profile", Icons.Default.Person, false, onProfile),
+        MenuRow("Settings", Icons.Default.Settings, false, onSettings),
+        MenuRow("About & updates", Icons.Default.Info, false, onAbout),
+        MenuRow("Log out", Icons.AutoMirrored.Filled.ExitToApp, true, onSignOut)
+    )
+    Column(
+        Modifier
+            .width(260.dp)
+            .shadow(18.dp, shape)
+            .clip(shape)
+            .background(scheme.surfaceContainerHigh)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), shape)
+            .padding(10.dp)
+    ) {
+        // Staggered entrance: every row eases in a little after the one above it.
+        @Composable
+        fun stagger(index: Int): Pair<Float, Float> {
+            val t by androidx.compose.animation.core.animateFloatAsState(
+                if (open) 1f else 0f,
+                androidx.compose.animation.core.tween(280, delayMillis = if (open) 70 + index * 45 else 0),
+                label = "menu-row"
+            )
+            return t to (1f - t)
+        }
+        val (ha, hb) = stagger(0)
+        Row(
+            Modifier.fillMaxWidth().graphicsLayer { alpha = ha; translationY = -18f * hb }.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(scheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+                if (!profile?.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(profile?.avatarUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    Icon(Icons.Default.Person, null, tint = scheme.onSurfaceVariant)
+                }
+            }
+            Column {
+                Text(profile?.name ?: "Account", style = MaterialTheme.typography.titleSmallEmphasized, color = scheme.onSurface, maxLines = 1)
+                profile?.slug?.takeIf { it.isNotBlank() }?.let {
+                    Text("kick.com/$it", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 10.dp).height(1.dp)
+                .background(scheme.outlineVariant.copy(alpha = 0.5f))
+        )
+        rows.forEachIndexed { i, r ->
+            val (a, b) = stagger(i + 1)
+            KdsPressableSurface(
+                onClick = { onDismiss(); r.run() },
+                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = a; translationY = -18f * b },
+                shape = RoundedCornerShape(18.dp),
+                color = Color.Transparent,
+                pressedScale = 0.97f
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(r.icon, null, tint = if (r.danger) scheme.error else scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                    Text(
+                        r.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (r.danger) scheme.error else scheme.onSurface
+                    )
+                }
             }
         }
     }

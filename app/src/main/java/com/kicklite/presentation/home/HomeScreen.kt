@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -122,6 +123,16 @@ fun HomeScreen(
         }
     }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
+    // Back closes an opened category first instead of leaving the app.
+    androidx.activity.compose.BackHandler(enabled = selectedCategory != null) { selectedCategory = null }
+    val prefsVm: com.kicklite.presentation.settings.DataSaverViewModel = hiltViewModel()
+    val topRefresh by prefsVm.prefs.topRefresh.collectAsState()
+    val topLanguage by prefsVm.prefs.topLanguage.collectAsState()
+    var menuOpen by remember { mutableStateOf(false) }
+    val glass = com.kicklite.designsystem.components.LocalGlassStrength.current
+    val pageBlur by androidx.compose.animation.core.animateDpAsState(
+        if (menuOpen) (18f * glass).dp else 0.dp, androidx.compose.animation.core.tween(260), label = "page-blur"
+    )
     val categories = remember(state.streams) { state.streams.map { it.category.name }.distinct().filter { it.isNotBlank() }.take(12) }
     val shelfCategories = remember(state.streams) { buildHomeCategories(state.streams) }
     val visibleStreams = remember(state.streams, selectedCategory) {
@@ -224,12 +235,12 @@ fun HomeScreen(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
+                if (topLanguage) LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
                 if (state.isRefreshing) {
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         LoadingIndicator(Modifier.size(28.dp))
                     }
-                } else {
+                } else if (topRefresh) {
                     KdsActionPill {
                         KdsPillIconButton(
                             icon = Icons.Default.Refresh,
@@ -246,7 +257,8 @@ fun HomeScreen(
                 onProfile = onProfileClick,
                 onSettings = onSettingsClick,
                 onAbout = onAboutClick,
-                onSignOut = { authViewModel.signOut() }
+                onSignOut = { authViewModel.signOut() },
+                onMenuOpenChange = { menuOpen = it }
             )
             }
         }
@@ -267,7 +279,7 @@ fun HomeScreen(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(if (pageBlur > 0.dp) Modifier.blur(pageBlur) else Modifier),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
@@ -442,10 +454,12 @@ private fun AuthHeaderActions(
     onProfile: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onMenuOpenChange: (Boolean) -> Unit = {}
 ) {
     if (signedIn) {
         var open by remember { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(open) { onMenuOpenChange(open) }
         val state = remember { androidx.compose.animation.core.MutableTransitionState(false) }
         state.targetState = open
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -568,7 +582,7 @@ private fun AccountMenu(
             .width(260.dp)
             .shadow(18.dp, shape)
             .clip(shape)
-            .background(scheme.surfaceContainerHigh)
+            .background(com.kicklite.designsystem.components.glassColor(scheme.surfaceContainerHigh, 0.5f))
             .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), shape)
             .padding(10.dp)
     ) {

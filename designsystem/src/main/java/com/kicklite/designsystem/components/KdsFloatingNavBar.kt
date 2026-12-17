@@ -60,6 +60,16 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.shadow
 import com.kicklite.designsystem.tokens.KdsMotion
 
+/** 0f = solid surfaces, 1f = strongest frosted-glass look. Provided once at the app root. */
+val LocalGlassStrength = androidx.compose.runtime.compositionLocalOf { 0f }
+
+/** Surface colour that turns translucent as glass strength grows (the theme colour is kept). */
+@Composable
+fun glassColor(base: Color, minAlpha: Float = 0.55f): Color {
+    val g = LocalGlassStrength.current
+    return base.copy(alpha = 1f - (1f - minAlpha) * g)
+}
+
 /**
  * Floating pill navigation, modelled on the Claude app. Icons only. A soft highlight sits behind the
  * active tab. Press and hold anywhere on the pill and slide: the highlight glides with your finger, a
@@ -71,14 +81,16 @@ fun KdsFloatingNavBar(
     selectedTab: String,
     onTabSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    hapticsEnabled: Boolean = true
+    hapticsEnabled: Boolean = true,
+    showSearch: Boolean = true,
+    showFollowing: Boolean = true
 ) {
     val haptic = LocalHapticFeedback.current
-    val items = remember {
-        listOf(
+    val items = remember(showSearch, showFollowing) {
+        listOfNotNull(
             NavItem("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
-            NavItem("search", "Search", Icons.Filled.Search, Icons.Outlined.Search),
-            NavItem("following", "Following", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
+            NavItem("search", "Search", Icons.Filled.Search, Icons.Outlined.Search).takeIf { showSearch },
+            NavItem("following", "Following", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder).takeIf { showFollowing },
             NavItem("profile", "Profile", Icons.Filled.Person, Icons.Outlined.Person)
         )
     }
@@ -105,7 +117,7 @@ fun KdsFloatingNavBar(
                 .height(68.dp)
                 .shadow(14.dp, pill, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(pill)
-                .background(scheme.surfaceContainerHigh)
+                .background(glassColor(scheme.surfaceContainerHigh, 0.6f))
                 .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), pill)
                 .padding(horizontal = 8.dp, vertical = 8.dp)
                 .pointerInput(items.size, hapticsEnabled) {

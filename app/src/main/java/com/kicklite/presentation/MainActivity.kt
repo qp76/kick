@@ -207,9 +207,15 @@ class MainActivity : ComponentActivity() {
             ) {
                 val uiScale by dataSaverPrefs.uiScale.collectAsState()
                 val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                val glassOn by dataSaverPrefs.glass.collectAsState()
+                val glassStrength by dataSaverPrefs.glassStrength.collectAsState()
+                val navSearchOn by dataSaverPrefs.navSearch.collectAsState()
+                val navFollowingOn by dataSaverPrefs.navFollowing.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides
-                        androidx.compose.ui.unit.Density(baseDensity.density * uiScale / 100f, baseDensity.fontScale)
+                        androidx.compose.ui.unit.Density(baseDensity.density * uiScale / 100f, baseDensity.fontScale),
+                    com.kicklite.designsystem.components.LocalGlassStrength provides
+                        (if (glassOn) glassStrength / 100f else 0f)
                 ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -388,6 +394,8 @@ class MainActivity : ComponentActivity() {
                                             KdsFloatingNavBar(
                                                 selectedTab = selectedTab,
                                                 hapticsEnabled = hapticsEnabled,
+                                                showSearch = navSearchOn,
+                                                showFollowing = navFollowingOn,
                                                 onTabSelected = { destination ->
                                                     if (destination == "profile" && !navSignedIn) {
                                                         // Logged out: the Profile tab starts Kick login instead.

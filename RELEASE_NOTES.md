@@ -1,4 +1,4 @@
-- New app logo and launch animation
-- Navigation label bubble now appears instantly and sits exactly above the tab
-- Home: tap your avatar to pull down an account menu (My channel, Profile, Settings, About, Log out)
-- Home: roomier spacing between sections
+- App icon redrawn with proper spacing, matching the official Kick icon proportions
+- Back now closes an opened category instead of leaving the app
+- New Glass blur: frosted menus and navigation bar, and the page blurs behind the account menu
+- New Customize section in Settings: choose which tabs show in the navigation bar, the Home top-bar buttons and the glass strength

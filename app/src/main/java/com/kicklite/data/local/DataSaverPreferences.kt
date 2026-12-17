@@ -77,4 +77,34 @@ class DataSaverPreferences @Inject constructor(
     private val _uiScale = MutableStateFlow(prefs.getInt("ui_scale", 100))
     val uiScale: StateFlow<Int> = _uiScale.asStateFlow()
     fun setUiScale(v: Int) { _uiScale.value = v; prefs.edit().putInt("ui_scale", v).apply() }
+
+    /** Frosted-glass look for menus and the nav bar. */
+    private val _glass = MutableStateFlow(prefs.getBoolean("glass", true))
+    val glass: StateFlow<Boolean> = _glass.asStateFlow()
+    fun setGlass(v: Boolean) { _glass.value = v; prefs.edit().putBoolean("glass", v).apply() }
+
+    /** Glass strength 0..100. */
+    private val _glassStrength = MutableStateFlow(prefs.getInt("glass_strength", 60))
+    val glassStrength: StateFlow<Int> = _glassStrength.asStateFlow()
+    fun setGlassStrength(v: Int) { _glassStrength.value = v; prefs.edit().putInt("glass_strength", v).apply() }
+
+    private val _navSearch = MutableStateFlow(prefs.getBoolean("nav_search", true))
+    val navSearch: StateFlow<Boolean> = _navSearch.asStateFlow()
+    fun setNavSearch(v: Boolean) { _navSearch.value = v; prefs.edit().putBoolean("nav_search", v).apply() }
+
+    private val _navFollowing = MutableStateFlow(prefs.getBoolean("nav_following", true))
+    val navFollowing: StateFlow<Boolean> = _navFollowing.asStateFlow()
+    fun setNavFollowing(v: Boolean) { _navFollowing.value = v; prefs.edit().putBoolean("nav_following", v).apply() }
+
+    private val _topRefresh = MutableStateFlow(prefs.getBoolean("top_refresh", true))
+    val topRefresh: StateFlow<Boolean> = _topRefresh.asStateFlow()
+    fun setTopRefresh(v: Boolean) { _topRefresh.value = v; prefs.edit().putBoolean("top_refresh", v).apply() }
+
+    private val _topLanguage = MutableStateFlow(prefs.getBoolean("top_language", true))
+    val topLanguage: StateFlow<Boolean> = _topLanguage.asStateFlow()
+    fun setTopLanguage(v: Boolean) { _topLanguage.value = v; prefs.edit().putBoolean("top_language", v).apply() }
+
+    fun resetCustomization() {
+        setGlass(true); setGlassStrength(60); setNavSearch(true); setNavFollowing(true); setTopRefresh(true); setTopLanguage(true)
+    }
 }

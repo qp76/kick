@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -114,6 +119,19 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
         SwitchRow("Background play", "Keep audio going when the screen is off or the app is closed.", backgroundPlay, { dataSaverVm.prefs.setBackgroundPlay(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie7Sided)
     )
     val uiScale by dataSaverVm.prefs.uiScale.collectAsState()
+    val glass by dataSaverVm.prefs.glass.collectAsState()
+    val glassStrength by dataSaverVm.prefs.glassStrength.collectAsState()
+    val navSearch by dataSaverVm.prefs.navSearch.collectAsState()
+    val navFollowing by dataSaverVm.prefs.navFollowing.collectAsState()
+    val topRefresh by dataSaverVm.prefs.topRefresh.collectAsState()
+    val topLanguage by dataSaverVm.prefs.topLanguage.collectAsState()
+    val customizeRows = listOf(
+        SwitchRow("Glass blur", "Frosted, see-through menus and navigation bar, and the page blurs behind the account menu.", glass, { dataSaverVm.prefs.setGlass(it) }, Icons.Default.Palette, MaterialShapes.Flower),
+        SwitchRow("Search tab", "Show Search in the navigation bar.", navSearch, { dataSaverVm.prefs.setNavSearch(it) }, Icons.Default.Search, MaterialShapes.Clover4Leaf),
+        SwitchRow("Following tab", "Show Following in the navigation bar.", navFollowing, { dataSaverVm.prefs.setNavFollowing(it) }, Icons.Default.Favorite, MaterialShapes.Cookie9Sided),
+        SwitchRow("Refresh button", "Show the refresh button at the top of Home.", topRefresh, { dataSaverVm.prefs.setTopRefresh(it) }, Icons.Default.Refresh, MaterialShapes.Cookie7Sided),
+        SwitchRow("Language filter", "Show the language filter at the top of Home.", topLanguage, { dataSaverVm.prefs.setTopLanguage(it) }, Icons.Default.Settings, MaterialShapes.Cookie6Sided)
+    )
     val effectRows = listOf(
         SwitchRow("Launch animation", "Play the particle logo animation when the app opens.", launchAnimation, { dataSaverVm.prefs.setLaunchAnimation(it) }, Icons.Default.Palette, MaterialShapes.Flower)
     )
@@ -259,6 +277,27 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                             )
                         }
                     }
+                }
+            }
+            item {
+                SettingsSectionHeader("CUSTOMIZE")
+                SwitchGroup(customizeRows)
+                if (glass) {
+                    Spacer(Modifier.height(10.dp))
+                    KdsSegmentedItem(index = 0, count = 1) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Glass strength · $glassStrength%", style = MaterialTheme.typography.titleMediumEmphasized)
+                            androidx.compose.material3.Slider(
+                                value = glassStrength.toFloat(),
+                                onValueChange = { dataSaverVm.prefs.setGlassStrength((it / 5f).roundToInt() * 5) },
+                                valueRange = 0f..100f
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                androidx.compose.material3.TextButton(onClick = { dataSaverVm.prefs.resetCustomization() }) {
+                    Text("Reset customization")
                 }
             }
             item {

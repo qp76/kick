@@ -7,7 +7,23 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,7 +34,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -55,9 +70,9 @@ import androidx.compose.ui.unit.dp
 import com.kicklite.designsystem.tokens.KdsMotion
 
 /**
- * "Blob dock": a docked bar with rounded top corners. A single scalloped blob slides between tabs on
- * a bouncy spring and turns a notch every time it lands, carrying the active icon. Labels sit under
- * every icon; only the active one lights up.
+ * "Blob dock": a docked bar with rounded top corners. A scalloped blob sits behind the active icon.
+ * Press and hold anywhere on the bar and slide: the blob follows your finger, a tooltip with the tab
+ * name floats above it, and letting go opens that tab. A plain tap works the same way.
  */
 @Composable
 fun KdsFloatingNavBar(
@@ -77,7 +92,13 @@ fun KdsFloatingNavBar(
     }
     val selectedIndex = items.indexOfFirst { it.route == selectedTab }.coerceAtLeast(0)
     val scheme = MaterialTheme.colorScheme
+    var hovered by remember { mutableStateOf<Int?>(null) }
+    var showTip by remember { mutableStateOf(false) }
+    LaunchedEffect(hovered != null) {
+        if (hovered != null) { delay(160); showTip = true } else showTip = false
+    }
     val blobShape = MaterialShapes.Cookie9Sided.toShape()
+    val density = LocalDensity.current
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -87,14 +108,41 @@ fun KdsFloatingNavBar(
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(82.dp).padding(horizontal = 10.dp)
+            Modifier
+                .fillMaxWidth().height(82.dp).padding(horizontal = 10.dp)
+                .pointerInput(items.size, hapticsEnabled) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        fun indexAt(x: Float) = (x / size.width * items.size).toInt().coerceIn(0, items.size - 1)
+                        hovered = indexAt(down.position.x)
+                        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull() ?: break
+                            val idx = indexAt(change.position.x)
+                            if (idx != hovered) {
+                                hovered = idx
+                                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            change.consume()
+                        } while (change.pressed)
+                        val target = hovered
+                        hovered = null
+                        if (target != null) onTabSelected(items[target].route)
+                    }
+                }
         ) {
             val cell = maxWidth / items.size
             val blob = 50.dp
-            val x by animateDpAsState(cell * selectedIndex + (cell - blob) / 2, KdsMotion.spatial(), label = "blob-x")
+            val shown = hovered ?: selectedIndex
+            val x by animateDpAsState(cell * shown + (cell - blob) / 2, KdsMotion.spatial(), label = "blob-x")
             var turns by remember { mutableIntStateOf(0) }
-            LaunchedEffect(selectedIndex) { turns++ }
+            LaunchedEffect(shown) { turns++ }
             val rotation by animateFloatAsState(turns * 40f, KdsMotion.spatial(), label = "blob-rot")
+            val tipCenter by animateFloatAsState(
+                with(density) { (cell * shown + cell / 2 + 10.dp).toPx() },
+                spring(dampingRatio = 0.75f, stiffness = 500f), label = "tip-x"
+            )
 
             Box(
                 Modifier
@@ -107,8 +155,7 @@ fun KdsFloatingNavBar(
 
             Box(Modifier.fillMaxWidth().fillMaxHeight()) {
                 items.forEachIndexed { index, item ->
-                    val selected = index == selectedIndex
-                    val interaction = remember { MutableInteractionSource() }
+                    val selected = index == shown
                     val tint by animateColorAsState(
                         if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
                         KdsMotion.effects(), label = "nav-icon"
@@ -117,25 +164,25 @@ fun KdsFloatingNavBar(
                         if (selected) scheme.primary else scheme.onSurfaceVariant,
                         KdsMotion.effects(), label = "nav-label"
                     )
+                    val lift by animateFloatAsState(
+                        if (hovered == index) 1.12f else 1f, spring(0.6f, 500f), label = "nav-lift"
+                    )
                     Column(
                         Modifier
                             .offset(x = cell * index)
                             .width(cell)
                             .fillMaxHeight()
-                            .kdsPressScale(interaction, 0.92f)
-                            .selectable(
-                                selected = selected,
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Tab,
-                                onClick = {
-                                    if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onTabSelected(item.route)
-                                }
-                            ),
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                this.selected = index == selectedIndex
+                                onClick { onTabSelected(item.route); true }
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(Modifier.padding(top = 9.dp).size(blob), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.padding(top = 9.dp).size(blob).graphicsLayer { scaleX = lift; scaleY = lift },
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = if (selected) item.selectedIcon else item.icon,
                                 contentDescription = item.label,
@@ -150,6 +197,32 @@ fun KdsFloatingNavBar(
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Clip
+                        )
+                    }
+                }
+            }
+
+            val tipIndex = hovered
+            if (showTip && tipIndex != null) {
+                val gap = with(density) { 14.dp.roundToPx() }
+                Popup(
+                    popupPositionProvider = object : PopupPositionProvider {
+                        override fun calculatePosition(
+                            anchorBounds: IntRect, windowSize: IntSize,
+                            layoutDirection: LayoutDirection, popupContentSize: IntSize
+                        ) = IntOffset(
+                            (anchorBounds.left + tipCenter - popupContentSize.width / 2f).toInt()
+                                .coerceIn(8, windowSize.width - popupContentSize.width - 8),
+                            anchorBounds.top - popupContentSize.height - gap
+                        )
+                    }
+                ) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = scheme.inverseSurface, shadowElevation = 6.dp) {
+                        Text(
+                            items[tipIndex].label,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            color = scheme.inverseOnSurface,
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }

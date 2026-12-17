@@ -1,2 +1,3 @@
-- Removed the Level finder beta, the app is back to how it was before it
-- Player ambient glow, background effects on calm pages, interface size slider
+- New navigation bar: press and hold, then slide across the tabs, release to open one
+- A label bubble follows your finger while you slide, and the tab lifts as you hover it
+- Tapping a tab still works exactly as before

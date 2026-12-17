@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.kicklite.designsystem.components
 
 import androidx.compose.animation.animateColorAsState
@@ -23,10 +21,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,17 +45,11 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,14 +60,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.draw.shadow
 import com.kicklite.designsystem.tokens.KdsMotion
 
 /**
- * "Blob dock": a docked bar with rounded top corners. A scalloped blob sits behind the active icon.
- * Press and hold anywhere on the bar and slide: the blob follows your finger, a tooltip with the tab
- * name floats above it, and letting go opens that tab. A plain tap works the same way.
+ * Floating pill navigation, modelled on the Claude app. Icons only. A soft highlight sits behind the
+ * active tab. Press and hold anywhere on the pill and slide: the highlight glides with your finger, a
+ * bubble with the tab name appears instantly above it, and letting go opens that tab. A plain tap
+ * works the same way.
  */
 @Composable
 fun KdsFloatingNavBar(
@@ -93,23 +94,21 @@ fun KdsFloatingNavBar(
     val selectedIndex = items.indexOfFirst { it.route == selectedTab }.coerceAtLeast(0)
     val scheme = MaterialTheme.colorScheme
     var hovered by remember { mutableStateOf<Int?>(null) }
-    var showTip by remember { mutableStateOf(false) }
-    LaunchedEffect(hovered != null) {
-        if (hovered != null) { delay(160); showTip = true } else showTip = false
-    }
-    val blobShape = MaterialShapes.Cookie9Sided.toShape()
+    var lastHovered by remember { mutableStateOf(0) }
+    if (hovered != null) lastHovered = hovered!!
     val density = LocalDensity.current
+    val pill = RoundedCornerShape(36.dp)
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        color = scheme.surfaceContainer,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f))
-    ) {
+    Box(modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 14.dp)) {
         BoxWithConstraints(
             Modifier
-                .fillMaxWidth().height(82.dp).padding(horizontal = 10.dp)
+                .fillMaxWidth()
+                .height(68.dp)
+                .shadow(14.dp, pill, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(pill)
+                .background(scheme.surfaceContainerHigh)
+                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.45f), pill)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
                 .pointerInput(items.size, hapticsEnabled) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -133,98 +132,84 @@ fun KdsFloatingNavBar(
                 }
         ) {
             val cell = maxWidth / items.size
-            val blob = 50.dp
             val shown = hovered ?: selectedIndex
-            val x by animateDpAsState(cell * shown + (cell - blob) / 2, KdsMotion.spatial(), label = "blob-x")
-            var turns by remember { mutableIntStateOf(0) }
-            LaunchedEffect(shown) { turns++ }
-            val rotation by animateFloatAsState(turns * 40f, KdsMotion.spatial(), label = "blob-rot")
+            val x by animateDpAsState(cell * shown, spring(dampingRatio = 0.72f, stiffness = 420f), label = "hl-x")
+            val grow by animateFloatAsState(if (hovered != null) 1.08f else 1f, spring(0.6f, 500f), label = "hl-grow")
             val tipCenter by animateFloatAsState(
-                with(density) { (cell * shown + cell / 2 + 10.dp).toPx() },
-                spring(dampingRatio = 0.75f, stiffness = 500f), label = "tip-x"
+                with(density) { (cell * lastHovered + cell / 2 + 8.dp + 28.dp).toPx() },
+                spring(dampingRatio = 0.8f, stiffness = 600f), label = "tip-x"
             )
 
             Box(
                 Modifier
-                    .offset(x = x, y = 9.dp)
-                    .size(blob)
-                    .graphicsLayer { rotationZ = rotation }
-                    .clip(blobShape)
-                    .background(scheme.primary)
+                    .offset(x = x)
+                    .width(cell)
+                    .fillMaxHeight()
+                    .graphicsLayer { scaleX = grow; scaleY = grow }
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(scheme.primary.copy(alpha = 0.20f))
             )
 
-            Box(Modifier.fillMaxWidth().fillMaxHeight()) {
+            Row(Modifier.fillMaxSize()) {
                 items.forEachIndexed { index, item ->
                     val selected = index == shown
                     val tint by animateColorAsState(
-                        if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
-                        KdsMotion.effects(), label = "nav-icon"
-                    )
-                    val labelColor by animateColorAsState(
                         if (selected) scheme.primary else scheme.onSurfaceVariant,
-                        KdsMotion.effects(), label = "nav-label"
+                        tween(180), label = "nav-icon"
                     )
                     val lift by animateFloatAsState(
-                        if (hovered == index) 1.12f else 1f, spring(0.6f, 500f), label = "nav-lift"
+                        if (hovered == index) 1.18f else 1f, spring(0.55f, 500f), label = "nav-lift"
                     )
-                    Column(
+                    Box(
                         Modifier
-                            .offset(x = cell * index)
-                            .width(cell)
+                            .weight(1f)
                             .fillMaxHeight()
                             .semantics(mergeDescendants = true) {
                                 role = Role.Tab
                                 this.selected = index == selectedIndex
                                 onClick { onTabSelected(item.route); true }
                             },
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            Modifier.padding(top = 9.dp).size(blob).graphicsLayer { scaleX = lift; scaleY = lift },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (selected) item.selectedIcon else item.icon,
-                                contentDescription = item.label,
-                                modifier = Modifier.size(24.dp),
-                                tint = tint
-                            )
-                        }
-                        Text(
-                            item.label,
-                            modifier = Modifier.padding(top = 3.dp),
-                            color = labelColor,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon else item.icon,
+                            contentDescription = item.label,
+                            modifier = Modifier.size(26.dp).graphicsLayer { scaleX = lift; scaleY = lift },
+                            tint = tint
                         )
                     }
                 }
             }
 
-            val tipIndex = hovered
-            if (showTip && tipIndex != null) {
-                val gap = with(density) { 14.dp.roundToPx() }
-                Popup(
-                    popupPositionProvider = object : PopupPositionProvider {
-                        override fun calculatePosition(
-                            anchorBounds: IntRect, windowSize: IntSize,
-                            layoutDirection: LayoutDirection, popupContentSize: IntSize
-                        ) = IntOffset(
-                            (anchorBounds.left + tipCenter - popupContentSize.width / 2f).toInt()
-                                .coerceIn(8, windowSize.width - popupContentSize.width - 8),
-                            anchorBounds.top - popupContentSize.height - gap
-                        )
-                    }
+            // The popup window stays composed so it opens instantly; it is zero-size while hidden.
+            val gap = with(density) { 12.dp.roundToPx() }
+            Popup(
+                popupPositionProvider = object : PopupPositionProvider {
+                    override fun calculatePosition(
+                        anchorBounds: IntRect, windowSize: IntSize,
+                        layoutDirection: LayoutDirection, popupContentSize: IntSize
+                    ) = IntOffset(
+                        (anchorBounds.left + tipCenter - popupContentSize.width / 2f).toInt()
+                            .coerceIn(8, (windowSize.width - popupContentSize.width - 8).coerceAtLeast(8)),
+                        anchorBounds.top - popupContentSize.height - gap
+                    )
+                }
+            ) {
+                AnimatedVisibility(
+                    visible = hovered != null,
+                    enter = fadeIn(tween(90)) + scaleIn(spring(0.6f, 700f), initialScale = 0.6f),
+                    exit = fadeOut(tween(110)) + scaleOut(tween(110), targetScale = 0.8f)
                 ) {
-                    Surface(shape = RoundedCornerShape(16.dp), color = scheme.inverseSurface, shadowElevation = 6.dp) {
-                        Text(
-                            items[tipIndex].label,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                            color = scheme.inverseOnSurface,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                    Text(
+                        items[lastHovered].label,
+                        modifier = Modifier
+                            .shadow(8.dp, RoundedCornerShape(18.dp))
+                            .background(scheme.inverseSurface, RoundedCornerShape(18.dp))
+                            .padding(horizontal = 20.dp, vertical = 11.dp),
+                        color = scheme.inverseOnSurface,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
                 }
             }
         }

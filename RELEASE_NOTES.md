@@ -1,3 +1,3 @@
-- New navigation bar: press and hold, then slide across the tabs, release to open one
-- A label bubble follows your finger while you slide, and the tab lifts as you hover it
-- Tapping a tab still works exactly as before
+- Redesigned navigation: a floating pill with a gliding highlight, like the Claude app
+- Hold and slide across the tabs, the name bubble now appears instantly
+- The downloadable file is now named app-release.apk

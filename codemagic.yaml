@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.10 FLOW
+    name: Kick Lite - Android APK • 1.0.11 GLIDE
     max_build_duration: 60
 
     environment:

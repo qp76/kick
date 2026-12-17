@@ -1,4 +1,4 @@
-name: Android build • 1.0.10 FLOW
+name: Android build • 1.0.11 GLIDE
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
       KICK_API_BASE_URL: https://api.kick.com/
       KICK_OAUTH_GATEWAY_URL: https://kick.boy82102.workers.dev
       KICK_CLIENT_ID: ${{ vars.KICK_CLIENT_ID }}
-      APP_BUILD_LABEL: 1.0.10 FLOW
+      APP_BUILD_LABEL: 1.0.11 GLIDE
       ANDROID_HOME: /usr/local/lib/android/sdk
       ENABLE_R8: 'false'
     steps:
@@ -63,7 +63,7 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build installable release APK — 1.0.10 FLOW
+      - name: Build installable release APK — 1.0.11 GLIDE
         run: |
           echo "Building $APP_BUILD_LABEL"
           gradle --no-daemon clean assembleRelease
@@ -84,15 +84,15 @@ jobs:
           grep -q "package: name='com.kicklite'" apk-badging.txt
           unzip -t "$SOURCE_APK" >/dev/null
           unzip -l "$SOURCE_APK" | grep -E 'classes[0-9]*\.dex' >/dev/null
-          cp "$SOURCE_APK" Kick-Lite-Alpha-1.0.1.apk
-          sha256sum Kick-Lite-Alpha-1.0.1.apk
-          ls -lh Kick-Lite-Alpha-1.0.1.apk
+          cp "$SOURCE_APK" app-release.apk
+          sha256sum app-release.apk
+          ls -lh app-release.apk
 
       - name: Upload the one installable APK
         uses: actions/upload-artifact@v4
         with:
           name: kick-lite-alpha-1.0.1
-          path: Kick-Lite-Alpha-1.0.1.apk
+          path: app-release.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release (feeds the in-app updater)
@@ -104,8 +104,7 @@ jobs:
           set -euo pipefail
           LABEL="$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')"
           TAG="v$(echo "$LABEL" | cut -d' ' -f1)"
-          APK="Kick-Lite-$(echo "$LABEL" | tr ' ' '-').apk"
-          cp Kick-Lite-Alpha-1.0.1.apk "$APK"
+          APK="app-release.apk"
           NOTES="RELEASE_NOTES.md"; test -f "$NOTES" || echo "Bug fixes and improvements." > "$NOTES"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber

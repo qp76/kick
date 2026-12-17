@@ -1,4 +1,5 @@
-- App icon redrawn with proper spacing, matching the official Kick icon proportions
-- Back now closes an opened category instead of leaving the app
-- New Glass blur: frosted menus and navigation bar, and the page blurs behind the account menu
-- New Customize section in Settings: choose which tabs show in the navigation bar, the Home top-bar buttons and the glass strength
+- Background effects now use real snowflake, sakura and star images
+- Stars are yellow and shine on and off while they fall
+- Effects sit behind the content on Home, Following, Search and the player, never over stream cards
+- Portrait player redesigned: 16:9 video, stream info, then a rounded chat panel
+- Chat badges are back: broadcaster, moderator, VIP, OG, founder, verified, subscriber, gifter and staff

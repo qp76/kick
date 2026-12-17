@@ -2,6 +2,8 @@
 
 package com.kicklite.presentation.player
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -168,6 +170,8 @@ fun PlayerScreenWithStream(
             ),
             label = "ambientPulse"
         )
+        val fxVm: com.kicklite.presentation.settings.DataSaverViewModel = hiltViewModel()
+        val fxKind by fxVm.prefs.backgroundEffect.collectAsState()
         if (!state.isFullscreen) {
             Box(
                 modifier = Modifier
@@ -180,6 +184,7 @@ fun PlayerScreenWithStream(
                         )
                     )
             )
+            com.kicklite.presentation.shared.AmbientEffect(fxKind)
         }
         when {
             state.isPipMode -> {
@@ -491,7 +496,8 @@ fun PlayerScreenWithStream(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .weight(1f)
+                                        .aspectRatio(16f / 9f)
+                                        .background(Color.Black)
                                 ) {
                                     VideoPlayer(
                                         streamUrl = state.streamUrl,
@@ -584,7 +590,7 @@ fun PlayerScreenWithStream(
                                 // Chat slides completely below the player when dismissed.
                                 AnimatedVisibility(
                                     visible = portraitChatVisible,
-                                    modifier = Modifier.fillMaxWidth().weight(2f),
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
                                     enter = slideInVertically(
                                         animationSpec = KdsMotion.spatial()
                                     ) { fullHeight -> fullHeight } + fadeIn(animationSpec = KdsMotion.effects()),
@@ -596,7 +602,10 @@ fun PlayerScreenWithStream(
                                         chatMessages = state.chatMessages,
                                         pinnedMessage = state.pinnedMessage,
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
-                                        modifier = Modifier.fillMaxSize(),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
                                         onClose = {
                                             portraitChatVisible = false
                                             viewModel.setChatEnabled(false)

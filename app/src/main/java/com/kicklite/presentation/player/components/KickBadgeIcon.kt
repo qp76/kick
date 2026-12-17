@@ -42,6 +42,12 @@ private object BadgeAssets {
 @Composable
 fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String? = null) {
     val context = LocalContext.current
+    val drawn = remember(type) { type.startsWith("subgifter") || type in BUILT_IN_ART }
+    val hasAsset = remember(type) { BadgeAssets.has(context, type) }
+    if (drawn && imageUrl == null && !hasAsset) {
+        Canvas(modifier = modifier) { drawLookalike(type) }
+        return
+    }
     val assetFile = remember(type) {
         if (BadgeAssets.has(context, type)) BadgeAssets.fileFor(context, type) else null
     }
@@ -72,6 +78,8 @@ fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String?
 }
 
 fun isKnownBadge(type: String): Boolean = type.isNotBlank()
+
+private val BUILT_IN_ART = setOf("broadcaster", "moderator", "vip", "og", "founder", "verified", "subscriber", "sub_gifter", "staff")
 
 private val KNOWN_BADGES = setOf(
     "trainwreckstv", "broadcaster", "moderator", "vip", "og", "founder", "verified",
@@ -127,7 +135,7 @@ private fun DrawScope.drawLookalike(type: String) {
                 5.4f to 21.5f, 7.2f to 14f, 1.5f to 9f, 9f to 8.5f),
             Color(0xFF3DDC12)
         )
-        "sub_gifter" -> {
+        "sub_gifter", "subgifter", "subgifter25", "subgifter50", "subgifter100", "subgifter200" -> {
             drawRoundRect(Color(0xFF8E4DFF), size = size, cornerRadius = CornerRadius(5f * u))
             drawLine(Color.White, Offset(12f * u, 6f * u), Offset(12f * u, 18f * u), 2.6f * u, StrokeCap.Round)
             drawLine(Color.White, Offset(6f * u, 12f * u), Offset(18f * u, 12f * u), 2.6f * u, StrokeCap.Round)

@@ -194,7 +194,7 @@ fun HomeScreen(
         )
     }
 
-    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(modifier = modifier.fillMaxSize()) {
         // ── Top bar: brand, language pill, grouped actions ──
         Row(
             Modifier

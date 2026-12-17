@@ -416,6 +416,10 @@ class MainActivity : ComponentActivity() {
                                 },
                             ) { _ ->
                         Box(Modifier.fillMaxSize()) {
+                        val behindEffect by dataSaverPrefs.backgroundEffect.collectAsState()
+                        if (currentRoute == "home" || currentRoute == "following" || currentRoute == "search") {
+                            com.kicklite.presentation.shared.AmbientEffect(behindEffect)
+                        }
                         NavHost(
                             navController = navController,
                             startDestination = "home",

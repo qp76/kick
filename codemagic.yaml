@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.13 VIBE
+    name: Kick Lite - Android APK • 1.0.14 SHINE
     max_build_duration: 60
 
     environment:

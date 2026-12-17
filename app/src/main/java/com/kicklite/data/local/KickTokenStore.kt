@@ -17,10 +17,35 @@ class KickTokenStore @Inject constructor(
 
     fun getAccessToken(): String? = _accessToken.value
 
+    fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
+
+    /** Epoch millis when the access token stops working, or 0 when unknown. */
+    fun expiresAtMillis(): Long = prefs.getLong(KEY_EXPIRES_AT, 0L)
+
+    /** Saves a token typed in by hand (no refresh token, unknown expiry). */
     fun saveAccessToken(token: String) {
         val clean = token.trim()
         if (clean.isEmpty()) return
-        prefs.edit().putString(KEY_ACCESS_TOKEN, clean).apply()
+        prefs.edit()
+            .putString(KEY_ACCESS_TOKEN, clean)
+            .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_EXPIRES_AT)
+            .apply()
+        _accessToken.value = clean
+    }
+
+    /** Saves the result of a sign-in or a refresh. A missing refresh token keeps the old one. */
+    fun saveTokens(accessToken: String, refreshToken: String?, expiresInSeconds: Long) {
+        val clean = accessToken.trim()
+        if (clean.isEmpty()) return
+        val editor = prefs.edit().putString(KEY_ACCESS_TOKEN, clean)
+        if (!refreshToken.isNullOrBlank()) editor.putString(KEY_REFRESH_TOKEN, refreshToken.trim())
+        if (expiresInSeconds > 0) {
+            editor.putLong(KEY_EXPIRES_AT, System.currentTimeMillis() + expiresInSeconds * 1000L)
+        } else {
+            editor.remove(KEY_EXPIRES_AT)
+        }
+        editor.apply()
         _accessToken.value = clean
     }
 
@@ -31,5 +56,7 @@ class KickTokenStore @Inject constructor(
 
     companion object {
         private const val KEY_ACCESS_TOKEN = "access_token"
+        private const val KEY_REFRESH_TOKEN = "refresh_token"
+        private const val KEY_EXPIRES_AT = "expires_at"
     }
 }

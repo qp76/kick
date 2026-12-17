@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,6 +27,7 @@ fun PlayerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showChat by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
     // Load channel data when screen opens
     LaunchedEffect(channelSlug) {
@@ -162,55 +165,33 @@ fun PlayerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Chat overlay (positioned on the right side)
+                // Chat is a bottom sheet in portrait and a compact side panel in landscape.
                 if (!state.isFullscreen) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.CenterEnd
+                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                        contentAlignment = if (isPortrait) Alignment.BottomCenter else Alignment.CenterEnd
                     ) {
                         ChatOverlay(
                             chatMessages = state.chatMessages,
                             isVisible = showChat && state.isChatEnabled,
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            onClose = { 
-                                showChat = false
-                                viewModel.setChatEnabled(false)
-                            }
+                            modifier = if (isPortrait) Modifier.fillMaxWidth().fillMaxHeight(0.44f)
+                                else Modifier.width(320.dp).height(420.dp),
+                            onClose = { showChat = false }
                         )
                     }
 
-                    // Chat toggle button
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.BottomEnd
-                    ) {
-                        if (state.chatMessages.isNotEmpty() && state.isChatEnabled) {
-                            ChatToggleButton(
-                                isVisible = showChat,
-                                onClick = { showChat = !showChat },
-                                modifier = Modifier.align(Alignment.BottomEnd)
-                            )
-                        }
-                    }
-
-                    // Center "Show Chat" button when chat is disabled
-                    if (!state.isChatEnabled) {
+                    if (state.chatMessages.isNotEmpty() && !showChat) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(bottom = 72.dp),
-                            contentAlignment = Alignment.Center
+                            modifier = Modifier.fillMaxSize().padding(bottom = if (isPortrait) 18.dp else 16.dp, end = if (isPortrait) 0.dp else 16.dp),
+                            contentAlignment = if (isPortrait) Alignment.BottomCenter else Alignment.BottomEnd
                         ) {
-                            Button(onClick = { 
-                                viewModel.setChatEnabled(true)
-                                showChat = true
-                            }) {
-                                Text(stringResource(R.string.show_chat))
-                            }
+                            ChatToggleButton(
+                                isVisible = false,
+                                onClick = {
+                                    viewModel.setChatEnabled(true)
+                                    showChat = true
+                                }
+                            )
                         }
                     }
                 }

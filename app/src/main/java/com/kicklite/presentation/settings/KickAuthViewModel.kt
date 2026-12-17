@@ -1,38 +1,45 @@
 package com.kicklite.presentation.settings
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.kicklite.data.local.KickTokenStore
 import com.kicklite.data.remote.KickOAuthManager
+import com.kicklite.data.repository.KickAccountRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 @HiltViewModel
 class KickAuthViewModel @Inject constructor(
-    private val tokenStore: KickTokenStore,
-    private val oauthManager: KickOAuthManager
+    private val account: KickAccountRepository,
+    private val oauthManager: KickOAuthManager,
+    private val enhancer: com.kicklite.data.remote.EnhancerEmotes,
+    private val channelDetails: com.kicklite.domain.usecase.GetChannelDetailsUseCase
 ) : ViewModel() {
-    val configured = tokenStore.accessToken
-        .map { !it.isNullOrBlank() }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = !tokenStore.getAccessToken().isNullOrBlank()
-        )
+    val signedIn = account.signedIn
+    val profile = account.profile
+    val status = oauthManager.status
+
+    suspend fun badges(username: String) = enhancer.userBadges(username)
+
+    /** Banner of the signed-in user's channel from the public channel page (the API often omits it). */
+    suspend fun bannerFor(slug: String): String? = try {
+        val r = channelDetails(slug).first {
+            it is com.kicklite.domain.common.Resource.Success || it is com.kicklite.domain.common.Resource.Error
+        }
+        val d = r.data
+        d?.bannerImage?.src?.takeIf { it.isNotBlank() } ?: d?.offlineBannerImage?.src?.takeIf { it.isNotBlank() }
+    } catch (_: Exception) { null }
+
+    fun clearStatus() = oauthManager.clearStatus()
 
     fun startLogin(context: android.content.Context): Boolean = oauthManager.startLogin(context)
 
     fun handleCallback(context: android.content.Context, uri: android.net.Uri): Boolean =
         oauthManager.handleCallback(context, uri)
 
-    fun saveToken(token: String) {
-        tokenStore.saveAccessToken(token)
-    }
+    fun refreshProfile() = account.refreshProfile()
 
-    fun clearToken() {
-        tokenStore.clear()
+    fun signOut() {
+        account.signOut()
+        oauthManager.clearStatus()
     }
 }

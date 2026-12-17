@@ -3,6 +3,7 @@
     <string name="app_name">Kick Lite</string>
     <string name="home_title">Popüler Yayınlar</string>
     <string name="viewers">%d izleyici</string>
+    <string name="viewers_watching">%1$s izleyici</string>
     <string name="follow">Takip et</string>
     <string name="following">Takip ediliyor</string>
     <string name="live">CANLI</string>
@@ -133,4 +134,6 @@
     <string name="nav_home">Ana sayfa</string>
     <string name="nav_search">Ara</string>
     <string name="nav_following">Takip edilenler</string>
+    <string name="settings_account_section_title">Hesap</string>
+    <string name="settings_playback_data_section_title">Oynatma ve veri</string>
 </resources>

@@ -63,6 +63,7 @@ import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -330,41 +331,51 @@ fun ChatComposer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable { pickerOpen = !pickerOpen; if (pickerOpen) focusManager.clearFocus() },
-                contentAlignment = Alignment.Center
+            val outline = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+            Row(
+                Modifier.weight(1f).heightIn(min = 46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, outline, RoundedCornerShape(14.dp))
+                    .padding(start = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    if (pickerOpen) Icons.Rounded.Keyboard else Icons.Rounded.EmojiEmotions,
-                    contentDescription = "Emotes",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            TextField(
-                value = field,
-                onValueChange = { if (it.text.length <= 500) field = it },
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                placeholder = { Text(if (replyTo != null) "Reply to ${replyTo.sender.username}" else "Send a message") },
-                singleLine = true,
-                shape = CircleShape,
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() })
-            )
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
-                    .clickable(enabled = !sending && field.text.isNotBlank()) { submit() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                else Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.Shield, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = field,
+                        onValueChange = { if (it.text.length <= 500) field = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { submit() }),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (field.text.isEmpty()) {
+                        Text(
+                            if (replyTo != null) "Reply to ${replyTo.sender.username}" else "Send a message",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (field.text.isNotBlank()) {
+                    IconButton(onClick = { submit() }, enabled = !sending, modifier = Modifier.size(40.dp)) {
+                        if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                    }
+                }
+                IconButton(
+                    onClick = { pickerOpen = !pickerOpen; if (pickerOpen) focusManager.clearFocus() },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        if (pickerOpen) Icons.Rounded.Keyboard else Icons.Rounded.EmojiEmotions,
+                        contentDescription = "Emotes",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

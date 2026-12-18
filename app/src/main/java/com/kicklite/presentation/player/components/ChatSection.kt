@@ -30,6 +30,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.kicklite.designsystem.components.KdsActionPill
@@ -87,6 +93,7 @@ fun ChatSection(
     pinnedMessage: ChatMessage? = null,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    viewerCount: Int? = null,
     settingsViewModel: ChatSettingsViewModel = hiltViewModel(),
     composerViewModel: ChatComposerViewModel = hiltViewModel()
 ) {
@@ -116,6 +123,8 @@ fun ChatSection(
     }
     var dismissedPinId by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var showAppearance by remember { mutableStateOf(false) }
+    val activityIsland by prefs.activityIsland.collectAsStateWithLifecycle()
 
     // Newest message first (the list is drawn with reverseLayout, so index 0 is the bottom)
     val visible = remember(chatMessages, hideCommands, hideBots, mutedSet) {
@@ -163,74 +172,31 @@ fun ChatSection(
     }
 
     if (showSettings) {
-        ChatSettingsDialog(prefs = prefs, onDismiss = { showSettings = false })
+        ChatSettingsHub(
+            onDismiss = { showSettings = false },
+            onAppearance = { showSettings = false; showAppearance = true }
+        )
+    }
+    if (showAppearance) {
+        ChatAppearanceSheet(prefs = prefs, onDismiss = { showAppearance = false })
     }
 
     Surface(
         modifier = modifier.animateContentSize(KdsMotion.spatial()),
-        shape = KdsShape.sheet,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = androidx.compose.ui.graphics.RectangleShape,
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Box(Modifier.fillMaxWidth().padding(top = 9.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.width(34.dp).height(4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outlineVariant))
-                }
-                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(channelName, style = MaterialTheme.typography.titleLargeEmphasized, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.error))
-                            Text("LIVE CHAT  ·  " + chatMessages.size, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        }
-                    }
-                    // Compact pill: chat settings + close, grouped
-                    KdsActionPill {
-                        KdsPillIconButton(
-                            icon = Icons.Filled.Tune,
-                            contentDescription = "Chat settings",
-                            onClick = { showSettings = true }
-                        )
-                        if (onClose != null) {
-                            KdsPillIconButton(
-                                icon = Icons.Filled.Close,
-                                contentDescription = "Close chat",
-                                onClick = onClose
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (pinnedMessage != null && pinnedMessage.id != dismissedPinId) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
-                        .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("\uD83D\uDCCC", fontSize = 14.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        ChatMessageItem(
-                            message = pinnedMessage,
-                            textSize = textSize,
-                            showBadges = showBadges,
-                            emoteScale = emoteScale,
-                            animate = animate
-                        )
-                    }
-                    IconButton(onClick = { dismissedPinId = pinnedMessage.id }, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Dismiss pinned message",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+            if (activityIsland) {
+                ActivityIsland(
+                    messages = chatMessages,
+                    pinned = pinnedMessage?.takeIf { it.id != dismissedPinId },
+                    onDismissPinned = { dismissedPinId = pinnedMessage?.id },
+                    textSize = textSize,
+                    showBadges = showBadges,
+                    emoteScale = emoteScale,
+                    animate = animate
+                )
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -247,7 +213,7 @@ fun ChatSection(
                         reverseLayout = true,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(when (spacing) { 0 -> 1.dp; 1 -> 6.dp; else -> 12.dp })
+                        verticalArrangement = Arrangement.spacedBy(when (spacing) { 0 -> 1.dp; 1 -> 5.dp; else -> 11.dp })
                     ) {
                         items(visible, key = { it.id }, contentType = { "chat_message" }) { message ->
                             val replyOwner = parseReply(message.metadata)?.first
@@ -271,11 +237,11 @@ fun ChatSection(
                                         .clip(shape)
                                         .background(
                                             if (toMe) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f)
+                                            else Color.Transparent
                                         )
                                         .then(if (toMe) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                                         .combinedClickable(onClick = {}, onLongClick = { menuFor = message.id })
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
                                 )
                                 androidx.compose.material3.DropdownMenu(
                                     expanded = menuFor == message.id,
@@ -347,13 +313,83 @@ fun ChatSection(
                 replyTo = replyTarget,
                 onClearReply = { replyTarget = null }
             )
+            ChatStatsRow(
+                viewerCount = viewerCount,
+                onCommunity = { showAppearance = false },
+                onSettings = { showSettings = true }
+            )
+        }
+    }
+}
+
+private fun compactCount(n: Int): String = when {
+    n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000f)
+    n >= 10_000 -> "${n / 1000}K"
+    n >= 1_000 -> String.format(java.util.Locale.US, "%.1fK", n / 1000f)
+    else -> n.toString()
+}
+
+private val KickGreen = Color(0xFF53FC18)
+
+@Composable
+private fun ChatStatsRow(viewerCount: Int?, onCommunity: () -> Unit, onSettings: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.People, null, tint = KickGreen, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            viewerCount?.let { compactCount(it) } ?: "-",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onCommunity) {
+            Icon(Icons.Filled.Groups, "Community", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = onSettings) {
+            Icon(Icons.Filled.Settings, "Chat settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
+private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Chat settings", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") }
+            }
+            Spacer(Modifier.height(6.dp))
+            HubRow(Icons.Filled.Person, "Chat appearance", onAppearance)
+        }
+    }
+}
+
+@Composable
+private fun HubRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatAppearanceSheet(prefs: ChatPreferences, onDismiss: () -> Unit) {
     val spacing by prefs.spacing.collectAsStateWithLifecycle()
     val textSize by prefs.textSize.collectAsStateWithLifecycle()
     val showBadges by prefs.showBadges.collectAsStateWithLifecycle()
@@ -361,70 +397,118 @@ private fun ChatSettingsDialog(prefs: ChatPreferences, onDismiss: () -> Unit) {
     val showTimestamps by prefs.showTimestamps.collectAsStateWithLifecycle()
     val hideCommands by prefs.hideCommands.collectAsStateWithLifecycle()
     val hideBots by prefs.hideBots.collectAsStateWithLifecycle()
+    val island by prefs.activityIsland.collectAsStateWithLifecycle()
     val sizes = listOf(13f, 15f, 17f, 20f)
-    val sizeLabels = listOf("Small", "Default", "Large", "Larger")
     val sizeIndex = sizes.indices.minByOrNull { kotlin.math.abs(sizes[it] - textSize) } ?: 1
 
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Chat Appearance", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
+                Text("Chat appearance", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Font size", style = MaterialTheme.typography.titleSmall)
-                androidx.compose.material3.Slider(
-                    value = sizeIndex.toFloat(),
-                    onValueChange = { prefs.setTextSize(sizes[it.toInt().coerceIn(0, 3)]) },
-                    valueRange = 0f..3f,
-                    steps = 2
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    sizeLabels.forEachIndexed { i, l ->
-                        Text(
-                            l,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (i == sizeIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                Segmented(
+                    labels = listOf("Aa", "Aa", "Aa", "Aa"),
+                    fontSizes = listOf(12f, 15f, 18f, 22f),
+                    selected = sizeIndex
+                ) { prefs.setTextSize(sizes[it]) }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Message spacing", style = MaterialTheme.typography.titleSmall)
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf("Tight", "Medium", "Loose").forEachIndexed { i, label ->
-                        val on = i == spacing
-                        Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(50))
-                                .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { prefs.setSpacing(i) }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
+                Segmented(labels = listOf("Tight", "Medium", "Loose"), selected = spacing) { prefs.setSpacing(it) }
             }
             SettingSwitch("Timestamps", showTimestamps, prefs::setShowTimestamps)
+            SettingSwitch("Activity island", island, prefs::setActivityIsland)
             SettingSwitch("Show badges", showBadges, prefs::setShowBadges)
             SettingSwitch("Animated emotes", animateEmotes, prefs::setAnimateEmotes)
             SettingSwitch("Hide !commands", hideCommands, prefs::setHideCommands)
             SettingSwitch("Hide bots", hideBots, prefs::setHideBots)
+        }
+    }
+}
+
+@Composable
+private fun Segmented(labels: List<String>, selected: Int, fontSizes: List<Float>? = null, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(50))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSelect(i) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    fontSize = (fontSizes?.get(i) ?: 14f).sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+/** Collapsible card on top of the chat: most active chatters + the pinned message when expanded. */
+@Composable
+private fun ActivityIsland(
+    messages: List<ChatMessage>,
+    pinned: ChatMessage?,
+    onDismissPinned: () -> Unit,
+    textSize: Float,
+    showBadges: Boolean,
+    emoteScale: Float,
+    animate: Boolean
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val top = remember(messages.size / 10) {
+        messages.groupingBy { it.sender.username }.eachCount().entries.sortedByDescending { it.value }.take(3)
+    }
+    if (top.isEmpty() && pinned == null) return
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).animateContentSize(KdsMotion.spatial()),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(Modifier.clickable { expanded = !expanded }) {
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    top.forEachIndexed { i, e ->
+                        Text("${i + 1} ${e.key} ${e.value}", style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                Icon(
+                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    if (expanded) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (expanded && pinned != null) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.weight(1f)) {
+                        ChatMessageItem(pinned, textSize = textSize, showBadges = showBadges, emoteScale = emoteScale, animate = animate)
+                    }
+                    IconButton(onClick = onDismissPinned, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Filled.Close, "Dismiss pinned message", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(34.dp).height(4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outlineVariant))
+            }
         }
     }
 }
@@ -448,7 +532,7 @@ private fun formatTime(createdAt: String): String = try {
     val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
     parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
     val date = parser.parse(createdAt.take(19))
-    java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(date!!)
+    java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(date!!)
 } catch (e: Exception) {
     ""
 }
@@ -486,7 +570,7 @@ fun ChatMessageItem(
     if (reply != null) {
         Column(modifier = itemModifier) {
             Text(
-                text = "\u21A9 ${reply.first}: ${reply.second}",
+                text = "Replying to ${reply.first}: ${reply.second}",
                 fontSize = (textSize * 0.8f).sp,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -535,7 +619,7 @@ private fun buildChatText(
         }
         if (showBadges) {
             for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {
-                if (!isKnownBadge(b.type)) continue
+                if (!isRenderableBadge(b.type, b.imageUrl, b.level ?: b.type.toIntOrNull())) continue
                 val key = "b_${b.type.lowercase().replace('-', '_')}_${b.level ?: b.count ?: 0}_$badgeIndex"
                 appendInlineContent(key, "[badge]")
                 append(" ")
@@ -543,7 +627,7 @@ private fun buildChatText(
                     inline[key] = InlineTextContent(
                         Placeholder(badgeSize, badgeSize, PlaceholderVerticalAlign.Center)
                     ) {
-                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize(), b.imageUrl)
+                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize(), b.imageUrl, b.level ?: b.type.toIntOrNull())
                     }
                 }
             }

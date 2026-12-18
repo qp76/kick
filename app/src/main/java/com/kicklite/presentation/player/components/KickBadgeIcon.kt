@@ -40,8 +40,26 @@ private object BadgeAssets {
  * (that is how you plug in Kick's original artwork); otherwise a lookalike is drawn in code.
  */
 @Composable
-fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String? = null) {
+fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String? = null, level: Int? = null) {
     val context = LocalContext.current
+    val resolved = remember(type, imageUrl, level) {
+        imageUrl?.takeIf { it.startsWith("https://") }
+            ?: level?.takeIf { it > 0 }?.let { KickBadgeCatalog.levelUrl(it) }
+            ?: KickBadgeCatalog.collectibleUrl(type)
+    }
+    if (resolved != null) {
+        SubcomposeAsyncImage(
+            model = ImageRequest.Builder(context).data(resolved)
+                .apply { if (resolved.endsWith(".svg", true)) decoderFactory(SvgDecoder.Factory()) }
+                .build(),
+            contentDescription = type,
+            modifier = modifier,
+            loading = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
+            error = { Canvas(modifier = Modifier.fillMaxSize()) { drawLookalike(type) } },
+            success = { SubcomposeAsyncImageContent() }
+        )
+        return
+    }
     val drawn = remember(type) { type.startsWith("subgifter") || type in BUILT_IN_ART }
     val hasAsset = remember(type) { BadgeAssets.has(context, type) }
     if (drawn && imageUrl == null && !hasAsset) {
@@ -78,6 +96,15 @@ fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String?
 }
 
 fun isKnownBadge(type: String): Boolean = type.isNotBlank()
+
+/** True when we can show something real: an image from the payload, a level, a collectible, or a drawn role. */
+fun isRenderableBadge(type: String, imageUrl: String?, level: Int?): Boolean {
+    if (type.isBlank()) return false
+    if (!imageUrl.isNullOrBlank() || (level ?: 0) > 0) return true
+    if (KickBadgeCatalog.collectibleUrl(type) != null) return true
+    val t = type.lowercase().replace('-', '_').replace(' ', '_')
+    return t.startsWith("subgifter") || t.startsWith("sub_gifter") || t in BUILT_IN_ART || t == "mod" || t == "gifter" || t == "top_gifter"
+}
 
 private val BUILT_IN_ART = setOf("broadcaster", "moderator", "vip", "og", "founder", "verified", "subscriber", "sub_gifter", "staff")
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kick Lite — a fast, native Android client for Kick</title>
+<meta name="description" content="Kick Lite is a fast, good-looking native Android client for Kick with live previews, hold-and-slide navigation, glass blur, picture-in-picture and in-app updates.">
+<meta name="theme-color" content="#030804">
+<meta property="og:title" content="Kick Lite">
+<meta property="og:description" content="A fast, native Android client for Kick.">
+<meta property="og:image" content="assets/banner.png">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>.fxopts img,.fxopts svg{width:24px;height:24px}.slides{position:absolute;inset:0;overflow:hidden}.slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}.fxopts{display:flex;flex-direction:column}.dots{display:flex;gap:8px}.dot{width:10px;height:10px;border:0;border-radius:6px;padding:0}</style>
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<div class="aurora"></div>
+<canvas id="fx"></canvas>
+
+<nav>
+  <b><img src="assets/logo.png" alt=""><span>Kick Lite</span></b>
+  <a class="l" href="#features">Features</a>
+  <a class="l" href="#nav">Navigation</a>
+  <a class="l" href="#style">Style</a>
+  <a class="l" href="#install">Install</a>
+  <a class="btn" href="https://github.com/qp76/kick/releases/latest">Download</a>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="pill"><i></i><span id="pillv">Open source · Android</span></span>
+      <h1>Kick, but <span class="shine">lighter</span> and smoother.</h1>
+      <p class="lead">A fast, native Android client for Kick with live previews on Home, a hold-and-slide navigation pill, glass blur and a player that feels right in portrait and fullscreen.</p>
+      <div class="cta">
+        <a class="btn" id="dl" href="https://github.com/qp76/kick/releases/latest">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+          Download APK
+        </a>
+        <a class="btn ghost" href="https://github.com/qp76/kick">View on GitHub</a>
+      </div>
+      <div class="chips"><span class="chip">Jetpack Compose</span><span class="chip">Material 3 Expressive</span><span class="chip">Media3</span><span class="chip">Official Kick API</span></div>
+      <p class="ver" id="ver"></p>
+    </div>
+    <div class="stage">
+      <div class="halo"></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="slides" id="slides">
+            <img class="slide on" src="assets/shot1.webp" alt="Kick Lite home screen" draggable="false">
+            <img class="slide" src="assets/shot2.webp" alt="Kick Lite categories and creators" draggable="false">
+          </div>
+        </div>
+      </div>
+      <div class="dots" id="dots" role="tablist" aria-label="Screenshots"><button class="dot on" aria-label="Home"></button><button class="dot" aria-label="Categories"></button></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="features"><div class="wrap">
+  <div class="rv"><div class="eyebrow">Features</div><h2>Everything you expect, nothing you don't.</h2><p class="sub">Built from scratch for Android with fluid motion and the official Kick API.</p></div>
+  <div class="grid">
+    <div class="feat rv"><div class="ico"><i></i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9.5v5l4.2-2.5z" fill="currentColor"/></svg></div><h3>Live previews</h3><p>A muted live preview plays right on Home, just like the official app.</p></div>
+    <div class="feat rv"><div class="ico"><i></i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg></div><h3>Smart player</h3><p>Quality inside an HD button, tappable LIVE pill, swipe for brightness and volume, picture-in-picture and background play.</p></div>
+    <div class="feat rv"><div class="ico"><i></i><svg viewBox="0 0 24 24"><path d="M21 11.5a8 8 0 0 1-11.6 7.1L4 20l1.2-4.4A8 8 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></svg></div><h3>Live chat with badges</h3><p>Kick emotes, coloured names and role badges for broadcasters, moderators, VIPs, OGs, founders and subs.</p></div>
+    <div class="feat rv"><div class="ico"><i></i><svg viewBox="0 0 24 24"><path d="M12 3l5.7 5.8a8 8 0 1 1-11.4 0z"/><path d="M9 14.5a3.2 3.2 0 0 0 2.4 2.5"/></svg></div><h3>Glass blur</h3><p>Translucent menus and bar, and the page blurs behind your account menu. You choose the strength.</p></div>
+    <div class="feat rv"><div class="ico"><i></i><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4"/><path d="M4 15v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2"/></svg></div><h3>In-app updates</h3><p>New versions are announced with a notification and installed without leaving the app.</p></div>
+    <div class="feat rv"><div class="ico"><i></i><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></div><h3>Make it yours</h3><p>Material You, colour presets, pure black, interface size, and which tabs and buttons you see.</p></div>
+  </div>
+</div></section>
+
+<section id="nav"><div class="wrap split">
+  <div class="rv">
+    <div class="eyebrow">Navigation</div><h2>Hold. Slide. Let go.</h2>
+    <p class="sub">The floating pill works like a tiny joystick. Press and hold, slide to another tab and a bubble shows where you'll land. Release to open it. A normal tap still works too.</p>
+    <div class="steps">
+      <div class="step"><div><b>Press and hold</b><br><span style="color:var(--mut)">anywhere on the pill</span></div></div>
+      <div class="step"><div><b>Slide to a tab</b><br><span style="color:var(--mut)">the highlight glides with your finger</span></div></div>
+      <div class="step"><div><b>Release</b><br><span style="color:var(--mut)">and the page slides in</span></div></div>
+    </div>
+  </div>
+  <div class="panel rv"><div class="pilldemo" id="pd"><div class="ptip" id="ptip">Home</div><div class="pbar"><div class="phl" id="phl"></div>
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
+    <div class="eyebrow" style="margin-top:26px">Account menu</div><h3 style="font-size:26px;margin:8px 0">Pull it down</h3>
+    <p class="sub" style="font-size:16px">Tap your avatar on Home and a menu springs down with My channel, Profile, Settings, About &amp; updates and Log out.</p></div>
+</div></section>
+
+<section id="style"><div class="wrap split">
+  <div class="panel rv"><div class="eyebrow">Atmosphere</div><h3 style="font-size:26px;margin:8px 0">Snow, sakura and shining stars</h3>
+    <p class="sub" style="font-size:16px">Soft falling effects live behind the content, never over the stream. Plus a particle launch animation when the app opens.</p>
+    <div class="fxrow"><img src="assets/fx_snow.png" alt=""><img src="assets/fx_sakura.png" alt=""><img src="assets/fx_star.png" alt=""></div></div>
+  <div class="rv"><div class="eyebrow">Style</div><h2>Dark green, done properly.</h2>
+    <p class="sub">A near-black green palette inspired by Kick, with Material You and presets if you want something else.</p>
+    <div class="swatches"><div class="sw" style="background:#53fc18"></div><div class="sw" style="background:#00e65a"></div><div class="sw" style="background:#7c4dff"></div><div class="sw" style="background:#ff4db8"></div><div class="sw" style="background:#29b6f6"></div><div class="sw" style="background:#ffd54a"></div><div class="sw" style="background:#050805"></div></div></div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <div class="rv"><div class="eyebrow">Install</div><h2>Up and running in a minute.</h2>
+    <p class="sub">Download <code>app-release.apk</code> from the latest release, open it and allow installs from your browser if Android asks.</p>
+    <div class="cta"><a class="btn" id="dl2" href="https://github.com/qp76/kick/releases/latest">Get the latest APK</a><a class="btn ghost" href="https://github.com/qp76/kick#readme">Read the README</a></div>
+    <div class="panel" id="notes" style="display:none"><div class="eyebrow" id="nv"></div><div class="notes" id="nn"></div></div>
+  </div>
+</div></section>
+
+<section><div class="wrap rv">
+  <div class="eyebrow">Made by</div><h2>People and a little AI.</h2>
+  <div class="contrib">
+    <a class="person" href="https://github.com/qp76"><img src="https://github.com/qp76.png" alt="qp76"><div><b>Nord</b><small>Creator · @qp76</small></div></a>
+    <div class="person"><img src="assets/logo.png" alt="Claude" style="background:#050805;padding:6px"><div><b>Claude</b><small>AI pair programmer · Anthropic</small></div></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Kick Lite is an unofficial, community project and is not affiliated with Kick.<br>
+Released under the <a href="https://github.com/qp76/kick/blob/main/LICENSE">GPL-3.0 license</a> · Launch animation adapted from <a href="https://github.com/MuwMx/YumaPlayer">YumaPlayer</a>.</div></footer>
+
+<div class="fxpick" id="fxpick">
+  <div class="fxopts" id="fxopts">
+    <button data-k="mix" aria-label="Mix"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span>Mix</span></button>
+    <button data-k="snow" aria-label="Snow"><img src="assets/fx_snow.png" alt=""><span>Snow</span></button>
+    <button data-k="sakura" aria-label="Sakura"><img src="assets/fx_sakura.png" alt=""><span>Sakura</span></button>
+    <button data-k="star" aria-label="Stars"><img src="assets/fx_star.png" alt=""><span>Stars</span></button>
+    <button data-k="off" aria-label="Off"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.3 6.3l11.4 11.4"/></svg><span>Off</span></button>
+  </div>
+  <button class="fab" id="fab" aria-label="Background effect"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></button>
+</div>
+<script src="main.js?v=4"></script>
+</body>
+</html>

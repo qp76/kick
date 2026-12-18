@@ -48,7 +48,8 @@ fun Context.findActivity(): Activity? = when (this) {
 }
 
 fun enterPictureInPictureMode(context: Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    val pipAllowed = context.getSharedPreferences("data_saver", Context.MODE_PRIVATE).getBoolean("pip_enabled", true)
+    if (pipAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val activity = context.findActivity()
         if (activity != null) {
             val aspectRatio = Rational(16, 9)

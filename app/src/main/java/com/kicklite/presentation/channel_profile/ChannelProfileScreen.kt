@@ -1,5 +1,11 @@
 package com.kicklite.presentation.channel_profile
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -83,7 +89,7 @@ fun ChannelProfileScreen(
                             enabled = !uiState.isFollowLoading,
                             modifier = Modifier
                                 .padding(end = 8.dp)
-                                .height(32.dp),
+                                .height(42.dp),
                             colors = if (uiState.isFollowed) {
                                 ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -92,7 +98,7 @@ fun ChannelProfileScreen(
                             } else {
                                 ButtonDefaults.buttonColors()
                             },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp)
                         ) {
                             if (uiState.isFollowLoading) {
                                 CircularProgressIndicator(
@@ -137,6 +143,8 @@ fun ChannelProfileScreen(
                     channelDetails = uiState.channelDetails,
                     isLoading = uiState.isLoadingChannel,
                     error = uiState.channelError,
+                    isFollowed = uiState.isFollowed,
+                    onFollowClick = { viewModel.toggleFollowStatus() },
                     onLiveStreamClick = onLiveStreamClick
                 )
             }
@@ -147,7 +155,8 @@ fun ChannelProfileScreen(
                     KdsSegmentedControl(
                         options = listOf(
                             stringResource(R.string.channel_tab_videos),
-                            stringResource(R.string.channel_tab_clips)
+                            stringResource(R.string.channel_tab_clips),
+                            "About"
                         ),
                         selectedIndex = selectedTab,
                         onSelectionChanged = { selectedTab = it },
@@ -177,7 +186,7 @@ fun ChannelProfileScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(200.dp),
+                                    .aspectRatio(16f / 9f),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator()
@@ -233,6 +242,29 @@ fun ChannelProfileScreen(
                                     onVideoClick(video.id.toString())
                                 }
                             )
+                        }
+                    }
+                }
+            } else if (selectedTab == 2) {
+                item {
+                    val d = uiState.channelDetails
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("About ${d?.user?.username ?: username}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            d?.user?.bio?.takeIf { it.isNotBlank() } ?: "This channel hasn't added a bio yet.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (d != null) {
+                            Text("${"%,d".format(d.followersCount)} followers", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            if (d.verified) Text("Verified channel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (d.isAffiliate) Text("Kick affiliate", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (d.subscriptionEnabled) "Subscriptions enabled" else "Subscriptions not enabled", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -401,7 +433,7 @@ private fun SimpleChoiceChip(
     label: String
 ) {
     // Use Kick brand green when selected
-    val containerColor = if (selected) com.kicklite.ui.theme.KickGreen else MaterialTheme.colorScheme.surfaceVariant
+    val containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val contentColor = if (selected) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         modifier = Modifier.clickable { onClick() },
@@ -429,7 +461,7 @@ private fun ClipItem(
         modifier = modifier
             .fillMaxWidth()
             .let { if (onClick != null) it.clickable { onClick() } else it },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -527,24 +559,22 @@ private fun ChannelProfileHeader(
     channelDetails: ChannelDetails?,
     isLoading: Boolean,
     error: String?,
+    isFollowed: Boolean = false,
+    onFollowClick: () -> Unit = {},
     onLiveStreamClick: (ChannelDetails) -> Unit = {}
 ) {
     when {
         isLoading -> {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp),
+                modifier = Modifier.fillMaxWidth().height(250.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         }
         error != null -> {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -555,237 +585,200 @@ private fun ChannelProfileHeader(
             }
         }
         channelDetails != null -> {
-            Column {
-                // Banner Image
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp)
-                ) {
-                    if (channelDetails.bannerImage?.src != null) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(channelDetails.bannerImage.src)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = stringResource(R.string.channel_banner_content_description),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
-                                        )
-                                    )
+            val isLive = channelDetails.livestream?.isLive == true
+            val context = LocalContext.current
+            val bannerUrl = channelDetails.bannerImage?.src?.takeIf { it.isNotBlank() }
+                ?: channelDetails.offlineBannerImage?.src?.takeIf { it.isNotBlank() }
+            Column(Modifier.fillMaxWidth().animateContentSize()) {
+                // Banner with the avatar overlapping its bottom edge.
+                Box(Modifier.fillMaxWidth()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surfaceContainerHigh)
                                 )
+                            )
+                    ) {
+                        if (!bannerUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context).data(bannerUrl).crossfade(true).build(),
+                                contentDescription = stringResource(R.string.channel_banner_content_description),
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(0f to Color.Transparent, 1f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f))
+                            )
                         )
+                    }
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).offset(y = 52.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        com.kicklite.designsystem.components.KdsShapedAvatar(isLive = isLive, size = 104.dp) {
+                            if (!channelDetails.user.profilePic.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context).data(channelDetails.user.profilePic).crossfade(true).build(),
+                                    contentDescription = stringResource(R.string.profile_picture_content_description),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Default.Person,
+                                    contentDescription = stringResource(R.string.default_profile_icon_description),
+                                    modifier = Modifier.align(Alignment.Center).size(42.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (isLive) {
+                            Text(
+                                stringResource(R.string.live),
+                                modifier = Modifier
+                                    .offset(y = 9.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(MaterialTheme.colorScheme.tertiary)
+                                    .padding(horizontal = 12.dp, vertical = 3.dp),
+                                color = MaterialTheme.colorScheme.onTertiary,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                 }
 
-                // Profile Info
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 66.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Profile Picture with Live Indicator
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clickable {
-                                if (channelDetails.livestream?.isLive == true) {
-                                    onLiveStreamClick(channelDetails)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // Live border (kırmızı çerçeve)
-                        if (channelDetails.livestream?.isLive == true) {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Red)
-                                    .padding(3.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surface),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (channelDetails.user.profilePic != null) {
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(LocalContext.current)
-                                                .data(channelDetails.user.profilePic)
-                                                .crossfade(true)
-                                                .build(),
-                                            contentDescription = stringResource(R.string.profile_picture_content_description),
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(CircleShape),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    } else {
-                                        Icon(
-                                            Icons.Default.Person,
-                                            contentDescription = stringResource(R.string.default_profile_icon_description),
-                                            modifier = Modifier.size(40.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (channelDetails.user.profilePic != null) {
-                                    AsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(channelDetails.user.profilePic)
-                                            .crossfade(true)
-                                            .build(),
-                                        contentDescription = stringResource(R.string.profile_picture_content_description),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(CircleShape),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                } else {
-                                    Icon(
-                                        Icons.Default.Person,
-                                        contentDescription = stringResource(R.string.default_profile_icon_description),
-                                        modifier = Modifier.size(40.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                        
-                        // Live yazısı
-                        if (channelDetails.livestream?.isLive == true) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .offset(y = (-5).dp)
-                                    .background(
-                                        Color.Red,
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.live),
-                                    color = Color.White,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    // Channel Info
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = channelDetails.user.username,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
+                            color = MaterialTheme.colorScheme.onBackground,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        
-                        if (channelDetails.user.bio?.isNotBlank() == true) {
-                            Text(
-                                text = channelDetails.user.bio,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                        if (channelDetails.verified) {
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = stringResource(R.string.verified_label),
+                                modifier = Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary).padding(3.dp),
+                                tint = MaterialTheme.colorScheme.onTertiary
                             )
                         }
-
-                        // Live status indicator
-                        if (channelDetails.livestream?.isLive == true) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .background(Color.Red, CircleShape)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.channel_live_now),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color.Red
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(
-                                            R.string.viewers,
-                                            channelDetails.livestream?.viewerCount ?: 0
-                                        ),
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                
-                                Button(
-                                    onClick = { 
-                                        onLiveStreamClick(channelDetails)
-                                    },
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color.Red,
-                                        contentColor = Color.White
-                                    )
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.watch_live_stream),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                    }
+                    Text(
+                        text = stringResource(R.string.followers_count, channelDetails.followersCount),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (channelDetails.user.bio?.isNotBlank() == true) {
+                        Text(
+                            text = channelDetails.user.bio,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("https://kick.com/${channelDetails.slug}")
+                                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                     )
                                 }
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.padding(top = 8.dp)
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
+                            )
                         ) {
-                            Text(
-                                text = stringResource(R.string.followers_count, channelDetails.followersCount),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary
+                            Icon(Icons.Default.Star, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Subscribe", fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = onFollowClick,
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFollowed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (isFollowed) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                             )
-                            
-                            if (channelDetails.verified) {
+                        ) {
+                            Icon(if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isFollowed) "Following" else "Follow", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                if (isLive) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            val thumb = channelDetails.livestream?.thumbnail?.src
+                            Box(
+                                Modifier.width(120.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            ) {
+                                if (!thumb.isNullOrBlank()) {
+                                    AsyncImage(model = thumb, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                }
                                 Text(
-                                    text = stringResource(R.string.verified_label),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    stringResource(R.string.live),
+                                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                                        .clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.tertiary)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    color = MaterialTheme.colorScheme.onTertiary,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    channelDetails.livestream?.sessionTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.channel_live_now),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    stringResource(R.string.viewers, channelDetails.livestream?.viewerCount ?: 0),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Button(onClick = { onLiveStreamClick(channelDetails) }, shape = CircleShape) {
+                                Text(stringResource(R.string.watch_live_stream), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -815,8 +808,8 @@ private fun VideoItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             // Video Thumbnail
@@ -908,7 +901,7 @@ private fun VideoItem(
                             
                             // Progress bar  
                             val progressColor = if (isCompleted) {
-                                Color(0xFF4CAF50) // Green for completed videos
+                                Color(0xFF79A69A) // Green for completed videos
                             } else {
                                 Color(0xFFFF0000) // Red for in-progress videos
                             }
@@ -934,7 +927,7 @@ private fun VideoItem(
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp),
                             shape = CircleShape,
-                            color = Color(0xFF4CAF50),
+                            color = Color(0xFF79A69A),
                             shadowElevation = 2.dp
                         ) {
                             Icon(

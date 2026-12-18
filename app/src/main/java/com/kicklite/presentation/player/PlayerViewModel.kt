@@ -47,7 +47,6 @@ class PlayerViewModel @Inject constructor(
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
-    private var chatRefreshJob: Job? = null
     private var chatHistoryJob: Job? = null
     private var liveStatusJob: Job? = null
     private var currentChannelId: Long? = null
@@ -57,7 +56,6 @@ class PlayerViewModel @Inject constructor(
     private var socketJob: Job? = null
     @Volatile private var socketConnected = false
     private var chatroomId: Long? = null
-    private val socketBuffer = java.util.concurrent.ConcurrentLinkedQueue<ChatMessage>()
     
     init {
         // Load saved quality preference
@@ -106,18 +104,19 @@ class PlayerViewModel @Inject constructor(
             error = null
         )
         
-        // Load real channel details to get playback URL  
-        // Use lowercase username for API call
-        val username = stream.channel.username.lowercase()
-        println("DEBUG: Stream channel username: ${stream.channel.username}, using: $username")
-        loadChannelDetails(username)
-        
-        // Load chat (only if enabled)
+        // Reset the previous room/socket BEFORE starting async channel loading.
+        // Otherwise a fast channel-details response can set chatroomId and then be
+        // erased by resetChatState(), leaving the first chat view disconnected.
         resetChatState()
+
+        // Load real channel details to get playback URL.
+        val username = stream.channel.username.lowercase()
+        loadChannelDetails(username)
+
+        // Load history independently; realtime starts as soon as channel metadata
+        // provides the chatroom ID and does not wait for history to finish.
         if (_state.value.isChatEnabled) {
             loadChatHistory(stream.channel.id)
-            // Start auto refresh for chat
-            startChatAutoRefresh(stream.channel.id)
         }
         
         // Start auto refresh for live status
@@ -148,6 +147,13 @@ class PlayerViewModel @Inject constructor(
                                 isPlaying = true, // Auto-start playback
                                 error = null
                             )
+                            // The chatroom ID is separate from the channel ID. Resolve it from
+                            // channel metadata so live chat still connects when history is empty
+                            // (for example, a quiet or newly opened chat).
+                            channel.chatroomId?.let { roomId ->
+                                chatroomId = roomId
+                                if (_state.value.isChatEnabled) ensureSocket()
+                            }
                             println("DEBUG: Auto-starting playback")
                             
                             // Load available qualities
@@ -194,7 +200,6 @@ class PlayerViewModel @Inject constructor(
         socketJob?.cancel()
         socketJob = null
         socketConnected = false
-        socketBuffer.clear()
     }
 
     private fun appendChatMessages(newOnes: List<ChatMessage>) {
@@ -207,29 +212,28 @@ class PlayerViewModel @Inject constructor(
         _state.value = _state.value.copy(chatMessages = (current + fresh).takeLast(chatPrefs.effectiveMaxMessages()))
     }
 
-    // Live chat over WebSocket; messages are batched every 250ms so busy chats stay smooth
+    // Live chat is delivered event-by-event over the WebSocket
     private fun ensureSocket() {
         val room = chatroomId ?: return
         if (socketJob != null) return
         val job = viewModelScope.launch {
             launch {
-                chatSocket.connect(room).collect { ev ->
+                val channelId = _state.value.stream?.channel?.id
+            ?: _state.value.channelDetails?.user?.id
+            ?: room
+        chatSocket.connect(room, channelId).collect { ev ->
                     when (ev) {
                         is KickChatSocket.Event.Connected -> socketConnected = true
                         is KickChatSocket.Event.Disconnected -> socketConnected = false
-                        is KickChatSocket.Event.Message -> socketBuffer.add(ev.message)
+                        is KickChatSocket.Event.Message -> appendChatMessages(listOf(ev.message))
                         is KickChatSocket.Event.Pinned -> _state.value = _state.value.copy(pinnedMessage = ev.message)
                     }
                 }
             }
-            while (true) {
-                delay(chatPrefs.batchDelayMs())
-                val batch = generateSequence { socketBuffer.poll() }.toList()
-                if (batch.isNotEmpty()) appendChatMessages(batch)
-            }
+            kotlinx.coroutines.awaitCancellation()
         }
         socketJob = job
-        // If the socket collector exits unexpectedly, allow a later history refresh to reconnect it.
+        // The socket flow owns reconnects; completion only clears the job reference.
         job.invokeOnCompletion {
             socketConnected = false
             if (socketJob === job) socketJob = null
@@ -484,25 +488,13 @@ class PlayerViewModel @Inject constructor(
         }
     }
     
-    private fun startChatAutoRefresh(channelId: Long) {
-        // Cancel previous refresh job if exists
-        chatRefreshJob?.cancel()
-        currentChannelId = channelId
-        
-        chatRefreshJob = viewModelScope.launch {
-            while (coroutineContext[Job]?.isActive == true && currentChannelId == channelId) {
-                // Keep a low-frequency history fallback running even when the socket claims to
-                // be connected: some mobile networks silently stall long-lived WebSockets.
-                delay(5000)
-                loadChatHistory(channelId)
-            }
-        }
-    }
-    
+    /**
+     * The websocket is the live delivery path. Do not poll chat history on a timer:
+     * polling creates visible bursts and duplicates the event stream. History is
+     * loaded once on entry; the socket reconnect loop owns subsequent delivery.
+     */
     private fun stopChatAutoRefresh() {
         stopSocket()
-        chatRefreshJob?.cancel()
-        chatRefreshJob = null
         currentChannelId = null
     }
 
@@ -513,14 +505,18 @@ class PlayerViewModel @Inject constructor(
         _state.value = _state.value.copy(isChatEnabled = enabled)
         val channelId = _state.value.stream?.channel?.id
         if (!enabled) {
-            // Stop refreshing and clear messages to reduce memory
+            // Stop live delivery and clear retained messages while chat is hidden.
             stopChatAutoRefresh()
+            chatHistoryJob?.cancel()
+            chatHistoryJob = null
             _state.value = _state.value.copy(chatMessages = emptyList())
         } else if (channelId != null) {
-            // Re-load and resume auto refresh
-            resetChatState()
+            // Reconnect realtime immediately when chat becomes visible. History is
+            // a one-time backfill and must never gate the live event stream.
+            isFirstChatLoad = true
+            latestMessageTimestamp = null
+            if (chatroomId != null) ensureSocket()
             loadChatHistory(channelId)
-            startChatAutoRefresh(channelId)
         }
     }
     

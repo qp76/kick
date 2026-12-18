@@ -3,6 +3,7 @@
     <string name="app_name">Kick Lite</string>
     <string name="home_title">Popular Streams</string>
     <string name="viewers">%d viewers</string>
+    <string name="viewers_watching">%1$s watching</string>
     <string name="follow">Follow</string>
     <string name="following">Following</string>
     <string name="live">LIVE</string>
@@ -125,6 +126,7 @@
     <string name="settings_theme_section_title">Appearance</string>
     <string name="settings_theme_section_description">Pick how the app should look.</string>
     <string name="settings_theme_option_auto">Match device setting</string>
+    <string name="settings_theme_option_auto_short">Match device</string>
     <string name="settings_theme_option_auto_description">Switches between light and dark based on your device preference.</string>
     <string name="settings_theme_option_light">Light</string>
     <string name="settings_theme_option_light_description">Always use the light theme.</string>

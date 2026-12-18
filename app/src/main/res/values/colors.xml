@@ -3,8 +3,8 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="kick_green">#FF53FC18</color>
-    <color name="kick_dark">#FF0B0E0C</color>
-    <color name="kick_gray">#FF151A17</color>
+    <color name="kick_dark">#FF030A04</color>
+    <color name="kick_gray">#FF0D180E</color>
     
     <!-- Theme colors -->
     <color name="green_primary">#FF53FC18</color>

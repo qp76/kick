@@ -307,6 +307,69 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         null
     }
 
+    /** Tolerant badge reader: any array whose key contains "badge", in identity, sender or message root. */
+    private fun collectBadges(vararg holders: JSONObject?): List<ChatBadge> {
+        val out = ArrayList<ChatBadge>()
+        for (h in holders) {
+            if (h == null) continue
+            val keys = h.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (!key.contains("badge", ignoreCase = true)) continue
+                val arr = h.optJSONArray(key) ?: continue
+                for (i in 0 until arr.length()) {
+                    val item = arr.opt(i)
+                    val badge = when (item) {
+                        is JSONObject -> parseBadge(item)
+                        is String -> item.takeIf { it.isNotBlank() }?.let { ChatBadge(type = it, text = it) }
+                        else -> null
+                    } ?: continue
+                    if (out.none { it.type.equals(badge.type, true) && it.imageUrl == badge.imageUrl && it.count == badge.count }) {
+                        out.add(badge)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    private fun firstString(o: JSONObject, vararg keys: String): String {
+        for (k in keys) {
+            val v = o.opt(k)
+            if (v is String && v.isNotBlank()) return v
+        }
+        return ""
+    }
+
+    private fun findImage(o: JSONObject): String? {
+        for (k in listOf("image_url", "imageUrl", "image", "src", "url", "icon", "svg")) {
+            when (val v = o.opt(k)) {
+                is String -> if (v.startsWith("https://")) return v
+                is JSONObject -> findImage(v)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun parseBadge(b: JSONObject): ChatBadge? {
+        if (b.has("selected") && !b.optBoolean("selected", true)) return null
+        val meta = b.optJSONObject("metadata")
+        val name = firstString(b, "type", "badge_type", "name", "slug", "key", "id").ifBlank { firstString(b, "text", "title") }
+        if (name.isBlank()) return null
+        var count: Int? = null
+        for (k in listOf("count", "months", "tier", "level", "value")) {
+            if (b.has(k)) { val n = b.optInt(k, -1); if (n >= 0) { count = n; break } }
+        }
+        val lvl = meta?.optInt("level", 0)?.takeIf { it > 0 }
+        if (count == null) count = lvl
+        val text = firstString(b, "text", "title", "name")
+        val numericText = text.toIntOrNull()
+        var level = lvl
+        if (level == null && (name.equals("level", true) || name.contains("level", true))) level = numericText ?: count
+        if (level == null && name.toIntOrNull() != null) level = name.toInt()
+        return ChatBadge(type = name, text = text.ifBlank { name }, count = count, imageUrl = findImage(b), level = level)
+    }
+
     private fun parseMessageObject(o: JSONObject): ChatMessage? {
         val id = o.optString("id")
         if (id.isBlank()) return null
@@ -314,42 +377,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         if (type != "message" && type != "reply") return null
         val sender = o.optJSONObject("sender") ?: return null
         val identity = sender.optJSONObject("identity")
-        val badges = ArrayList<ChatBadge>()
-        // Legacy channel roles (moderator/VIP/OG/subscriber/gifter) and v2
-        // global/collectable badges are separate lists in Kick's payload.
-        identity?.optJSONArray("badges")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val badge = arr.optJSONObject(i) ?: continue
-                badges.add(
-                    ChatBadge(
-                        type = badge.optString("type"),
-                        text = badge.optString("text"),
-                        count = if (badge.has("count")) badge.optInt("count") else null
-                    )
-                )
-            }
-        }
-        identity?.optJSONArray("badges_v2")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val badge = arr.optJSONObject(i) ?: continue
-                if (badge.has("selected") && !badge.optBoolean("selected", true)) continue
-                val name = badge.optString("name").ifBlank { badge.optString("badge_type") }
-                if (name.isBlank()) continue
-                val level = badge.optJSONObject("metadata")?.optInt("level")?.takeIf { it > 0 }
-                val image = badge.optString("image_url").takeIf { it.startsWith("https://") }
-                if (badges.none { it.type.equals(name, ignoreCase = true) && it.imageUrl == image }) {
-                    badges.add(
-                        ChatBadge(
-                            type = name,
-                            text = name,
-                            count = level,
-                            imageUrl = image,
-                            level = level
-                        )
-                    )
-                }
-            }
-        }
+        val badges = collectBadges(identity, sender, o)
         val metadata = o.opt("metadata")?.takeIf { it != JSONObject.NULL }?.toString()
         return ChatMessage(
             id = id,

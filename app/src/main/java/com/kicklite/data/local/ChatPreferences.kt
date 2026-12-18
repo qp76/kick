@@ -71,6 +71,10 @@ class ChatPreferences @Inject constructor(
     val showTimestamps: StateFlow<Boolean> = _showTimestamps.asStateFlow()
     fun setShowTimestamps(v: Boolean) { _showTimestamps.value = v; prefs.edit().putBoolean(TIMES, v).apply() }
 
+    private val _activityIsland = MutableStateFlow(prefs.getBoolean(ISLAND, true))
+    val activityIsland: StateFlow<Boolean> = _activityIsland.asStateFlow()
+    fun setActivityIsland(v: Boolean) { _activityIsland.value = v; prefs.edit().putBoolean(ISLAND, v).apply() }
+
     private val _emoteScale = MutableStateFlow(prefs.getFloat(EMOTE_SCALE, 1.7f))
     val emoteScale: StateFlow<Float> = _emoteScale.asStateFlow()
     fun setEmoteScale(v: Float) { _emoteScale.value = v; prefs.edit().putFloat(EMOTE_SCALE, v).apply() }
@@ -90,6 +94,7 @@ class ChatPreferences @Inject constructor(
         const val PERF = "performance_mode"
         const val MAX_MSG = "max_messages"
         const val TIMES = "show_timestamps"
+        const val ISLAND = "activity_island"
         const val EMOTE_SCALE = "emote_scale"
         const val HIGHLIGHT = "highlight_words"
         const val MUTED = "muted_users"

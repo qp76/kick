@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.15 HORIZON
+    name: Kick Lite - Android APK • 1.0.16 ZENITH
     max_build_duration: 60
 
     environment:

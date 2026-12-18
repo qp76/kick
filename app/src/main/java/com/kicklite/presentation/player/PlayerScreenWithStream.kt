@@ -578,15 +578,6 @@ fun PlayerScreenWithStream(
                                 }
                                 }
 
-                                state.stream?.let { liveStream ->
-                                    com.kicklite.presentation.player.components.StreamInfoCard(
-                                        stream = liveStream,
-                                        isFollowed = state.isFollowed,
-                                        onFollowClick = { viewModel.toggleFollow() },
-                                        onChannelClick = { onChannelClick(liveStream.channel.slug) }
-                                    )
-                                }
-
                                 // Chat slides completely below the player when dismissed.
                                 AnimatedVisibility(
                                     visible = portraitChatVisible,
@@ -602,10 +593,8 @@ fun PlayerScreenWithStream(
                                         chatMessages = state.chatMessages,
                                         pinnedMessage = state.pinnedMessage,
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                                        modifier = Modifier.fillMaxSize(),
+                                        viewerCount = state.stream?.viewerCount,
                                         onClose = {
                                             portraitChatVisible = false
                                             viewModel.setChatEnabled(false)

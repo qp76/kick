@@ -31,6 +31,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.VolumeOff
@@ -94,6 +97,8 @@ fun ChatSection(
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
     viewerCount: Int? = null,
+    subLeaders: Map<String, Int> = emptyMap(),
+    kickLeaders: Map<String, Int> = emptyMap(),
     settingsViewModel: ChatSettingsViewModel = hiltViewModel(),
     composerViewModel: ChatComposerViewModel = hiltViewModel()
 ) {
@@ -124,6 +129,7 @@ fun ChatSection(
     var dismissedPinId by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showAppearance by remember { mutableStateOf(false) }
+    var showChatters by remember { mutableStateOf(false) }
     val activityIsland by prefs.activityIsland.collectAsStateWithLifecycle()
 
     // Newest message first (the list is drawn with reverseLayout, so index 0 is the bottom)
@@ -177,6 +183,9 @@ fun ChatSection(
             onAppearance = { showSettings = false; showAppearance = true }
         )
     }
+    if (showChatters) {
+        ChattersSheet(messages = chatMessages, onDismiss = { showChatters = false })
+    }
     if (showAppearance) {
         ChatAppearanceSheet(prefs = prefs, onDismiss = { showAppearance = false })
     }
@@ -189,7 +198,8 @@ fun ChatSection(
         Column(modifier = Modifier.fillMaxSize()) {
             if (activityIsland) {
                 ActivityIsland(
-                    messages = chatMessages,
+                    subLeaders = subLeaders,
+                    kickLeaders = kickLeaders,
                     pinned = pinnedMessage?.takeIf { it.id != dismissedPinId },
                     onDismissPinned = { dismissedPinId = pinnedMessage?.id },
                     textSize = textSize,
@@ -315,7 +325,7 @@ fun ChatSection(
             )
             ChatStatsRow(
                 viewerCount = viewerCount,
-                onCommunity = { showAppearance = false },
+                onCommunity = { showChatters = true },
                 onSettings = { showSettings = true }
             )
         }
@@ -462,10 +472,26 @@ private fun Segmented(labels: List<String>, selected: Int, fontSizes: List<Float
     }
 }
 
-/** Collapsible card on top of the chat: most active chatters + the pinned message when expanded. */
+private val Gold = Color(0xFFFFC53D)
+private val Silver = Color(0xFFB8C0CC)
+private val Bronze = Color(0xFFD08A4E)
+
+@Composable
+private fun RankDot(rank: Int) {
+    val c = when (rank) { 1 -> Gold; 2 -> Silver; else -> Bronze }
+    Box(Modifier.size(20.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+        Text("$rank", color = Color(0xFF1A1A1A), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+/**
+ * Activity island: shows the pinned message when there is one, otherwise the live Kicks / gifted-subs
+ * leaderboard. Expand it for both, with the top 10 of each.
+ */
 @Composable
 private fun ActivityIsland(
-    messages: List<ChatMessage>,
+    subLeaders: Map<String, Int>,
+    kickLeaders: Map<String, Int>,
     pinned: ChatMessage?,
     onDismissPinned: () -> Unit,
     textSize: Float,
@@ -474,40 +500,182 @@ private fun ActivityIsland(
     animate: Boolean
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val top = remember(messages.size / 10) {
-        messages.groupingBy { it.sender.username }.eachCount().entries.sortedByDescending { it.value }.take(3)
-    }
-    if (top.isEmpty() && pinned == null) return
+    var tab by remember { mutableStateOf(0) } // 0 = Kicks, 1 = Gifted subs
+    val kicks = remember(kickLeaders) { kickLeaders.entries.sortedByDescending { it.value } }
+    val subs = remember(subLeaders) { subLeaders.entries.sortedByDescending { it.value } }
+    val hasBoards = kicks.isNotEmpty() || subs.isNotEmpty()
+    if (!hasBoards && pinned == null) return
+    val shown = if (tab == 0) kicks else subs
+    val primary = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(22.dp)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).animateContentSize(KdsMotion.spatial()),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = androidx.compose.foundation.BorderStroke(1.dp, primary.copy(alpha = 0.25f))
     ) {
-        Column(Modifier.clickable { expanded = !expanded }) {
-            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    top.forEachIndexed { i, e ->
-                        Text("${i + 1} ${e.key} ${e.value}", style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+        Column {
+            Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (pinned != null) {
+                    Icon(Icons.Filled.PushPin, "Pinned", tint = primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.weight(1f).heightIn(max = if (expanded) 140.dp else 44.dp).clip(RoundedCornerShape(8.dp))) {
+                        ChatMessageItem(pinned, textSize = textSize, showBadges = showBadges, emoteScale = emoteScale, animate = animate)
+                    }
+                } else {
+                    val row = if (tab == 0 && kicks.isEmpty()) subs else if (tab == 1 && subs.isEmpty()) kicks else shown
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        row.take(3).forEachIndexed { i, e ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RankDot(i + 1)
+                                Spacer(Modifier.width(5.dp))
+                                Text(e.key, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 88.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("${e.value}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                if (pinned != null && expanded) {
+                    IconButton(onClick = onDismissPinned, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Filled.Close, "Dismiss pinned message", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Icon(
                     if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                     if (expanded) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp)
                 )
             }
-            if (expanded && pinned != null) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.Top) {
-                    Box(Modifier.weight(1f)) {
-                        ChatMessageItem(pinned, textSize = textSize, showBadges = showBadges, emoteScale = emoteScale, animate = animate)
+            if (expanded) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        listOf("Kicks leaderboard", "Gifted subs").forEachIndexed { i, label ->
+                            val on = tab == i
+                            Box(
+                                Modifier.weight(1f).clip(RoundedCornerShape(50))
+                                    .background(if (on) primary else Color.Transparent)
+                                    .clickable { tab = i }.padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
                     }
-                    IconButton(onClick = onDismissPinned, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Filled.Close, "Dismiss pinned message", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (shown.isEmpty()) {
+                        Text(
+                            "No ${if (tab == 0) "Kicks" else "gifted subs"} yet in this stream",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 6.dp)
+                        )
+                    }
+                    shown.take(10).forEachIndexed { i, e ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (i < 3) RankDot(i + 1) else Text("${i + 1}", Modifier.width(20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(10.dp))
+                            Text(e.key, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                            Text("${e.value}", style = MaterialTheme.typography.labelLarge, color = primary, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(bottom = 6.dp, top = 2.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.width(34.dp).height(4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outlineVariant))
+            }
+        }
+    }
+}
+
+private enum class Role { BROADCASTER, MODERATOR, VIEWER }
+
+private fun roleOf(m: ChatMessage): Role {
+    val types = m.sender.identity.badges.map { badgeAssetType(it.type) }
+    return when {
+        "broadcaster" in types -> Role.BROADCASTER
+        "moderator" in types -> Role.MODERATOR
+        else -> Role.VIEWER
+    }
+}
+
+/** Everyone who has chatted since you joined: broadcaster, moderators, then viewers. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ChattersSheet(messages: List<ChatMessage>, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val people = remember(messages.size) {
+        val byName = LinkedHashMap<String, ChatMessage>()
+        for (m in messages.asReversed()) {
+            val key = m.sender.username
+            val prev = byName[key]
+            if (prev == null || (roleOf(prev) == Role.VIEWER && roleOf(m) != Role.VIEWER)) byName[key] = m
+        }
+        byName.values.toList()
+    }
+    val filtered = remember(people, query) { people.filter { it.sender.username.contains(query.trim(), ignoreCase = true) } }
+    val grouped = remember(filtered) { filtered.groupBy { roleOf(it) } }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Chatters", style = MaterialTheme.typography.titleLargeEmphasized)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "${people.size}",
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 10.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") }
+            }
+            TextField(
+                value = query, onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                placeholder = { Text("Search chatters") },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            )
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                listOf(Role.BROADCASTER to "BROADCASTER", Role.MODERATOR to "MODERATORS", Role.VIEWER to "VIEWERS").forEach { (role, title) ->
+                    val list = grouped[role].orEmpty()
+                    if (list.isEmpty()) return@forEach
+                    item(key = "h_$title") {
+                        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp)) {
+                            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${list.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    items(list, key = { "u_" + it.sender.username }) { m ->
+                        val c = runCatching { Color(android.graphics.Color.parseColor(m.sender.identity.color)) }.getOrDefault(MaterialTheme.colorScheme.onSurface)
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (role != Role.VIEWER) {
+                                KickBadgeIcon(if (role == Role.BROADCASTER) "broadcaster" else "moderator", Modifier.size(20.dp))
+                                Spacer(Modifier.width(10.dp))
+                            }
+                            Text(m.sender.username, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = c, maxLines = 1)
+                        }
+                    }
+                }
+                if (filtered.isEmpty()) item {
+                    Text("Nobody has chatted yet", Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

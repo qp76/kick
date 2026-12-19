@@ -46,6 +46,8 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         object Disconnected : Event
         data class Message(val message: ChatMessage) : Event
         data class Pinned(val message: ChatMessage?) : Event
+        /** A gift seen in chat: subs gifted and/or Kicks sent by [username]. */
+        data class Gift(val username: String, val subs: Int, val kicks: Int) : Event
     }
 
     private data class RealtimeConnection(val provider: String, val url: String, val clientId: String, val appKey: String = "")
@@ -268,6 +270,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
             name.endsWith("ChatMessageEvent") || name.endsWith("ChatMessageSentEvent") -> {
                 parseEventMessage(frame.opt("data"))?.let { emit(Event.Message(it)) }
             }
+            name.contains("GiftedSubscriptions") || name.contains("KicksGifted") -> parseGift(name, frame.opt("data"))?.let { emit(it) }
         }
     }
 
@@ -286,6 +289,21 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
             name.endsWith("ChatMessageEvent") || name.endsWith("ChatMessageSentEvent") -> {
                 parseEventMessage(rawData)?.let { emit(Event.Message(it)) }
             }
+            name.contains("GiftedSubscriptions") || name.contains("KicksGifted") -> parseGift(name, rawData)?.let { emit(it) }
+        }
+    }
+
+    private fun parseGift(name: String, raw: Any?): Event.Gift? {
+        val o = asJsonObject(raw) ?: return null
+        return if (name.contains("GiftedSubscriptions")) {
+            val who = o.optString("gifter_username").ifBlank { return null }
+            val n = o.optJSONArray("gifted_usernames")?.length() ?: 1
+            Event.Gift(who, n.coerceAtLeast(1), 0)
+        } else {
+            val sender = o.optJSONObject("sender")
+            val who = sender?.optString("username").orEmpty().ifBlank { return null }
+            val amount = o.optJSONObject("gift")?.optInt("amount", 0) ?: 0
+            Event.Gift(who, 0, amount)
         }
     }
 

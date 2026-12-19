@@ -227,6 +227,13 @@ class PlayerViewModel @Inject constructor(
                         is KickChatSocket.Event.Disconnected -> socketConnected = false
                         is KickChatSocket.Event.Message -> appendChatMessages(listOf(ev.message))
                         is KickChatSocket.Event.Pinned -> _state.value = _state.value.copy(pinnedMessage = ev.message)
+                        is KickChatSocket.Event.Gift -> {
+                            val cur = _state.value
+                            _state.value = cur.copy(
+                                subLeaders = if (ev.subs > 0) cur.subLeaders + (ev.username to ((cur.subLeaders[ev.username] ?: 0) + ev.subs)) else cur.subLeaders,
+                                kickLeaders = if (ev.kicks > 0) cur.kickLeaders + (ev.username to ((cur.kickLeaders[ev.username] ?: 0) + ev.kicks)) else cur.kickLeaders
+                            )
+                        }
                     }
                 }
             }
@@ -247,7 +254,7 @@ class PlayerViewModel @Inject constructor(
         chatroomId = null
         isFirstChatLoad = true
         latestMessageTimestamp = null
-        _state.value = _state.value.copy(chatMessages = emptyList(), pinnedMessage = null)
+        _state.value = _state.value.copy(chatMessages = emptyList(), pinnedMessage = null, subLeaders = emptyMap(), kickLeaders = emptyMap())
     }
     
     private fun loadChatHistory(channelId: Long) {

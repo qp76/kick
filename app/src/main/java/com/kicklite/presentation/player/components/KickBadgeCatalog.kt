@@ -110,6 +110,16 @@ object KickBadgeCatalog {
 
     fun levelUrl(level: Int): String? = LEVELS.getOrNull(level - 1)?.let { "$CDN$it.png" }
 
+    /** File names written by scripts/fetch_badges.sh into assets/badges/. */
+    fun levelAsset(level: Int): String? = if (level in 1..LEVELS.size) "level_$level.png" else null
+
+    fun collectibleAsset(type: String): String? {
+        val n = norm(type)
+        if (n.length < 4) return null
+        val key = COLLECTIBLES.keys.firstOrNull { it == n } ?: COLLECTIBLES.keys.firstOrNull { n.contains(it) || it.contains(n) }
+        return key?.let { "$it.png" }
+    }
+
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
     fun collectibleUrl(type: String): String? {

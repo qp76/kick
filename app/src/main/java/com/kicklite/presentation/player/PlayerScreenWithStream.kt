@@ -237,6 +237,8 @@ fun PlayerScreenWithStream(
                             modifier = Modifier
                                 .width(sideWidth.dp)
                                 .fillMaxHeight(),
+                            subLeaders = state.subLeaders,
+                            kickLeaders = state.kickLeaders,
                             onClose = { showSideChat = false }
                         )
                     }
@@ -595,6 +597,8 @@ fun PlayerScreenWithStream(
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
                                         modifier = Modifier.fillMaxSize(),
                                         viewerCount = state.stream?.viewerCount,
+                                        subLeaders = state.subLeaders,
+                                        kickLeaders = state.kickLeaders,
                                         onClose = {
                                             portraitChatVisible = false
                                             viewModel.setChatEnabled(false)

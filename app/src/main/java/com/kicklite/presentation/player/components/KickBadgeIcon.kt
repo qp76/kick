@@ -31,6 +31,12 @@ private object BadgeAssets {
         return type in set
     }
 
+    @Volatile private var files: Set<String>? = null
+    fun hasFile(context: Context, name: String): Boolean {
+        val set = files ?: (context.assets.list("badges")?.toSet() ?: emptySet()).also { files = it }
+        return name in set
+    }
+
     fun fileFor(context: Context, type: String): String? =
         context.assets.list("badges")?.firstOrNull { it.substringBeforeLast('.') == type }
 }
@@ -43,7 +49,12 @@ private object BadgeAssets {
 fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String? = null, level: Int? = null) {
     val context = LocalContext.current
     val resolved = remember(type, imageUrl, level) {
-        imageUrl?.takeIf { it.startsWith("https://") }
+        fun bundled(name: String?): String? =
+            name?.takeIf { BadgeAssets.hasFile(context, it) }?.let { "file:///android_asset/badges/$it" }
+        bundled(level?.takeIf { it > 0 }?.let { KickBadgeCatalog.levelAsset(it) })
+            ?: bundled(KickBadgeCatalog.collectibleAsset(type))
+            ?: bundled(KickBadgeCatalog.normalizeRole(type).let { r -> "$r.svg" })
+            ?: imageUrl?.takeIf { it.startsWith("https://") }
             ?: level?.takeIf { it > 0 }?.let { KickBadgeCatalog.levelUrl(it) }
             ?: KickBadgeCatalog.collectibleUrl(type)
     }

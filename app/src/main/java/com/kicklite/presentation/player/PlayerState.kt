@@ -12,6 +12,8 @@ data class PlayerState(
     val chatMessages: List<ChatMessage> = emptyList(),
     val isChatEnabled: Boolean = true,
     val pinnedMessage: ChatMessage? = null,
+    val subLeaders: Map<String, Int> = emptyMap(),
+    val kickLeaders: Map<String, Int> = emptyMap(),
     val error: String? = null,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,

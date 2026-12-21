@@ -19,7 +19,8 @@ data class ChannelDetailsDto(
     @SerializedName("can_host") val canHost: Boolean,
     @SerializedName("user") val user: ChannelUserDto,
     @SerializedName("livestream") val livestream: ChannelLivestreamDto?,
-    @SerializedName("chatroom") val chatroom: ChatroomDto?
+    @SerializedName("chatroom") val chatroom: ChatroomDto?,
+    @SerializedName("subscriber_badges") val subscriberBadges: List<SubscriberBadgeDto>? = null
 ) {
     fun toDomainModel(): ChannelDetails = ChannelDetails(
         id = id,
@@ -37,11 +38,24 @@ data class ChannelDetailsDto(
         canHost = canHost,
         user = user.toDomainModel(),
         livestream = livestream?.toDomainModel(),
-        chatroomId = chatroom?.id?.takeIf { it > 0 } ?: chatroom?.chatroomId?.takeIf { it > 0 }
+        chatroomId = chatroom?.id?.takeIf { it > 0 } ?: chatroom?.chatroomId?.takeIf { it > 0 },
+        subscriberBadges = subscriberBadges.orEmpty().mapNotNull { b ->
+            val src = b.badgeImage?.src?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            com.kicklite.domain.model.SubscriberBadge(b.months, src)
+        }.sortedBy { it.months }
     )
 }
 
 data class ChatroomDto(
     @SerializedName("id") val id: Long = 0,
     @SerializedName("chatroom_id") val chatroomId: Long = 0
+)
+
+data class SubscriberBadgeDto(
+    @SerializedName("months") val months: Int = 0,
+    @SerializedName("badge_image") val badgeImage: SubBadgeImageDto? = null
+)
+
+data class SubBadgeImageDto(
+    @SerializedName("src") val src: String? = null
 )

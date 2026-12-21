@@ -32,6 +32,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.shape.CircleShape
@@ -98,8 +100,12 @@ fun ChatSection(
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
     viewerCount: Int? = null,
-    subLeaders: Map<String, Int> = emptyMap(),
+    giftBoards: com.kicklite.presentation.player.GiftBoards = com.kicklite.presentation.player.GiftBoards(),
     kickLeaders: Map<String, Int> = emptyMap(),
+    chatModes: com.kicklite.presentation.player.ChatModes = com.kicklite.presentation.player.ChatModes(),
+    rules: String? = null,
+    links: List<Pair<String, String>> = emptyList(),
+    subBadges: List<com.kicklite.domain.model.SubscriberBadge> = emptyList(),
     settingsViewModel: ChatSettingsViewModel = hiltViewModel(),
     composerViewModel: ChatComposerViewModel = hiltViewModel()
 ) {
@@ -131,6 +137,8 @@ fun ChatSection(
     var showSettings by remember { mutableStateOf(false) }
     var showAppearance by remember { mutableStateOf(false) }
     var showChatters by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
+    var showLinks by remember { mutableStateOf(false) }
     val activityIsland by prefs.activityIsland.collectAsStateWithLifecycle()
 
     // Newest message first (the list is drawn with reverseLayout, so index 0 is the bottom)
@@ -181,7 +189,38 @@ fun ChatSection(
     if (showSettings) {
         ChatSettingsHub(
             onDismiss = { showSettings = false },
-            onAppearance = { showSettings = false; showAppearance = true }
+            onAppearance = { showSettings = false; showAppearance = true },
+            onRules = if (!rules.isNullOrBlank()) ({ showSettings = false; showRules = true }) else null,
+            onLinks = if (links.isNotEmpty()) ({ showSettings = false; showLinks = true }) else null
+        )
+    }
+    if (showRules && !rules.isNullOrBlank()) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showRules = false },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { showRules = false }) { Text("Close") } },
+            title = { Text("Chat rules") },
+            text = { Text(rules, modifier = Modifier.verticalScroll(rememberScrollState())) }
+        )
+    }
+    if (showLinks && links.isNotEmpty()) {
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showLinks = false },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { showLinks = false }) { Text("Close") } },
+            title = { Text("Channel links") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    links.forEach { (label, url) ->
+                        Text(
+                            label,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                .clickable { runCatching { uriHandler.openUri(url) } }.padding(vertical = 10.dp, horizontal = 4.dp)
+                        )
+                    }
+                }
+            }
         )
     }
     if (showChatters) {
@@ -199,7 +238,7 @@ fun ChatSection(
         Column(modifier = Modifier.fillMaxSize()) {
             if (activityIsland) {
                 ActivityIsland(
-                    subLeaders = subLeaders,
+                    giftBoards = giftBoards,
                     kickLeaders = kickLeaders,
                     pinned = pinnedMessage?.takeIf { it.id != dismissedPinId },
                     onDismissPinned = { dismissedPinId = pinnedMessage?.id },
@@ -226,7 +265,11 @@ fun ChatSection(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(when (spacing) { 0 -> 1.dp; 1 -> 5.dp; else -> 11.dp })
                     ) {
-                        items(visible, key = { it.id }, contentType = { "chat_message" }) { message ->
+                        items(visible, key = { it.id }, contentType = { if (it.type == "system") "system" else "chat_message" }) { message ->
+                            if (message.type == "system") {
+                                SystemRow(message.content)
+                                return@items
+                            }
                             val replyOwner = parseReply(message.metadata)?.first
                             val toMe = !myName.isNullOrBlank() && (
                                 replyOwner.equals(myName, ignoreCase = true) ||
@@ -241,6 +284,7 @@ fun ChatSection(
                                     emoteScale = emoteScale,
                                     animate = animate,
                                     showTimestamps = showTimestamps,
+                                    subBadges = subBadges,
                                     highlight = highlightList.isNotEmpty() &&
                                         message.content.lowercase().let { c -> highlightList.any { c.contains(it) } },
                                     modifier = Modifier.fillMaxWidth()
@@ -318,6 +362,7 @@ fun ChatSection(
                     }
                 }
             }
+            ChatModesRow(chatModes)
             ChatComposer(
                 channelSlug = channelName.lowercase().replace('_', '-'),
                 viewModel = composerViewModel,
@@ -363,7 +408,7 @@ private fun ChatStatsRow(viewerCount: Int?, onCommunity: () -> Unit, onSettings:
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit) {
+private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit, onRules: (() -> Unit)?, onLinks: (() -> Unit)?) {
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -376,6 +421,8 @@ private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             HubRow(Icons.Filled.Person, "Chat appearance", onAppearance)
+            if (onRules != null) HubRow(Icons.Filled.Info, "Chat rules", onRules)
+            if (onLinks != null) HubRow(Icons.Filled.Link, "Channel links", onLinks)
         }
     }
 }
@@ -481,12 +528,12 @@ private fun RankDot(rank: Int) {
 }
 
 /**
- * Activity island: shows the pinned message when there is one, otherwise the live Kicks / gifted-subs
- * leaderboard. Expand it for both, with the top 10 of each.
+ * Activity island: shows the pinned message when there is one, otherwise the gifted-subs / Kicks
+ * leaderboards. Expand it for both, with the top 10 of each (gifted subs: all time, week, month).
  */
 @Composable
 private fun ActivityIsland(
-    subLeaders: Map<String, Int>,
+    giftBoards: com.kicklite.presentation.player.GiftBoards,
     kickLeaders: Map<String, Int>,
     pinned: ChatMessage?,
     onDismissPinned: () -> Unit,
@@ -496,13 +543,19 @@ private fun ActivityIsland(
     animate: Boolean
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf(0) } // 0 = Kicks, 1 = Gifted subs
-    val kicks = remember(kickLeaders) { kickLeaders.entries.sortedByDescending { it.value } }
-    val subs = remember(subLeaders) { subLeaders.entries.sortedByDescending { it.value } }
-    val hasBoards = kicks.isNotEmpty() || subs.isNotEmpty()
-    val shown = if (tab == 0) kicks else subs
+    var tab by remember { mutableStateOf(0) }    // 0 = Gifted subs, 1 = Kicks
+    var period by remember { mutableStateOf(0) } // 0 = All time, 1 = Week, 2 = Month
+    val kicks = remember(kickLeaders) { kickLeaders.entries.map { it.key to it.value }.sortedByDescending { it.second } }
+    val subsFor = when (period) { 1 -> giftBoards.week; 2 -> giftBoards.month; else -> giftBoards.all }
+    val shown = if (tab == 0) subsFor else kicks
     val primary = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(22.dp)
+    val collapsedRow = when {
+        giftBoards.all.isNotEmpty() -> giftBoards.all
+        kicks.isNotEmpty() -> kicks
+        giftBoards.week.isNotEmpty() -> giftBoards.week
+        else -> giftBoards.month
+    }
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).animateContentSize(KdsMotion.spatial()),
         shape = shape,
@@ -520,24 +573,23 @@ private fun ActivityIsland(
                     Box(Modifier.weight(1f).heightIn(max = if (expanded) 140.dp else 44.dp).clip(RoundedCornerShape(8.dp))) {
                         ChatMessageItem(pinned, textSize = textSize, showBadges = showBadges, emoteScale = emoteScale, animate = animate)
                     }
+                } else if (collapsedRow.isEmpty()) {
+                    Text(
+                        "Activity  \u00B7  gifted subs and Kicks will show here",
+                        modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                 } else {
-                    val row = if (tab == 0 && kicks.isEmpty()) subs else if (tab == 1 && subs.isEmpty()) kicks else shown
-                    if (row.isEmpty()) {
-                        Text(
-                            "Activity  \u00B7  Kicks and gifted subs will show here",
-                            modifier = Modifier.weight(1f).padding(vertical = 6.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    } else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        row.take(3).forEachIndexed { i, e ->
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        collapsedRow.take(3).forEachIndexed { i, e ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RankDot(i + 1)
                                 Spacer(Modifier.width(5.dp))
-                                Text(e.key, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 88.dp))
+                                Text(e.first, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 88.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("${e.value}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${e.second}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -560,7 +612,7 @@ private fun ActivityIsland(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        listOf("Kicks leaderboard", "Gifted subs").forEachIndexed { i, label ->
+                        listOf("Gifted subs", "Kicks").forEachIndexed { i, label ->
                             val on = tab == i
                             Box(
                                 Modifier.weight(1f).clip(RoundedCornerShape(50))
@@ -573,9 +625,25 @@ private fun ActivityIsland(
                             }
                         }
                     }
+                    if (tab == 0) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("All time", "This week", "This month").forEachIndexed { i, label ->
+                                val on = period == i
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                        .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                        .clickable { period = i }.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
                     if (shown.isEmpty()) {
                         Text(
-                            "No ${if (tab == 0) "Kicks" else "gifted subs"} yet in this stream",
+                            if (tab == 0) "No gifted subs yet" else "No Kicks yet in this stream",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 6.dp)
@@ -585,8 +653,8 @@ private fun ActivityIsland(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (i < 3) RankDot(i + 1) else Text("${i + 1}", Modifier.width(20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(10.dp))
-                            Text(e.key, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                            Text("${e.value}", style = MaterialTheme.typography.labelLarge, color = primary, fontWeight = FontWeight.Bold)
+                            Text(e.first, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                            Text("${e.second}", style = MaterialTheme.typography.labelLarge, color = primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -717,6 +785,7 @@ fun ChatMessageItem(
     emoteScale: Float = 1.7f,
     animate: Boolean = true,
     showTimestamps: Boolean = false,
+    subBadges: List<com.kicklite.domain.model.SubscriberBadge> = emptyList(),
     highlight: Boolean = false
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -726,11 +795,11 @@ fun ChatMessageItem(
     }
 
     val timestampColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val (text, inline) = remember(message.id, textSize, showBadges, emoteScale, animate, showTimestamps, nameColor, primary, timestampColor) {
+    val (text, inline) = remember(message.id, textSize, showBadges, emoteScale, animate, showTimestamps, nameColor, primary, timestampColor, subBadges) {
         buildChatText(
             message, nameColor, primary, showBadges,
             (textSize * emoteScale).sp, (textSize * 1.3f).sp, animate, showTimestamps,
-            timestampColor
+            timestampColor, subBadges
         )
     }
     val reply = remember(message.id) { parseReply(message.metadata) }
@@ -770,6 +839,45 @@ fun ChatMessageItem(
     )
 }
 
+/** The channel's own subscriber badge for this many months subscribed (highest tier reached). */
+private fun channelSubBadge(b: ChatBadge, subBadges: List<com.kicklite.domain.model.SubscriberBadge>): String? {
+    if (subBadges.isEmpty() || badgeAssetType(b.type, b.count) != "subscriber") return null
+    val months = b.count ?: 0
+    return (subBadges.lastOrNull { it.months <= months } ?: subBadges.first()).imageUrl
+}
+
+@Composable
+private fun SystemRow(text: String) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f))
+                .padding(horizontal = 14.dp, vertical = 5.dp)
+        )
+    }
+}
+
+/** "Slow mode 5s", "Followers only", ... shown just above the message box. */
+@Composable
+private fun ChatModesRow(modes: com.kicklite.presentation.player.ChatModes) {
+    val labels = buildList {
+        if (modes.slowSeconds > 0) add("Slow mode activated  \u00B7  ${modes.slowSeconds}s")
+        if (modes.followersOnly) add("Followers only" + if (modes.followersMinutes > 0) "  \u00B7  ${modes.followersMinutes} min" else "")
+        if (modes.subsOnly) add("Subscribers only")
+        if (modes.emotesOnly) add("Emotes only")
+    }
+    if (labels.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        labels.forEach {
+            Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 /** Turns "[emote:123:Name]" tokens into inline images; everything else (unicode emoji included) stays text. */
 private fun buildChatText(
     message: ChatMessage,
@@ -780,7 +888,8 @@ private fun buildChatText(
     badgeSize: TextUnit,
     animate: Boolean,
     showTimestamps: Boolean,
-    timestampColor: Color
+    timestampColor: Color,
+    subBadges: List<com.kicklite.domain.model.SubscriberBadge> = emptyList()
 ): Pair<AnnotatedString, Map<String, InlineTextContent>> {
     val inline = HashMap<String, InlineTextContent>()
     val content = message.content
@@ -790,7 +899,8 @@ private fun buildChatText(
         }
         if (showBadges) {
             for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {
-                if (!isRenderableBadge(b.type, b.imageUrl, b.level ?: b.type.toIntOrNull())) continue
+                val img = b.imageUrl ?: channelSubBadge(b, subBadges)
+                if (!isRenderableBadge(b.type, img, b.level ?: b.type.toIntOrNull())) continue
                 val key = "b_${b.type.lowercase().replace('-', '_')}_${b.level ?: b.count ?: 0}_$badgeIndex"
                 appendInlineContent(key, "[badge]")
                 append(" ")
@@ -798,7 +908,7 @@ private fun buildChatText(
                     inline[key] = InlineTextContent(
                         Placeholder(badgeSize, badgeSize, PlaceholderVerticalAlign.Center)
                     ) {
-                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize(), b.imageUrl, b.level ?: b.type.toIntOrNull())
+                        KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.fillMaxSize(), img, b.level ?: b.type.toIntOrNull())
                     }
                 }
             }

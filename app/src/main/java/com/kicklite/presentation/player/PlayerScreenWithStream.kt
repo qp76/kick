@@ -237,8 +237,13 @@ fun PlayerScreenWithStream(
                             modifier = Modifier
                                 .width(sideWidth.dp)
                                 .fillMaxHeight(),
-                            subLeaders = state.subLeaders,
+                            giftBoards = state.giftBoards,
                             kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
                             onClose = { showSideChat = false }
                         )
                     }
@@ -377,7 +382,14 @@ fun PlayerScreenWithStream(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f),
-                                    onClose = {
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            onClose = {
                                         viewModel.setChatEnabled(false)
                                     }
                                 )
@@ -477,7 +489,14 @@ fun PlayerScreenWithStream(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f),
-                                    onClose = { viewModel.setChatEnabled(false) }
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            onClose = { viewModel.setChatEnabled(false) }
                                 )
                                 if (!state.isChatEnabled) {
                                     Box(
@@ -596,10 +615,14 @@ fun PlayerScreenWithStream(
                                         pinnedMessage = state.pinnedMessage,
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
                                         modifier = Modifier.fillMaxSize(),
-                                        viewerCount = state.stream?.viewerCount,
-                                        subLeaders = state.subLeaders,
-                                        kickLeaders = state.kickLeaders,
-                                        onClose = {
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            onClose = {
                                             portraitChatVisible = false
                                             viewModel.setChatEnabled(false)
                                         }

@@ -33,6 +33,18 @@ interface KickChannelApi {
         @Path("slug") slug: String
     ): Response<com.google.gson.JsonArray>
 
+    @GET("v2/channels/{slug}/leaderboards")
+    suspend fun getLeaderboards(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/chatroom")
+    suspend fun getChatroom(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/chatroom/rules")
+    suspend fun getChatroomRules(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/links")
+    suspend fun getLinks(@Path("slug") slug: String): Response<com.google.gson.JsonElement>
+
     companion object {
         const val BASE_URL = "https://kick.com/api/"
     }

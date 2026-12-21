@@ -51,7 +51,8 @@ fun KickBadgeIcon(type: String, modifier: Modifier = Modifier, imageUrl: String?
     val resolved = remember(type, imageUrl, level) {
         fun bundled(name: String?): String? =
             name?.takeIf { BadgeAssets.hasFile(context, it) }?.let { "file:///android_asset/badges/$it" }
-        bundled(level?.takeIf { it > 0 }?.let { KickBadgeCatalog.levelAsset(it) })
+        imageUrl?.takeIf { it.startsWith("https://") }
+            ?: bundled(level?.takeIf { it > 0 }?.let { KickBadgeCatalog.levelAsset(it) })
             ?: bundled(KickBadgeCatalog.collectibleAsset(type))
             ?: bundled(KickBadgeCatalog.normalizeRole(type).let { r -> "$r.svg" })
             ?: imageUrl?.takeIf { it.startsWith("https://") }

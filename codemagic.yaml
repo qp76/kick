@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.20 PRISMA
+    name: Kick Lite - Android APK • 1.0.21 SUPERNOVA
     max_build_duration: 60
 
     environment:

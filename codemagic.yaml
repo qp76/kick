@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.18 COMET
+    name: Kick Lite - Android APK • 1.0.19 AURORA
     max_build_duration: 60
 
     environment:

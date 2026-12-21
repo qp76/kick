@@ -1,4 +1,5 @@
-Updates can now install over the app.
+Liquid glass navigation and an always-visible activity island.
 
-- Builds are signed with a permanent private key, so the in-app updater installs new versions directly
-- First time only: uninstall the old version, then install this one
+- New navigation: iOS-style liquid glass with light reflections, labelled tabs and a separate round search button, all following your theme colours
+- Activity island is back and always visible above the chat
+- Updater test build: if you can read this inside the app, updating worked

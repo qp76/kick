@@ -1,4 +1,4 @@
-name: Android build • 1.0.18 COMET
+name: Android build • 1.0.19 AURORA
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
       KICK_API_BASE_URL: https://api.kick.com/
       KICK_OAUTH_GATEWAY_URL: https://kick.boy82102.workers.dev
       KICK_CLIENT_ID: ${{ vars.KICK_CLIENT_ID }}
-      APP_BUILD_LABEL: 1.0.18 COMET
+      APP_BUILD_LABEL: 1.0.19 AURORA
       ANDROID_HOME: /usr/local/lib/android/sdk
       ENABLE_R8: 'false'
     steps:
@@ -66,7 +66,7 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Build installable release APK — 1.0.18 COMET
+      - name: Build installable release APK — 1.0.19 AURORA
         run: |
           echo "Building $APP_BUILD_LABEL"
           gradle --no-daemon clean assembleRelease

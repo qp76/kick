@@ -504,7 +504,6 @@ private fun ActivityIsland(
     val kicks = remember(kickLeaders) { kickLeaders.entries.sortedByDescending { it.value } }
     val subs = remember(subLeaders) { subLeaders.entries.sortedByDescending { it.value } }
     val hasBoards = kicks.isNotEmpty() || subs.isNotEmpty()
-    if (!hasBoards && pinned == null) return
     val shown = if (tab == 0) kicks else subs
     val primary = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(22.dp)
@@ -527,7 +526,15 @@ private fun ActivityIsland(
                     }
                 } else {
                     val row = if (tab == 0 && kicks.isEmpty()) subs else if (tab == 1 && subs.isEmpty()) kicks else shown
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (row.isEmpty()) {
+                        Text(
+                            "Activity  \u00B7  Kicks and gifted subs will show here",
+                            modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    } else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         row.take(3).forEachIndexed { i, e ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RankDot(i + 1)

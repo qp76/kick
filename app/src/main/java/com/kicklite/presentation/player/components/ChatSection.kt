@@ -3,6 +3,7 @@
 package com.kicklite.presentation.player.components
 
 import androidx.compose.animation.animateContentSize
+import com.kicklite.presentation.shared.formatCount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -332,12 +333,7 @@ fun ChatSection(
     }
 }
 
-private fun compactCount(n: Int): String = when {
-    n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000f)
-    n >= 10_000 -> "${n / 1000}K"
-    n >= 1_000 -> String.format(java.util.Locale.US, "%.1fK", n / 1000f)
-    else -> n.toString()
-}
+private fun compactCount(n: Int): String = formatCount(n)
 
 private val KickGreen = Color(0xFF53FC18)
 

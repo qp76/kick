@@ -3,6 +3,7 @@
 package com.kicklite.presentation.home.components
 
 import androidx.compose.foundation.background
+import com.kicklite.presentation.shared.formatCount
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -164,8 +165,4 @@ fun StreamItem(
     }
 }
 
-internal fun formatViewers(value: Int): String = when {
-    value >= 1_000_000 -> "%.1fM".format(value / 1_000_000f)
-    value >= 1_000 -> "%.1fK".format(value / 1_000f)
-    else -> value.toString()
-}
+internal fun formatViewers(value: Int): String = formatCount(value)

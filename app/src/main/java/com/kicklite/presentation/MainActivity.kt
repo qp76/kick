@@ -209,13 +209,15 @@ class MainActivity : ComponentActivity() {
                 val baseDensity = androidx.compose.ui.platform.LocalDensity.current
                 val glassOn by dataSaverPrefs.glass.collectAsState()
                 val glassStrength by dataSaverPrefs.glassStrength.collectAsState()
+                val liquidGlassOn by dataSaverPrefs.liquidGlass.collectAsState()
                 val navSearchOn by dataSaverPrefs.navSearch.collectAsState()
                 val navFollowingOn by dataSaverPrefs.navFollowing.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides
                         androidx.compose.ui.unit.Density(baseDensity.density * uiScale / 100f, baseDensity.fontScale),
                     com.kicklite.designsystem.components.LocalGlassStrength provides
-                        (if (glassOn) glassStrength / 100f else 0f)
+                        (if (glassOn) glassStrength / 100f else 0f),
+                    com.kicklite.designsystem.components.LocalLiquidGlass provides liquidGlassOn
                 ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

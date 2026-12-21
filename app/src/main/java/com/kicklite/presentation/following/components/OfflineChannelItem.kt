@@ -3,6 +3,7 @@
 package com.kicklite.presentation.following.components
 
 import androidx.compose.foundation.background
+import com.kicklite.presentation.shared.formatCount
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,7 +93,7 @@ fun OfflineChannelItem(
                     )
                     if (channel.followersCount > 0) {
                         Text(
-                            text = "·  " + stringResource(R.string.followers_count, channel.followersCount),
+                            text = "·  " + stringResource(R.string.followers_count, formatCount(channel.followersCount)),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

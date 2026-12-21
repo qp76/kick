@@ -3,6 +3,7 @@
 package com.kicklite.presentation.player.components
 
 import androidx.compose.animation.AnimatedVisibility
+import com.kicklite.presentation.shared.formatCount
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -140,7 +141,7 @@ fun VideoPlayerControls(
                     Text(channelName, color = white, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (viewers != null) {
                         Text(
-                            stringResource(R.string.live_viewers_count, viewers).removePrefix("LIVE • "),
+                            stringResource(R.string.live_viewers_count, formatCount(viewers)).removePrefix("LIVE • "),
                             color = white.copy(alpha = 0.75f),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1

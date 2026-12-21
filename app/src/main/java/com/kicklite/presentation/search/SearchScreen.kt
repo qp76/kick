@@ -1,6 +1,7 @@
 package com.kicklite.presentation.search
 
 import androidx.compose.animation.animateContentSize
+import com.kicklite.presentation.shared.formatCount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -262,7 +263,7 @@ fun ChannelSearchItem(channel: ChannelSearchResult, onClick: () -> Unit) {
             }
             Spacer(Modifier.height(3.dp))
             Text(
-                stringResource(R.string.followers_count, channel.followersCount),
+                stringResource(R.string.followers_count, formatCount(channel.followersCount ?: 0L)),
                 color = SearchMuted,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1

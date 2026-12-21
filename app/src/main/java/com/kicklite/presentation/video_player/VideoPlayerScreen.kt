@@ -1,6 +1,7 @@
 package com.kicklite.presentation.video_player
 
 import androidx.activity.compose.BackHandler
+import com.kicklite.presentation.shared.formatCount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -407,7 +408,7 @@ private fun VideoPlayerContent(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.views_count, video.views),
+                    text = stringResource(R.string.views_count, formatCount(video.views)),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

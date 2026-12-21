@@ -68,6 +68,9 @@ import com.kicklite.designsystem.tokens.KdsMotion
 /** 0f = solid surfaces, 1f = strongest frosted-glass look. Provided once at the app root. */
 val LocalGlassStrength = androidx.compose.runtime.compositionLocalOf { 0f }
 
+/** When true, Kds buttons, cards and rows render as iOS-26 style liquid glass. Set from Settings. */
+val LocalLiquidGlass = androidx.compose.runtime.compositionLocalOf { false }
+
 /** Surface colour that turns translucent as glass strength grows (the theme colour is kept). */
 @Composable
 fun glassColor(base: Color, minAlpha: Float = 0.55f): Color {
@@ -84,9 +87,10 @@ fun Modifier.liquidGlass(
     shape: androidx.compose.ui.graphics.Shape,
     tint: Color,
     shimmer: Float = 0f,
-    elevated: Boolean = true
+    elevated: Boolean = true,
+    alpha: Float? = null
 ): Modifier {
-    val body = glassColor(tint, 0.42f)
+    val body = if (alpha != null) tint.copy(alpha = alpha) else glassColor(tint, 0.42f)
     val rim = androidx.compose.ui.graphics.Brush.linearGradient(
         0f to Color.White.copy(alpha = 0.60f),
         0.45f to Color.White.copy(alpha = 0.10f),

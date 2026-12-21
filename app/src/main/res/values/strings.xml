@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Kick Lite</string>
     <string name="home_title">Popular Streams</string>
-    <string name="viewers">%d viewers</string>
+    <string name="viewers">%1$s viewers</string>
     <string name="viewers_watching">%1$s watching</string>
     <string name="follow">Follow</string>
     <string name="following">Following</string>
@@ -24,7 +24,7 @@
     <string name="no_live_streams_message">None of your followed channels are currently live</string>
     <string name="channel_avatar_content_description">%1$s avatar</string>
     <string name="offline_label">Offline</string>
-    <string name="followers_count">%1$d followers</string>
+    <string name="followers_count">%1$s followers</string>
     <string name="language_filter">Language filter</string>
     <string name="filtering_by_language">Filtering by: %1$s</string>
     <string name="clear">Clear</string>
@@ -72,7 +72,7 @@
     <string name="clips_time_month">Month</string>
     <string name="clips_time_all">All</string>
     <string name="clip_thumbnail_content_description">Clip thumbnail</string>
-    <string name="views_count">%1$d views</string>
+    <string name="views_count">%1$s views</string>
     <string name="channel_banner_content_description">Channel banner</string>
     <string name="profile_picture_content_description">Profile picture</string>
     <string name="default_profile_icon_description">Default profile icon</string>
@@ -94,7 +94,7 @@
     <string name="automatically_adjust_quality">Automatically adjust quality based on your connection</string>
     <string name="selected">Selected</string>
     <string name="cancel">Cancel</string>
-    <string name="live_viewers_count">LIVE • %1$d viewers</string>
+    <string name="live_viewers_count">LIVE • %1$s viewers</string>
     <string name="unfollow">Unfollow</string>
     <string name="exit_fullscreen">Exit fullscreen</string>
     <string name="fullscreen">Fullscreen</string>

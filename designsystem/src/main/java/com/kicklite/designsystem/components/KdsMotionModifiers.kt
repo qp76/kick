@@ -50,13 +50,15 @@ fun KdsPressableSurface(
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val glass = LocalLiquidGlass.current && color.alpha > 0f
     Surface(
         onClick = onClick,
-        modifier = modifier.kdsPressScale(interactionSource, pressedScale),
+        modifier = modifier.kdsPressScale(interactionSource, pressedScale)
+            .let { if (glass) it.liquidGlass(shape, color, elevated = false, alpha = 0.55f) else it },
         shape = shape,
-        color = color,
+        color = if (glass) Color.Transparent else color,
         contentColor = contentColor,
-        border = border,
+        border = if (glass) null else border,
         interactionSource = interactionSource,
         content = content
     )

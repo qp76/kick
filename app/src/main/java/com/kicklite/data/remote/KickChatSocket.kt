@@ -48,6 +48,17 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         data class Pinned(val message: ChatMessage?) : Event
         /** A gift seen in chat: subs gifted and/or Kicks sent by [username]. */
         data class Gift(val username: String, val subs: Int, val kicks: Int) : Event
+        data class Deleted(val messageId: String) : Event
+        data class Banned(val username: String, val permanent: Boolean, val minutes: Int) : Event
+        /** Stream announcement shown in chat: subscriptions, gifts, Kicks, hosts. */
+        data class Notice(val text: String) : Event
+        data class Leaderboard(
+            val all: List<Pair<String, Int>>,
+            val week: List<Pair<String, Int>>,
+            val month: List<Pair<String, Int>>
+        ) : Event
+        data class Followers(val count: Int) : Event
+        data class Live(val isLive: Boolean) : Event
     }
 
     private data class RealtimeConnection(val provider: String, val url: String, val clientId: String, val appKey: String = "")
@@ -94,7 +105,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                                 text.lineSequence().filter { it.isNotBlank() }.forEach { line ->
                                     val frame = JSONObject(line)
                                     if (provider == "pusher") {
-                                        handlePusherFrame(frame, webSocket, chatroomId) { event ->
+                                        handlePusherFrame(frame, webSocket, chatroomId, channelId) { event ->
                                             if (event is Event.Connected) connected.set(true)
                                             trySend(event)
                                         }
@@ -110,6 +121,18 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                                                         .put("subscribe", JSONObject()
                                                             .put("channel", "chatrooms.$chatroomId.v2")
                                                             .put("flag", 1))
+                                                        .toString()
+                                                )
+                                                // Channel-level events (gifts leaderboard, Kicks, followers, live state).
+                                                // These are best-effort: a rejected subscription must not break chat.
+                                                webSocket.send(
+                                                    JSONObject().put("id", 3)
+                                                        .put("subscribe", JSONObject().put("channel", "channel.$channelId"))
+                                                        .toString()
+                                                )
+                                                webSocket.send(
+                                                    JSONObject().put("id", 4)
+                                                        .put("subscribe", JSONObject().put("channel", "channel_$channelId"))
                                                         .toString()
                                                 )
                                             }
@@ -133,6 +156,7 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
                                                 ) { trySend(it) }
                                             }
                                             line.trim() == "{}" -> webSocket.send("{}")
+                                            frame.has("error") && frame.optInt("id") > 2 -> Unit // optional channel feed refused
                                             frame.has("error") -> {
                                                 // Let the reconnect loop obtain fresh credentials.
                                                 webSocket.close(1011, "Centrifugo command error")
@@ -248,30 +272,44 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         frame: JSONObject,
         webSocket: WebSocket,
         chatroomId: Long,
+        channelId: Long,
         emit: (Event) -> Unit
     ) {
         val name = frame.optString("event")
         when {
             name == "pusher:connection_established" -> {
-                webSocket.send(
-                    JSONObject().put("event", "pusher:subscribe")
-                        .put("data", JSONObject().put("auth", "").put("channel", "chatrooms.$chatroomId.v2"))
-                        .toString()
-                )
+                for (ch in listOf("chatrooms.$chatroomId.v2", "channel.$channelId", "channel_$channelId")) {
+                    webSocket.send(
+                        JSONObject().put("event", "pusher:subscribe")
+                            .put("data", JSONObject().put("auth", "").put("channel", ch))
+                            .toString()
+                    )
+                }
             }
             name == "pusher_internal:subscription_succeeded" -> emit(Event.Connected)
             name == "pusher:ping" -> webSocket.send("""{"event":"pusher:pong","data":{}}""")
-            name.endsWith("PinnedMessageCreatedEvent") -> {
-                val payload = asJsonObject(frame.opt("data"))
-                val message = payload?.optJSONObject("message")?.let(::parseMessageObject)
-                emit(Event.Pinned(message))
-            }
-            name.endsWith("PinnedMessageDeletedEvent") -> emit(Event.Pinned(null))
-            name.endsWith("ChatMessageEvent") || name.endsWith("ChatMessageSentEvent") -> {
-                parseEventMessage(frame.opt("data"))?.let { emit(Event.Message(it)) }
-            }
-            name.contains("GiftedSubscriptions") || name.contains("KicksGifted") -> parseGift(name, frame.opt("data"))?.let { emit(it) }
+            else -> dispatchKickEvent(name, frame.opt("data"), webSocket, emit)
         }
+    }
+
+    private val recentEvents = object : LinkedHashMap<String, Boolean>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?) = size > 64
+    }
+
+    /** The same channel event can arrive on more than one subscription; only act on it once. */
+    private fun firstTime(name: String, raw: Any?): Boolean = synchronized(recentEvents) {
+        recentEvents.put(name + "|" + raw.toString(), true) == null
+    }
+
+    private fun pairs(arr: org.json.JSONArray?): List<Pair<String, Int>> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<Pair<String, Int>>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val n = o.optString("username")
+            if (n.isNotBlank()) out.add(n to o.optInt("quantity"))
+        }
+        return out.sortedByDescending { it.second }
     }
 
     private fun dispatchKickEvent(
@@ -289,22 +327,64 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
             name.endsWith("ChatMessageEvent") || name.endsWith("ChatMessageSentEvent") -> {
                 parseEventMessage(rawData)?.let { emit(Event.Message(it)) }
             }
-            name.contains("GiftedSubscriptions") || name.contains("KicksGifted") -> parseGift(name, rawData)?.let { emit(it) }
+            name.endsWith("MessageDeletedEvent") -> {
+                val o = asJsonObject(rawData) ?: return
+                val id = o.optJSONObject("message")?.optString("id").orEmpty().ifBlank { o.optString("id") }
+                if (id.isNotBlank()) emit(Event.Deleted(id))
+            }
+            name.endsWith("UserBannedEvent") -> {
+                val o = asJsonObject(rawData) ?: return
+                val who = o.optJSONObject("user")?.optString("username").orEmpty()
+                if (who.isNotBlank()) emit(Event.Banned(who, o.optBoolean("permanent", false), o.optInt("duration", 0)))
+            }
+            !firstTime(name, rawData) -> Unit
+            name.contains("GiftedSubscriptions") -> {
+                val o = asJsonObject(rawData) ?: return
+                val who = o.optString("gifter_username").ifBlank { return }
+                val n = (o.optJSONArray("gifted_usernames")?.length() ?: 1).coerceAtLeast(1)
+                emit(Event.Notice("$who gifted $n sub${if (n > 1) "s" else ""}"))
+            }
+            name.contains("KicksGifted") -> parseGift(name, rawData)?.let {
+                emit(it)
+                val msg = asJsonObject(rawData)?.optString("message").orEmpty()
+                emit(Event.Notice("${it.username} sent ${it.kicks} Kicks" + if (msg.isNotBlank()) ": $msg" else ""))
+            }
+            name.endsWith("SubscriptionEvent") && !name.contains("Channel") || name.endsWith("ChannelSubscriptionEvent") -> {
+                val o = asJsonObject(rawData) ?: return
+                val who = o.optString("username").ifBlank { return }
+                val months = o.optInt("months", 1)
+                emit(Event.Notice("$who subscribed" + if (months > 1) " for $months months" else ""))
+            }
+            name.endsWith("GiftsLeaderboardUpdated") -> {
+                val o = asJsonObject(rawData) ?: return
+                emit(
+                    Event.Leaderboard(
+                        pairs(o.optJSONArray("leaderboard")),
+                        pairs(o.optJSONArray("weekly_leaderboard")),
+                        pairs(o.optJSONArray("monthly_leaderboard"))
+                    )
+                )
+            }
+            name.endsWith("StreamHostEvent") -> {
+                val o = asJsonObject(rawData) ?: return
+                val msg = o.optString("optional_message").ifBlank { o.optString("message") }
+                if (msg.isNotBlank() && !msg.startsWith("{")) emit(Event.Notice(msg))
+            }
+            name.endsWith("FollowersUpdated") -> {
+                val o = asJsonObject(rawData) ?: return
+                val c = o.optInt("followersCount", o.optInt("followers_count", -1))
+                if (c >= 0) emit(Event.Followers(c))
+            }
+            name.endsWith("StreamerIsLive") -> emit(Event.Live(true))
+            name.endsWith("StopStreamBroadcast") -> emit(Event.Live(false))
         }
     }
 
     private fun parseGift(name: String, raw: Any?): Event.Gift? {
         val o = asJsonObject(raw) ?: return null
-        return if (name.contains("GiftedSubscriptions")) {
-            val who = o.optString("gifter_username").ifBlank { return null }
-            val n = o.optJSONArray("gifted_usernames")?.length() ?: 1
-            Event.Gift(who, n.coerceAtLeast(1), 0)
-        } else {
-            val sender = o.optJSONObject("sender")
-            val who = sender?.optString("username").orEmpty().ifBlank { return null }
-            val amount = o.optJSONObject("gift")?.optInt("amount", 0) ?: 0
-            Event.Gift(who, 0, amount)
-        }
+        val who = o.optJSONObject("sender")?.optString("username").orEmpty().ifBlank { return null }
+        val amount = o.optJSONObject("gift")?.optInt("amount", 0) ?: 0
+        return Event.Gift(who, 0, amount)
     }
 
     private fun parseEventMessage(raw: Any?): ChatMessage? {

@@ -12,7 +12,11 @@ data class PlayerState(
     val chatMessages: List<ChatMessage> = emptyList(),
     val isChatEnabled: Boolean = true,
     val pinnedMessage: ChatMessage? = null,
-    val subLeaders: Map<String, Int> = emptyMap(),
+    val giftBoards: GiftBoards = GiftBoards(),
+    val chatModes: ChatModes = ChatModes(),
+    val rules: String? = null,
+    val links: List<Pair<String, String>> = emptyList(),
+    val liveFollowers: Int? = null,
     val kickLeaders: Map<String, Int> = emptyMap(),
     val error: String? = null,
     val isPlaying: Boolean = false,
@@ -37,3 +41,20 @@ enum class PlaybackMode {
     CHAT_ONLY,         // Only chat, stop playback
     AUDIO_WITH_CHAT    // Audio continues, no video view
 }
+
+data class GiftBoards(
+    val all: List<Pair<String, Int>> = emptyList(),
+    val week: List<Pair<String, Int>> = emptyList(),
+    val month: List<Pair<String, Int>> = emptyList()
+) {
+    val isEmpty get() = all.isEmpty() && week.isEmpty() && month.isEmpty()
+}
+
+/** Chat restrictions from the channel's chatroom settings. 0 / false = off. */
+data class ChatModes(
+    val slowSeconds: Int = 0,
+    val followersMinutes: Int = 0,
+    val followersOnly: Boolean = false,
+    val subsOnly: Boolean = false,
+    val emotesOnly: Boolean = false
+)

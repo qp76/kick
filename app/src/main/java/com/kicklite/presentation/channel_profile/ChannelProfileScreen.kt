@@ -208,6 +208,62 @@ fun ChannelProfileScreen(
                         }
                     }
                 }
+                if (uiState.links.isNotEmpty()) {
+                    item {
+                        val ctx = LocalContext.current
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer).padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("Links", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            uiState.links.forEach { (label, url) ->
+                                Text(
+                                    label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                        runCatching {
+                                            ctx.startActivity(
+                                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        }
+                                    }.padding(vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                if (uiState.topGifters.isNotEmpty()) {
+                    item {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer).padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("Top gifters", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            uiState.topGifters.forEachIndexed { i, (name, qty) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${i + 1}", Modifier.width(24.dp), fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                                    Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(formatCount(qty), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!uiState.rules.isNullOrBlank()) {
+                    item {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer).padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("Chat rules", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(uiState.rules!!, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             } else {
                 // Clips Content
                 when {

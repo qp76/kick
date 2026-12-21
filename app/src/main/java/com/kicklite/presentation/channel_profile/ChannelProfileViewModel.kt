@@ -23,11 +23,50 @@ class ChannelProfileViewModel @Inject constructor(
     private val toggleFollowChannelUseCase: ToggleFollowChannelUseCase,
     private val isChannelFollowedUseCase: IsChannelFollowedUseCase,
     private val getChannelClipsUseCase: GetChannelClipsUseCase,
-    private val watchHistoryManager: com.kicklite.data.local.VideoWatchHistoryManager
+    private val watchHistoryManager: com.kicklite.data.local.VideoWatchHistoryManager,
+    private val channelApi: com.kicklite.data.remote.KickChannelApi
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChannelProfileUiState())
     val uiState: StateFlow<ChannelProfileUiState> = _uiState.asStateFlow()
+
+    /** Links, chat rules and top gifters shown on the About tab. */
+    private fun loadExtras(slug: String) {
+        viewModelScope.launch {
+            runCatching {
+                val el = channelApi.getLinks(slug).body() ?: return@runCatching
+                val arr = when {
+                    el.isJsonArray -> el.asJsonArray
+                    el.isJsonObject -> el.asJsonObject.getAsJsonArray("data")
+                    else -> null
+                } ?: return@runCatching
+                val links = arr.mapNotNull {
+                    val o = it.asJsonObject
+                    val url = o.get("link")?.asString?.takeIf { u -> u.isNotBlank() } ?: return@mapNotNull null
+                    (o.get("description")?.takeIf { d -> !d.isJsonNull }?.asString?.takeIf { d -> d.isNotBlank() } ?: url) to url
+                }
+                _uiState.value = _uiState.value.copy(links = links)
+            }
+        }
+        viewModelScope.launch {
+            runCatching {
+                val root = channelApi.getChatroomRules(slug).body() ?: return@runCatching
+                val j = root.getAsJsonObject("data") ?: root
+                val rules = j.get("rules")?.takeIf { !it.isJsonNull }?.asString?.trim()
+                if (!rules.isNullOrBlank()) _uiState.value = _uiState.value.copy(rules = rules)
+            }
+        }
+        viewModelScope.launch {
+            runCatching {
+                val j = channelApi.getLeaderboards(slug).body() ?: return@runCatching
+                val top = j.getAsJsonArray("gifts")?.mapNotNull {
+                    val o = it.asJsonObject
+                    (o.get("username")?.asString ?: return@mapNotNull null) to (o.get("quantity")?.asInt ?: 0)
+                }.orEmpty().sortedByDescending { it.second }.take(5)
+                _uiState.value = _uiState.value.copy(topGifters = top)
+            }
+        }
+    }
 
     fun loadChannelProfile(username: String) {
         println("DEBUG: Loading channel profile for: $username")
@@ -53,6 +92,7 @@ class ChannelProfileViewModel @Inject constructor(
                             channelError = null
                         )
                         
+                        resource.data?.slug?.let { loadExtras(it) }
                         // Check follow status when channel details are loaded
                         resource.data?.let { channelDetails ->
                             checkFollowStatus(channelDetails.id)
@@ -303,6 +343,9 @@ class ChannelProfileViewModel @Inject constructor(
 }
 
 data class ChannelProfileUiState(
+    val links: List<Pair<String, String>> = emptyList(),
+    val rules: String? = null,
+    val topGifters: List<Pair<String, Int>> = emptyList(),
     val isLoadingChannel: Boolean = false,
     val isLoadingVideos: Boolean = false,
     val isLoadingClips: Boolean = false,

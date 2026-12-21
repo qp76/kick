@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kicklite.designsystem.tokens.KdsSpacing
 
@@ -30,10 +31,12 @@ fun KdsSurfaceCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val glass = LocalLiquidGlass.current
+    val shape = MaterialTheme.shapes.extraLarge
     Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = if (glass) modifier.liquidGlass(shape, MaterialTheme.colorScheme.surfaceContainer, elevated = false, alpha = 0.55f) else modifier,
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         content = { content() }
     )
@@ -45,12 +48,14 @@ fun KdsGlassCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val glass = LocalLiquidGlass.current
+    val gShape = MaterialTheme.shapes.extraLargeIncreased
     Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-        shadowElevation = 2.dp,
+        modifier = if (glass) modifier.liquidGlass(gShape, MaterialTheme.colorScheme.surfaceContainerHigh, alpha = 0.5f) else modifier,
+        shape = gShape,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+        border = if (glass) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        shadowElevation = if (glass) 0.dp else 2.dp,
         content = content
     )
 }

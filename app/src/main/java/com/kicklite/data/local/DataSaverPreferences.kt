@@ -88,6 +88,10 @@ class DataSaverPreferences @Inject constructor(
     val glassStrength: StateFlow<Int> = _glassStrength.asStateFlow()
     fun setGlassStrength(v: Int) { _glassStrength.value = v; prefs.edit().putInt("glass_strength", v).apply() }
 
+    private val _liquidGlass = MutableStateFlow(prefs.getBoolean("liquid_glass", false))
+    val liquidGlass: StateFlow<Boolean> = _liquidGlass.asStateFlow()
+    fun setLiquidGlass(v: Boolean) { _liquidGlass.value = v; prefs.edit().putBoolean("liquid_glass", v).apply() }
+
     private val _navSearch = MutableStateFlow(prefs.getBoolean("nav_search", true))
     val navSearch: StateFlow<Boolean> = _navSearch.asStateFlow()
     fun setNavSearch(v: Boolean) { _navSearch.value = v; prefs.edit().putBoolean("nav_search", v).apply() }

@@ -70,10 +70,11 @@ fun KdsSegmentedItem(
             content = content
         )
     } else {
+        val glass = LocalLiquidGlass.current
         Surface(
-            modifier = modifier.fillMaxWidth(),
+            modifier = if (glass) modifier.fillMaxWidth().liquidGlass(shape, color, elevated = false, alpha = 0.55f) else modifier.fillMaxWidth(),
             shape = shape,
-            color = color,
+            color = if (glass) androidx.compose.ui.graphics.Color.Transparent else color,
             contentColor = MaterialTheme.colorScheme.onSurface,
             content = content
         )

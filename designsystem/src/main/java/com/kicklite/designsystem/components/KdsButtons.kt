@@ -31,12 +31,13 @@ fun KdsPrimaryButton(
         onClick = onClick,
         modifier = modifier
             .defaultMinSize(minHeight = 56.dp)
-            .kdsPressScale(interactionSource),
+            .kdsPressScale(interactionSource)
+            .let { if (LocalLiquidGlass.current) it.liquidGlass(CircleShape, MaterialTheme.colorScheme.primary, elevated = false, alpha = 0.78f) else it },
         enabled = enabled,
         shape = CircleShape,
         interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = if (LocalLiquidGlass.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         )
     ) {
@@ -77,12 +78,13 @@ fun KdsWatchButton(
     val interactionSource = remember { MutableInteractionSource() }
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.kdsPressScale(interactionSource, 0.92f),
+        modifier = modifier.kdsPressScale(interactionSource, 0.92f)
+            .let { if (LocalLiquidGlass.current) it.liquidGlass(CircleShape, MaterialTheme.colorScheme.secondaryContainer, elevated = false, alpha = 0.72f) else it },
         shape = CircleShape,
         interactionSource = interactionSource,
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            containerColor = if (LocalLiquidGlass.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
     ) {

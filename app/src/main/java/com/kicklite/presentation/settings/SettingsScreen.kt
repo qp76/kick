@@ -120,6 +120,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     )
     val uiScale by dataSaverVm.prefs.uiScale.collectAsState()
     val glass by dataSaverVm.prefs.glass.collectAsState()
+    val liquidGlass by dataSaverVm.prefs.liquidGlass.collectAsState()
     val glassStrength by dataSaverVm.prefs.glassStrength.collectAsState()
     val navSearch by dataSaverVm.prefs.navSearch.collectAsState()
     val navFollowing by dataSaverVm.prefs.navFollowing.collectAsState()
@@ -127,6 +128,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val topLanguage by dataSaverVm.prefs.topLanguage.collectAsState()
     val customizeRows = listOf(
         SwitchRow("Glass blur", "Frosted, see-through menus and navigation bar, and the page blurs behind the account menu.", glass, { dataSaverVm.prefs.setGlass(it) }, Icons.Default.Palette, MaterialShapes.Flower),
+        SwitchRow("Liquid glass", "iOS 26 style: buttons, cards and lists turn into shiny translucent glass with light reflections.", liquidGlass, { dataSaverVm.prefs.setLiquidGlass(it) }, Icons.Default.Palette, MaterialShapes.Flower),
         SwitchRow("Search tab", "Show Search in the navigation bar.", navSearch, { dataSaverVm.prefs.setNavSearch(it) }, Icons.Default.Search, MaterialShapes.Clover4Leaf),
         SwitchRow("Following tab", "Show Following in the navigation bar.", navFollowing, { dataSaverVm.prefs.setNavFollowing(it) }, Icons.Default.Favorite, MaterialShapes.Cookie9Sided),
         SwitchRow("Refresh button", "Show the refresh button at the top of Home.", topRefresh, { dataSaverVm.prefs.setTopRefresh(it) }, Icons.Default.Refresh, MaterialShapes.Cookie7Sided),

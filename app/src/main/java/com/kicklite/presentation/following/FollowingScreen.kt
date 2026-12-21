@@ -192,7 +192,7 @@ fun FollowingScreen(
                                 onClick = { onStreamClick(stream) },
                                 onChannelClick = { onChannelClick(stream.channel.username) },
                                 modifier = Modifier.padding(bottom = 14.dp),
-                                aspect = 16f / 10f
+                                aspect = 16f / 9f
                             )
                         }
                     }

@@ -840,7 +840,7 @@ fun ChatMessageItem(
 }
 
 /** The channel's own subscriber badge for this many months subscribed (highest tier reached). */
-private fun channelSubBadge(b: ChatBadge, subBadges: List<com.kicklite.domain.model.SubscriberBadge>): String? {
+private fun channelSubBadge(b: com.kicklite.domain.model.ChatBadge, subBadges: List<com.kicklite.domain.model.SubscriberBadge>): String? {
     if (subBadges.isEmpty() || badgeAssetType(b.type, b.count) != "subscriber") return null
     val months = b.count ?: 0
     return (subBadges.lastOrNull { it.months <= months } ?: subBadges.first()).imageUrl

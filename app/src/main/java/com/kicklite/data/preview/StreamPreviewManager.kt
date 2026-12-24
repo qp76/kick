@@ -60,8 +60,20 @@ class StreamPreviewManager @Inject constructor(
                 .setLoadControl(loadControl)
                 .build()
             player.volume = 0f
-            val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(okHttpClient))
+            // Kick's video servers expect the same Origin/Referer the website sends; without them the
+            // preview was rejected, which is why Home cards never played.
+            val dataSource = OkHttpDataSource.Factory(okHttpClient).setDefaultRequestProperties(
+                mapOf("Origin" to "https://kick.com", "Referer" to "https://kick.com/", "Accept" to "*/*")
+            )
+            val source = HlsMediaSource.Factory(dataSource)
+                .setAllowChunklessPreparation(true)
                 .createMediaSource(MediaItem.fromUri(url))
+            player.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    // A failed preview just disappears; the thumbnail stays.
+                    if (exo === player) release()
+                }
+            })
             player.setMediaSource(source)
             player.playWhenReady = true
             player.prepare()

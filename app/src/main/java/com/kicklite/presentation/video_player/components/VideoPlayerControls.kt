@@ -1,317 +1,95 @@
 package com.kicklite.presentation.video_player.components
-
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.media3.common.Player
-import com.kicklite.presentation.player.components.QualitySelector
 import com.kicklite.R
-import kotlin.math.roundToInt
+import com.kicklite.data.model.StreamQuality
+import com.kicklite.presentation.player.components.QualitySelector
 
 @Composable
-fun VideoPlayerControls(
-    isPlaying: Boolean,
-    isBuffering: Boolean,
-    showControls: Boolean,
-    currentPosition: Long,
-    duration: Long,
-    availableQualities: List<com.kicklite.data.model.StreamQuality>,
-    selectedQuality: com.kicklite.data.model.StreamQuality,
-    showQualitySelector: Boolean = true,
-    playbackSpeed: Float,
-    onPlayPause: () -> Unit,
-    onSeekTo: (Long) -> Unit,
-    onSeekBack: () -> Unit,
-    onSeekForward: () -> Unit,
-    onQualitySelected: (com.kicklite.data.model.StreamQuality) -> Unit,
-    onSpeedSelected: (Float) -> Unit,
-    onControlsToggle: () -> Unit,
-    onFullscreenToggle: (() -> Unit)? = null,
-    isFullscreen: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = showControls,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable { onControlsToggle() }
-        ) {
-            // Gradient overlay for better visibility
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Black.copy(alpha = 0.2f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.6f)
-                            )
-                        )
-                    )
-            )
-
-            // Center controls (play/pause, seek buttons)
-            Row(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Seek back 15 seconds
-                IconButton(
-                    onClick = { onSeekBack() },
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(
-                            Color.Black.copy(alpha = 0.7f),
-                            CircleShape
-                        )
-                ) {
-                    Icon(
-                        Icons.Default.FastRewind,
-                        contentDescription = stringResource(R.string.seek_back_15_seconds),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                // Play/Pause button
-                IconButton(
-                    onClick = { onPlayPause() },
-                    modifier = Modifier
-                        .size(72.dp)
-                        .background(
-                            Color.Black.copy(alpha = 0.7f),
-                            CircleShape
-                        )
-                ) {
-                    if (isBuffering) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    } else {
-                        Icon(
-                            if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
+fun VideoPlayerControls(isPlaying: Boolean, isBuffering: Boolean, showControls: Boolean, currentPosition: Long, duration: Long, availableQualities: List<StreamQuality>, selectedQuality: StreamQuality, showQualitySelector: Boolean = true, playbackSpeed: Float, onPlayPause: () -> Unit, onSeekTo: (Long) -> Unit, onSeekBack: () -> Unit, onSeekForward: () -> Unit, onQualitySelected: (StreamQuality) -> Unit, onSpeedSelected: (Float) -> Unit, onControlsToggle: () -> Unit, onFullscreenToggle: (() -> Unit)? = null, isFullscreen: Boolean = false, videoTitle: String? = null, modifier: Modifier = Modifier) {
+    AnimatedVisibility(visible = showControls || isBuffering, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        Box(Modifier.fillMaxSize().clickable { onControlsToggle() }) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.88f)))))
+            Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).background(Color(0xFFE53935), CircleShape))
+                        Spacer(Modifier.width(8.dp))
+                        Text("NOW PLAYING", color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                    }
+                    if (!videoTitle.isNullOrBlank()) {
+                        Spacer(Modifier.height(7.dp))
+                        Text(videoTitle, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-
-                // Seek forward 15 seconds
-                IconButton(
-                    onClick = { onSeekForward() },
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(
-                            Color.Black.copy(alpha = 0.7f),
-                            CircleShape
-                        )
-                ) {
-                    Icon(
-                        Icons.Default.FastForward,
-                        contentDescription = stringResource(R.string.seek_forward_15_seconds),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            // Top right controls (optional quality selector) and fullscreen button
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (showQualitySelector) {
-                    // Debug logs (optional)
-                    println("DEBUG VideoPlayerControls: Available qualities count: ${availableQualities.size}")
-                    availableQualities.forEachIndexed { index, quality ->
-                        println("DEBUG VideoPlayerControls: Quality $index: ${quality.name} - ${quality.id}")
-                    }
-
-                    QualitySelector(
-                        qualities = availableQualities,
-                        selectedQuality = selectedQuality,
-                        onQualitySelected = onQualitySelected,
-                        modifier = Modifier
-                    )
-                }
-
-                // Playback speed selector
-                var showSpeedMenu by remember { mutableStateOf(false) }
-                Box {
-                    FilledTonalButton(
-                        onClick = { showSpeedMenu = true },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.6f),
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Speed,
-                            contentDescription = stringResource(R.string.playback_speed),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        val speedLabel = if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}x" else "${"%.2f".format(playbackSpeed)}x"
-                        Text(text = speedLabel, style = MaterialTheme.typography.bodySmall)
-                    }
-
-                    DropdownMenu(
-                        expanded = showSpeedMenu,
-                        onDismissRequest = { showSpeedMenu = false },
-                    ) {
-                        val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
-                        speeds.forEach { speed ->
-                            val label = if (speed % 1f == 0f) "${speed.toInt()}x" else "${"%.2f".format(speed)}x"
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    onSpeedSelected(speed)
-                                    showSpeedMenu = false
-                                }
-                            )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (showQualitySelector) QualitySelector(qualities = availableQualities, selectedQuality = selectedQuality, onQualitySelected = onQualitySelected)
+                    var showSpeedMenu by remember { mutableStateOf(false) }
+                    Box {
+                        FilledTonalButton(onClick = { showSpeedMenu = true }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.Black.copy(alpha = 0.58f), contentColor = Color.White), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                            Icon(Icons.Default.Speed, stringResource(R.string.playback_speed), modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("${if (playbackSpeed % 1f == 0f) playbackSpeed.toInt() else playbackSpeed}x", fontSize = 12.sp)
+                        }
+                        DropdownMenu(expanded = showSpeedMenu, onDismissRequest = { showSpeedMenu = false }) {
+                            listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                                DropdownMenuItem(text = { Text("${if (speed % 1f == 0f) speed.toInt() else speed}x") }, onClick = { onSpeedSelected(speed); showSpeedMenu = false })
+                            }
                         }
                     }
                 }
-
-                // Fullscreen button
-                if (onFullscreenToggle != null) {
-                    IconButton(
-                        onClick = onFullscreenToggle,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                Color.Black.copy(alpha = 0.7f),
-                                CircleShape
-                            )
-                    ) {
-                        Icon(
-                            imageVector = if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
-                            contentDescription = if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
             }
-
-            // Bottom controls (seekbar and time)
-            if (duration > 0) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
-                ) {
-                    // Time display
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = formatTime(currentPosition),
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = formatTime(duration),
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onSeekBack, modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.42f), CircleShape)) { Icon(Icons.Default.FastRewind, stringResource(R.string.seek_back_15_seconds), tint = Color.White) }
+                IconButton(onClick = onPlayPause, modifier = Modifier.size(76.dp).background(Color.Black.copy(alpha = 0.58f), CircleShape)) {
+                    if (isBuffering) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(30.dp))
+                    else Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(43.dp))
+                }
+                IconButton(onClick = onSeekForward, modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.42f), CircleShape)) { Icon(Icons.Default.FastForward, stringResource(R.string.seek_forward_15_seconds), tint = Color.White) }
+            }
+            if (duration > 0L) {
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 26.dp, vertical = 18.dp)) {
+                    Slider(value = currentPosition.coerceIn(0L, duration).toFloat(), onValueChange = { onSeekTo(it.toLong()) }, valueRange = 0f..duration.toFloat(), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.32f)))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onPlayPause, modifier = Modifier.size(42.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(27.dp)) }
+                        Text("${formatPlayerTime(currentPosition)} / ${formatPlayerTime(duration)}", color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp)
+                        Spacer(Modifier.weight(1f))
+                        if (onFullscreenToggle != null) IconButton(onClick = onFullscreenToggle, modifier = Modifier.size(42.dp)) { Icon(if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, if (isFullscreen) stringResource(R.string.exit_fullscreen) else stringResource(R.string.fullscreen), tint = Color.White, modifier = Modifier.size(25.dp)) }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Seekbar
-                    VideoSeekBar(
-                        currentPosition = currentPosition,
-                        duration = duration,
-                        onSeekTo = onSeekTo,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         }
     }
 }
 
-@Composable
-fun VideoSeekBar(
-    currentPosition: Long,
-    duration: Long,
-    onSeekTo: (Long) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var isDragging by remember { mutableStateOf(false) }
-    var dragPosition by remember { mutableStateOf(0f) }
-
-    val progress = if (isDragging) {
-        dragPosition
-    } else {
-        if (duration > 0) currentPosition.toFloat() / duration.toFloat() else 0f
-    }
-
-    Slider(
-        value = progress,
-        onValueChange = { value ->
-            isDragging = true
-            dragPosition = value
-        },
-        onValueChangeFinished = {
-            val newPosition = (dragPosition * duration).toLong()
-            onSeekTo(newPosition)
-            isDragging = false
-        },
-        colors = SliderDefaults.colors(
-            thumbColor = Color.White,
-            activeTrackColor = Color.Red,
-            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-        ),
-        modifier = modifier
-    )
-}
-
-private fun formatTime(timeMs: Long): String {
-    val totalSeconds = timeMs / 1000
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-
-    return if (hours > 0) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
-    } else {
-        "%d:%02d".format(minutes, seconds)
-    }
+private fun formatPlayerTime(milliseconds: Long): String {
+    val totalSeconds = (milliseconds / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (hours > 0L) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
 }

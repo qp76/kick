@@ -1,7 +1,21 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.home
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import com.kicklite.data.repository.KickProfile
+import com.kicklite.presentation.settings.KickAuthViewModel
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,247 +32,616 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import com.kicklite.designsystem.components.KdsSectionHeader
-import com.kicklite.designsystem.components.KdsSurfaceCard
-import com.kicklite.domain.common.Resource
+import com.kicklite.designsystem.components.KdsActionPill
+import com.kicklite.designsystem.components.KdsFilterChip
+import com.kicklite.designsystem.components.KdsLiveStatusPills
+import com.kicklite.designsystem.components.KdsPillIconButton
+import com.kicklite.designsystem.components.KdsPressableSurface
+import com.kicklite.designsystem.components.KdsPrimaryButton
+import com.kicklite.designsystem.components.KdsShapedAvatar
+import com.kicklite.designsystem.components.KdsWatchButton
+import com.kicklite.designsystem.tokens.KdsMotion
 import com.kicklite.domain.model.LiveStream
-import com.kicklite.domain.model.StreamCategory
 import com.kicklite.presentation.home.components.LanguageFilter
-import kotlinx.coroutines.flow.collectLatest
+import com.kicklite.presentation.home.components.CategoryShelfCard
+import com.kicklite.presentation.home.components.ShelfHeader
+import com.kicklite.presentation.home.components.StreamItem
+import com.kicklite.presentation.home.components.StreamShelfCard
+import com.kicklite.presentation.home.components.buildHomeCategories
+import com.kicklite.presentation.home.components.formatViewers
 
 @Composable
 fun HomeScreen(
     onStreamClick: (LiveStream) -> Unit,
-    onSettingsClick: () -> Unit,
     onChannelClick: (String) -> Unit = {},
+    onSettingsClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
+    onSearchClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
-    sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel()
+    sharedDataViewModel: com.kicklite.presentation.shared.SharedDataViewModel = hiltViewModel(),
+    onScrollDirectionChanged: (Boolean) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
+    val authViewModel: KickAuthViewModel = hiltViewModel()
+    val signedIn by authViewModel.signedIn.collectAsState()
+    val profile by authViewModel.profile.collectAsState()
+    val loginStatus by authViewModel.status.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(signedIn) { if (signedIn) authViewModel.clearStatus() }
+    val previewViewModel: PreviewViewModel = hiltViewModel()
+    val previewsEnabled by previewViewModel.settings.previews.collectAsState()
+    val dataSaverEnabled by previewViewModel.settings.enabled.collectAsState()
+    val previewPlayer by previewViewModel.manager.player.collectAsState()
     val listState = rememberLazyListState()
+    val headerCollapsed by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 72
+        }
+    }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
-
-    val categories = remember(state.streams) {
-        state.streams.groupBy { it.category }
-            .mapValues { it.value.maxOfOrNull { stream -> stream.viewerCount } ?: 0 }
-            .toList()
-            .sortedByDescending { it.second }
-            .take(8)
-            .map { it.first }
+    // Back closes an opened category first instead of leaving the app.
+    androidx.activity.compose.BackHandler(enabled = selectedCategory != null) { selectedCategory = null }
+    val prefsVm: com.kicklite.presentation.settings.DataSaverViewModel = hiltViewModel()
+    val topRefresh by prefsVm.prefs.topRefresh.collectAsState()
+    val topLanguage by prefsVm.prefs.topLanguage.collectAsState()
+    var menuOpen by remember { mutableStateOf(false) }
+    val glass = com.kicklite.designsystem.components.LocalGlassStrength.current
+    val pageBlur by androidx.compose.animation.core.animateDpAsState(
+        if (menuOpen) (18f * glass).dp else 0.dp, androidx.compose.animation.core.tween(260), label = "page-blur"
+    )
+    val categories = remember(state.streams) { state.streams.map { it.category.name }.distinct().filter { it.isNotBlank() }.take(12) }
+    val shelfCategories = remember(state.streams) { buildHomeCategories(state.streams) }
+    val visibleStreams = remember(state.streams, selectedCategory) {
+        state.streams.filter { selectedCategory == null || it.category.name == selectedCategory }
+            .distinctBy { it.channel.slug }.sortedByDescending { it.viewerCount }
     }
-
-    val featured = remember(state.streams) {
-        state.streams.distinctBy { it.channel.slug }.sortedByDescending { it.viewerCount }.take(8)
+    val previewSlug = visibleStreams.firstOrNull()?.channel?.slug
+    LaunchedEffect(previewSlug, previewsEnabled, dataSaverEnabled) {
+        if (previewsEnabled && !dataSaverEnabled && !previewSlug.isNullOrBlank()) {
+            previewViewModel.manager.start(previewSlug)
+        } else {
+            previewViewModel.manager.stop()
+        }
     }
-
-    val sections = remember(state.streams, selectedCategory) {
-        val base = if (selectedCategory == null) state.streams else state.streams.filter { it.category.name == selectedCategory }
-        base.groupBy { it.category.name.ifBlank { "Live" } }
-            .toList()
-            .sortedByDescending { pair -> pair.second.maxOfOrNull { it.viewerCount } ?: 0 }
-            .take(8)
+    DisposableEffect(previewViewModel.manager) {
+        onDispose { previewViewModel.manager.stopNow() }
     }
-
+    LaunchedEffect(listState) {
+        var previousIndex = 0
+        var previousOffset = 0
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { (index, offset) ->
+            if (index == 0 && offset < 8) onScrollDirectionChanged(false)
+            else if (index > previousIndex || (index == previousIndex && offset > previousOffset + 8)) onScrollDirectionChanged(true)
+            else if (index < previousIndex || (index == previousIndex && offset < previousOffset - 8)) onScrollDirectionChanged(false)
+            previousIndex = index
+            previousOffset = offset
+        }
+    }
     LaunchedEffect(state.streams.size, state.nextCursor, state.isLoadingMore) {
-        if (state.streams.isNotEmpty() && listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 >= listState.layoutInfo.totalItemsCount - 3) {
-            viewModel.loadMoreStreams()
-        }
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        if (state.streams.isNotEmpty() && !state.isLoadingMore && listState.layoutInfo.totalItemsCount > 0 &&
+            lastVisible >= listState.layoutInfo.totalItemsCount - 3) viewModel.loadMoreStreams()
     }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("KICK", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black), color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { viewModel.toggleLanguageFilter() }) {
-                    Icon(Icons.Default.Language, contentDescription = "Language", tint = MaterialTheme.colorScheme.onSurface)
-                }
-                IconButton(onClick = onSettingsClick) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
-                }
+    var crashReport by remember {
+        mutableStateOf(
+            runCatching {
+                java.io.File(context.filesDir, "last_crash.txt").takeIf { it.exists() }?.readText()
+            }.getOrNull()
+        )
+    }
+    crashReport?.let { report ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            title = { Text("The app closed unexpectedly") },
+            text = {
+                Text(
+                    report.lines().take(14).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    runCatching { java.io.File(context.filesDir, "last_crash.txt").delete() }
+                    crashReport = null
+                }) { Text("OK") }
             }
-        }
-    ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+        )
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        // ── Top bar: brand, language pill, grouped actions ──
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(KdsMotion.spatial())
+                .padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (state.showLanguageFilter) {
-                item {
-                    LanguageFilter(
-                        selectedLanguage = state.selectedLanguage,
-                        onLanguageSelected = viewModel::selectLanguage,
-                        onClearFilter = viewModel::clearLanguageFilter
+            Column(Modifier.weight(1f)) {
+                AnimatedVisibility(
+                    visible = !headerCollapsed,
+                    enter = fadeIn(KdsMotion.effects()),
+                    exit = fadeOut(KdsMotion.effects())
+                ) {
+                    Column {
+                        Text(
+                            "KICK",
+                            color = MaterialTheme.colorScheme.tertiary,
+                            style = MaterialTheme.typography.headlineSmallEmphasized.copy(letterSpacing = 1.2.sp)
+                        )
+                        Text(
+                            "DISCOVER",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmallEmphasized.copy(letterSpacing = 2.sp)
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = headerCollapsed,
+                    enter = fadeIn(KdsMotion.effects()),
+                    exit = fadeOut(KdsMotion.effects())
+                ) {
+                    Text(
+                        "Discover",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleLargeEmphasized
                     )
                 }
             }
-
-            if (state.isLoading && state.streams.isEmpty()) {
-                item { Box(Modifier.fillMaxWidth().height(420.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            } else if (state.error != null && state.streams.isEmpty()) {
-                item {
-                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(state.error ?: "Unable to load KICK")
-                        Spacer(Modifier.height(12.dp))
-                        Text("Pull down to retry", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (topLanguage) LanguageFilter(state.selectedLanguage, viewModel::selectLanguage, viewModel::clearLanguageFilter)
+                if (state.isRefreshing) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(Modifier.size(28.dp))
+                    }
+                } else if (topRefresh) {
+                    KdsActionPill {
+                        KdsPillIconButton(
+                            icon = Icons.Default.Refresh,
+                            contentDescription = "Refresh streams",
+                            onClick = viewModel::refresh
+                        )
                     }
                 }
-            } else {
-                item {
-                    SectionTitle("Featured Creators")
-                    Spacer(Modifier.height(10.dp))
-                    LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(featured, key = { "featured_${it.id}" }) { stream ->
-                            FeaturedCard(stream, onClick = { onStreamClick(stream) }, onChannelClick = onChannelClick)
+            AuthHeaderActions(
+                signedIn = signedIn,
+                profile = profile,
+                onLogin = { authViewModel.startLogin(context) },
+                onMyChannel = { slug -> onChannelClick(slug) },
+                onProfile = onProfileClick,
+                onSettings = onSettingsClick,
+                onAbout = onAboutClick,
+                onSignOut = { authViewModel.signOut() },
+                onMenuOpenChange = { menuOpen = it }
+            )
+            }
+        }
+
+        if (!signedIn && !loginStatus.isNullOrBlank()) {
+            Text(
+                loginStatus.orEmpty(),
+                modifier = Modifier
+                    .padding(horizontal = 18.dp, vertical = 4.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().then(if (pageBlur > 0.dp) Modifier.blur(pageBlur) else Modifier),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            item(key = "search_pill") {
+                KdsPressableSurface(
+                    onClick = onSearchClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    pressedScale = 0.98f
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Search creators, games",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (selectedCategory == null && visibleStreams.size > 1) item(key = "live_avatars") {
+                com.kicklite.presentation.home.components.LiveAvatarsRow(
+                    streams = visibleStreams.take(14),
+                    onClick = onStreamClick
+                )
+            }
+            if (categories.isNotEmpty()) item {
+                com.kicklite.presentation.home.components.SelectMenu(
+                    options = categories,
+                    selected = selectedCategory,
+                    allLabel = "For you",
+                    onSelect = { selectedCategory = it }
+                )
+            }
+            when {
+                state.isLoading && state.streams.isEmpty() -> item {
+                    Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(Modifier.size(64.dp))
+                    }
+                }
+                state.error != null && state.streams.isEmpty() -> item {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("We couldn't load the live feed", style = MaterialTheme.typography.titleLargeEmphasized)
+                        Text(
+                            state.error ?: "Check your connection and try again.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        KdsPrimaryButton(text = "Try again", onClick = viewModel::refresh)
+                    }
+                }
+                visibleStreams.isEmpty() -> item {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Nothing live in this category", style = MaterialTheme.typography.titleMediumEmphasized)
+                        Text("Choose another category to explore.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                else -> {
+                    val hero = visibleStreams.first()
+                    val featured = visibleStreams.drop(1).take(8)
+                    val forYou = visibleStreams.drop(1 + featured.size).take(10)
+                    val rest = visibleStreams.drop(1 + featured.size + forYou.size)
+                    if (selectedCategory == null) {
+                        item(key = "hero") {
+                            com.kicklite.presentation.home.components.HeroLiveCard(
+                                stream = hero,
+                                onWatch = { onStreamClick(hero) },
+                                onChannelClick = { onChannelClick(hero.channel.slug) },
+                                previewPlayer = previewPlayer
+                            )
                         }
-                    }
-                }
-
-                if (categories.isNotEmpty()) {
-                    item {
-                        SectionTitle("Top Live Categories")
-                        Spacer(Modifier.height(10.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(categories, key = { "cat_${it.id}" }) { category ->
-                                CategoryCard(category, selected = selectedCategory == category.name) {
-                                    selectedCategory = if (selectedCategory == category.name) null else category.name
+                        if (shelfCategories.isNotEmpty()) item(key = "shelf_categories_top") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Top Live", "Categories")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    items(shelfCategories, key = { "cat_" + it.name }) { category ->
+                                        CategoryShelfCard(category = category, onClick = { selectedCategory = category.name })
+                                    }
                                 }
                             }
                         }
-                    }
-                }
-
-                sections.forEach { (name, streams) ->
-                    item(key = "section_$name") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(6.dp))
-                            Text("›", style = MaterialTheme.typography.headlineSmall)
-                        }
-                    }
-                    item(key = "row_$name") {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(streams.distinctBy { it.channel.slug }, key = { "stream_${it.id}" }) { stream ->
-                                StreamCard(stream, onClick = { onStreamClick(stream) }, onChannelClick = onChannelClick)
+                        item(key = "shelf_featured") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Featured", "Creators")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    itemsIndexed(featured, key = { _, item -> "feat_" + item.id }) { index, stream ->
+                                        StreamShelfCard(
+                                            stream = stream,
+                                            width = 310.dp,
+                                            onClick = { onStreamClick(stream) },
+                                            onChannelClick = { onChannelClick(stream.channel.slug) },
+                                            previewPlayer = null
+                                        )
+                                    }
+                                }
                             }
                         }
+                        if (forYou.isNotEmpty()) item(key = "shelf_foryou") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ShelfHeader("Streams", "For You")
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    contentPadding = PaddingValues(end = 18.dp)
+                                ) {
+                                    items(forYou, key = { "fy_" + it.id }) { stream ->
+                                        StreamShelfCard(
+                                            stream = stream,
+                                            width = 280.dp,
+                                            onClick = { onStreamClick(stream) },
+                                            onChannelClick = { onChannelClick(stream.channel.slug) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (rest.isNotEmpty()) item {
+                            ShelfHeader("More", "Live Channels")
+                        }
+                        items(rest, key = { "feed_" + it.id }) { stream ->
+                            StreamShelfCard(stream = stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                        }
+                    } else {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                ShelfHeader(selectedCategory!!, "")
+                                Text(
+                                    "${visibleStreams.size} live now",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        items(visibleStreams, key = { "cat_feed_" + it.id }) { stream ->
+                            StreamShelfCard(stream = stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                        }
+                    }
+                    if (state.isLoadingMore) item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            LoadingIndicator(Modifier.size(40.dp))
+                        }
                     }
                 }
-
-                if (state.isLoadingMore) {
-                    item { Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp)) } }
-                }
             }
         }
     }
 }
 
+/** Official-app style account entry: "Log in" when signed out, an avatar that pulls down a menu when signed in. */
 @Composable
-private fun SectionTitle(text: String) {
-    KdsSectionHeader(title = text, modifier = Modifier.padding(horizontal = 18.dp))
-}
-
-@Composable
-private fun FeaturedCard(stream: LiveStream, onClick: () -> Unit, onChannelClick: (String) -> Unit) {
-    KdsSurfaceCard(Modifier.width(330.dp).clickable(onClick = onClick)) {
+private fun AuthHeaderActions(
+    signedIn: Boolean,
+    profile: KickProfile?,
+    onLogin: () -> Unit,
+    onMyChannel: (String) -> Unit,
+    onProfile: () -> Unit,
+    onSettings: () -> Unit,
+    onAbout: () -> Unit,
+    onSignOut: () -> Unit,
+    onMenuOpenChange: (Boolean) -> Unit = {}
+) {
+    if (signedIn) {
+        var open by remember { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(open) { onMenuOpenChange(open) }
+        val state = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+        state.targetState = open
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val avatarTilt by androidx.compose.animation.core.animateFloatAsState(
+            if (open) 1f else 0f, androidx.compose.animation.core.spring(0.6f, 500f), label = "avatar-open"
+        )
         Box {
-            AsyncImage(model = stream.thumbnail?.src, contentDescription = stream.title, modifier = Modifier.fillMaxWidth().aspectRatio(1.65f), contentScale = ContentScale.Crop)
-            ViewerPill(stream.viewerCount, Modifier.align(Alignment.TopStart).padding(12.dp))
-            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = .72f)).padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(model = stream.channel.profilePic, contentDescription = null, modifier = Modifier.size(38.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stream.channel.username, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stream.category.name, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            KdsPressableSurface(
+                onClick = { open = !open },
+                modifier = Modifier
+                    .size(46.dp)
+                    .graphicsLayer { scaleX = 1f - 0.06f * avatarTilt; scaleY = 1f - 0.06f * avatarTilt },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                pressedScale = 0.92f
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (!profile?.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = profile?.avatarUrl,
+                            contentDescription = "Account menu",
+                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = "Account menu",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
-                Spacer(Modifier.height(5.dp))
-                Text(stream.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White)
+            }
+            if (state.currentState || state.targetState) {
+                androidx.compose.ui.window.Popup(
+                    alignment = Alignment.TopEnd,
+                    offset = androidx.compose.ui.unit.IntOffset(0, with(density) { 54.dp.roundToPx() }),
+                    onDismissRequest = { open = false },
+                    properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+                ) {
+                    AnimatedVisibility(
+                        visibleState = state,
+                        enter = fadeIn(androidx.compose.animation.core.tween(140)) +
+                            androidx.compose.animation.scaleIn(
+                                androidx.compose.animation.core.spring(0.72f, 420f),
+                                initialScale = 0.5f,
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
+                            ) +
+                            androidx.compose.animation.expandVertically(
+                                androidx.compose.animation.core.spring(0.78f, 380f),
+                                expandFrom = Alignment.Top
+                            ),
+                        exit = fadeOut(androidx.compose.animation.core.tween(120)) +
+                            androidx.compose.animation.scaleOut(
+                                androidx.compose.animation.core.tween(160),
+                                targetScale = 0.7f,
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
+                            ) +
+                            androidx.compose.animation.shrinkVertically(
+                                androidx.compose.animation.core.tween(180),
+                                shrinkTowards = Alignment.Top
+                            )
+                    ) {
+                        AccountMenu(
+                            profile = profile,
+                            open = open,
+                            onDismiss = { open = false },
+                            onMyChannel = { profile?.slug?.takeIf { it.isNotBlank() }?.let(onMyChannel) ?: onProfile() },
+                            onProfile = onProfile,
+                            onSettings = onSettings,
+                            onAbout = onAbout,
+                            onSignOut = onSignOut
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            KdsPressableSurface(
+                onClick = onLogin,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiary,
+                pressedScale = 0.94f
+            ) {
+                Text(
+                    "Log in",
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 11.dp),
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    color = MaterialTheme.colorScheme.onTertiary
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StreamCard(stream: LiveStream, onClick: () -> Unit, onChannelClick: (String) -> Unit) {
-    Column(Modifier.width(240.dp).clickable(onClick = onClick)) {
-        Box {
-            AsyncImage(model = stream.thumbnail?.src, contentDescription = stream.title, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-            ViewerPill(stream.viewerCount, Modifier.align(Alignment.TopStart).padding(9.dp))
+private fun AccountMenu(
+    profile: KickProfile?,
+    open: Boolean,
+    onDismiss: () -> Unit,
+    onMyChannel: () -> Unit,
+    onProfile: () -> Unit,
+    onSettings: () -> Unit,
+    onAbout: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    data class MenuRow(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val danger: Boolean, val run: () -> Unit)
+    val rows = listOf(
+        MenuRow("My channel", Icons.Default.AccountCircle, false, onMyChannel),
+        MenuRow("Profile", Icons.Default.Person, false, onProfile),
+        MenuRow("Settings", Icons.Default.Settings, false, onSettings),
+        MenuRow("About & updates", Icons.Default.Info, false, onAbout),
+        MenuRow("Log out", Icons.AutoMirrored.Filled.ExitToApp, true, onSignOut)
+    )
+    Column(
+        Modifier
+            .width(260.dp)
+            .shadow(18.dp, shape)
+            .clip(shape)
+            .background(com.kicklite.designsystem.components.glassColor(scheme.surfaceContainerHigh, 0.5f))
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), shape)
+            .padding(10.dp)
+    ) {
+        // Staggered entrance: every row eases in a little after the one above it.
+        @Composable
+        fun stagger(index: Int): Pair<Float, Float> {
+            val t by androidx.compose.animation.core.animateFloatAsState(
+                if (open) 1f else 0f,
+                androidx.compose.animation.core.tween(280, delayMillis = if (open) 70 + index * 45 else 0),
+                label = "menu-row"
+            )
+            return t to (1f - t)
         }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(model = stream.channel.profilePic, contentDescription = null, modifier = Modifier.size(38.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stream.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stream.channel.username, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val (ha, hb) = stagger(0)
+        Row(
+            Modifier.fillMaxWidth().graphicsLayer { alpha = ha; translationY = -18f * hb }.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(scheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+                if (!profile?.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(profile?.avatarUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    Icon(Icons.Default.Person, null, tint = scheme.onSurfaceVariant)
+                }
+            }
+            Column {
+                Text(profile?.name ?: "Account", style = MaterialTheme.typography.titleSmallEmphasized, color = scheme.onSurface, maxLines = 1)
+                profile?.slug?.takeIf { it.isNotBlank() }?.let {
+                    Text("kick.com/$it", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 10.dp).height(1.dp)
+                .background(scheme.outlineVariant.copy(alpha = 0.5f))
+        )
+        rows.forEachIndexed { i, r ->
+            val (a, b) = stagger(i + 1)
+            KdsPressableSurface(
+                onClick = { onDismiss(); r.run() },
+                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = a; translationY = -18f * b },
+                shape = RoundedCornerShape(18.dp),
+                color = Color.Transparent,
+                pressedScale = 0.97f
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(r.icon, null, tint = if (r.danger) scheme.error else scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                    Text(
+                        r.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (r.danger) scheme.error else scheme.onSurface
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun CategoryCard(category: StreamCategory, selected: Boolean, onClick: () -> Unit) {
-    Card(Modifier.width(155.dp).height(180.dp).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(28.dp), tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(category.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ViewerPill(count: Int, modifier: Modifier = Modifier) {
-    Row(modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .72f)).padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFF53FF00)))
-        Spacer(Modifier.width(6.dp))
-        Text(formatViewers(count), color = Color.White, fontWeight = FontWeight.Bold)
-    }
-}
-
-private fun formatViewers(value: Int): String = when {
-    value >= 1_000_000 -> "%.1fM".format(value / 1_000_000f)
-    value >= 1_000 -> "%.1fK".format(value / 1_000f)
-    else -> value.toString()
 }

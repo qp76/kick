@@ -15,5 +15,9 @@ data class ChannelDetails(
     val verified: Boolean,
     val canHost: Boolean,
     val user: ChannelUser,
-    val livestream: ChannelLivestream?
+    val livestream: ChannelLivestream?,
+    val chatroomId: Long? = null,
+    val subscriberBadges: List<SubscriberBadge> = emptyList()
 )
+
+data class SubscriberBadge(val months: Int, val imageUrl: String)

@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.graphics.Color
@@ -244,6 +247,7 @@ fun PlayerScreenWithStream(
                             links = state.links,
                             subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
                             viewerCount = state.stream?.viewerCount,
+                            showHeader = true,
                             onClose = { showSideChat = false }
                         )
                     }
@@ -320,6 +324,24 @@ fun PlayerScreenWithStream(
                             alwaysShowBottomBar = state.playbackMode != PlaybackMode.NORMAL,
                             modifier = Modifier.fillMaxSize()
                         )
+
+                        // Official-Kick style viewer pill (top-left of the landscape video)
+                        state.stream?.viewerCount?.let { vc ->
+                            if (state.showControls) {
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(start = 56.dp, top = 12.dp)
+                                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(Modifier.size(8.dp).background(Color(0xFF53FC18), CircleShape))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(com.kicklite.presentation.shared.formatCount(vc), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                            }
+                        }
 
                         // Open / close the side chat
                         if (!showSideChat && state.showControls) {
@@ -530,25 +552,6 @@ fun PlayerScreenWithStream(
                                         onPlayerClick = { viewModel.onControlsToggle() },
                                         modifier = Modifier.fillMaxSize()
                                     )
-
-                                    // One-tap chat opens the landscape player layout.
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.setChatEnabled(true)
-                                            showSideChat = true
-                                            if (!state.isFullscreen) viewModel.onFullscreenToggle()
-                                        },
-                                        modifier = Modifier
-                                            .align(Alignment.CenterEnd)
-                                            .padding(end = 12.dp)
-                                            .background(Color.Black.copy(alpha = 0.58f), CircleShape)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Chat,
-                                            contentDescription = stringResource(R.string.show_chat),
-                                            tint = Color.White
-                                        )
-                                    }
 
                                     // Video controls overlay
                                     VideoPlayerControls(

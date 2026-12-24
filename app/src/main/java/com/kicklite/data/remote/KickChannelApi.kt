@@ -42,6 +42,12 @@ interface KickChannelApi {
     @GET("v2/channels/{slug}/chatroom/rules")
     suspend fun getChatroomRules(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
 
+    @GET("v2/channels/{slug}/users/{username}")
+    suspend fun getChannelUser(
+        @Path("slug") slug: String,
+        @Path("username") username: String
+    ): Response<com.google.gson.JsonObject>
+
     @GET("v2/channels/{slug}/links")
     suspend fun getLinks(@Path("slug") slug: String): Response<com.google.gson.JsonElement>
 

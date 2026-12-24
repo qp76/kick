@@ -19,6 +19,8 @@ import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.request.ImageRequest
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.verticalScroll
 import com.kicklite.data.local.ChatPreferences
 import androidx.compose.foundation.lazy.items
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PushPin
@@ -99,6 +102,7 @@ fun ChatSection(
     pinnedMessage: ChatMessage? = null,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    showHeader: Boolean = false,
     viewerCount: Int? = null,
     giftBoards: com.kicklite.presentation.player.GiftBoards = com.kicklite.presentation.player.GiftBoards(),
     kickLeaders: Map<String, Int> = emptyMap(),
@@ -138,6 +142,8 @@ fun ChatSection(
     var showAppearance by remember { mutableStateOf(false) }
     var showChatters by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
+    var profileFor by remember { mutableStateOf<ChatMessage?>(null) }
+    var mentionRequest by remember { mutableStateOf<String?>(null) }
     var showLinks by remember { mutableStateOf(false) }
     val activityIsland by prefs.activityIsland.collectAsStateWithLifecycle()
 
@@ -223,6 +229,15 @@ fun ChatSection(
             }
         )
     }
+    profileFor?.let { m ->
+        UserProfileDialog(
+            message = m,
+            channelSlug = channelName.lowercase().replace('_', '-'),
+            subBadges = subBadges,
+            onMention = { mentionRequest = "@${m.sender.username} "; profileFor = null },
+            onDismiss = { profileFor = null }
+        )
+    }
     if (showChatters) {
         ChattersSheet(messages = chatMessages, onDismiss = { showChatters = false })
     }
@@ -236,6 +251,22 @@ fun ChatSection(
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (showHeader) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp)
+                        .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(start = 4.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { onClose?.invoke() }) {
+                        Icon(Icons.AutoMirrored.Filled.MenuOpen, "Hide chat", tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Text("Chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { showChatters = true }) {
+                        Icon(Icons.Filled.Groups, "Chatters", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             if (activityIsland) {
                 ActivityIsland(
                     giftBoards = giftBoards,
@@ -311,6 +342,25 @@ fun ChatSection(
                                         )
                                     }
                                     androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Open profile") },
+                                        leadingIcon = { Icon(Icons.Filled.Person, null) },
+                                        onClick = { profileFor = message; menuFor = null }
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Mention") },
+                                        leadingIcon = { Icon(Icons.Filled.Info, null) },
+                                        onClick = { mentionRequest = "@${message.sender.username} "; menuFor = null }
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Mute user") },
+                                        leadingIcon = { Icon(Icons.Filled.Close, null) },
+                                        onClick = {
+                                            val cur = prefs.mutedUsers.value
+                                            prefs.setMutedUsers((cur.trimEnd(',', ' ') + "," + message.sender.username).trimStart(','))
+                                            menuFor = null
+                                        }
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
                                         text = { Text("Copy") },
                                         leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
                                         onClick = {
@@ -367,7 +417,9 @@ fun ChatSection(
                 channelSlug = channelName.lowercase().replace('_', '-'),
                 viewModel = composerViewModel,
                 replyTo = replyTarget,
-                onClearReply = { replyTarget = null }
+                onClearReply = { replyTarget = null },
+                mentionRequest = mentionRequest,
+                onMentionConsumed = { mentionRequest = null }
             )
             ChatStatsRow(
                 viewerCount = viewerCount,
@@ -519,10 +571,24 @@ private val Gold = Color(0xFFFFC53D)
 private val Silver = Color(0xFFB8C0CC)
 private val Bronze = Color(0xFFD08A4E)
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RankDot(rank: Int) {
     val c = when (rank) { 1 -> Gold; 2 -> Silver; else -> Bronze }
-    Box(Modifier.size(20.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+    val spin by androidx.compose.animation.core.rememberInfiniteTransition(label = "rank").animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "rank-spin"
+    )
+    val shape = when (rank) {
+        1 -> androidx.compose.material3.MaterialShapes.Cookie9Sided
+        2 -> androidx.compose.material3.MaterialShapes.Flower
+        else -> androidx.compose.material3.MaterialShapes.Clover4Leaf
+    }.toShape()
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (rank % 2 == 0) -spin else spin }.clip(shape).background(c))
         Text("$rank", color = Color(0xFF1A1A1A), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
@@ -582,14 +648,14 @@ private fun ActivityIsland(
                         maxLines = 1
                     )
                 } else {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         collapsedRow.take(3).forEachIndexed { i, e ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RankDot(i + 1)
                                 Spacer(Modifier.width(5.dp))
-                                Text(e.first, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 88.dp))
+                                Text(e.first, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp), softWrap = false)
                                 Spacer(Modifier.width(4.dp))
-                                Text("${e.second}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${e.second}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -664,6 +730,108 @@ private fun ActivityIsland(
             }
         }
     }
+}
+
+/** Floating profile card opened from the long-press menu. */
+@Composable
+private fun UserProfileDialog(
+    message: ChatMessage,
+    channelSlug: String,
+    subBadges: List<com.kicklite.domain.model.SubscriberBadge>,
+    onMention: () -> Unit,
+    onDismiss: () -> Unit,
+    vm: UserProfileViewModel = hiltViewModel()
+) {
+    val name = message.sender.username
+    LaunchedEffect(name, channelSlug) { vm.load(channelSlug, name) }
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val color = runCatching { Color(android.graphics.Color.parseColor(message.sender.identity.color)) }
+        .getOrDefault(MaterialTheme.colorScheme.primary)
+    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.clear(); onDismiss() }) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
+            Column(
+                Modifier.fillMaxWidth().padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    Modifier.size(88.dp).clip(CircleShape).background(color.copy(alpha = 0.25f)).border(3.dp, color, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val url = profile?.avatarUrl
+                    if (!url.isNullOrBlank()) {
+                        coil.compose.AsyncImage(model = url, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    } else {
+                        Text(name.take(1).uppercase(), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = color)
+                    }
+                }
+                Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
+                val roles = buildList {
+                    if (profile?.isOwner == true) add("Broadcaster")
+                    if (profile?.isModerator == true) add("Moderator")
+                    if (profile?.isStaff == true) add("Kick staff")
+                }
+                if (roles.isNotEmpty()) {
+                    Text(roles.joinToString("  \u00B7  "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                val badges = message.sender.identity.badges
+                if (badges.isNotEmpty()) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        badges.forEach { b ->
+                            val img = b.imageUrl ?: channelSubBadge(b, subBadges)
+                            if (isRenderableBadge(b.type, img, b.level ?: b.type.toIntOrNull())) {
+                                KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.size(30.dp), img, b.level ?: b.type.toIntOrNull())
+                            }
+                        }
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val sub = profile?.subscribedMonths ?: message.sender.identity.badges
+                        .firstOrNull { badgeAssetType(it.type, it.count) == "subscriber" }?.count
+                    ProfileRow("Subscribed", if (sub != null && sub > 0) "$sub month${if (sub > 1) "s" else ""}" else if (profile?.loading == true) "Loading..." else "Not subscribed")
+                    ProfileRow("Following since", profile?.followingSince?.let { formatDate(it) } ?: if (profile?.loading == true) "Loading..." else "Unknown")
+                    ProfileRow("Account created", "Not shared by Kick")
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = onMention, modifier = Modifier.weight(1f)) { Text("Mention") }
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            runCatching {
+                                ctx.startActivity(
+                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://kick.com/${name.lowercase().replace('_', '-')}"))
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Kick page") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun formatDate(iso: String): String = try {
+    val d = java.time.OffsetDateTime.parse(iso)
+    d.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.getDefault()))
+} catch (e: Exception) {
+    iso.take(10)
 }
 
 private enum class Role { BROADCASTER, MODERATOR, VIEWER }

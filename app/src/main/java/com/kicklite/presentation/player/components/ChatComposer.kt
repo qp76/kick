@@ -168,7 +168,9 @@ fun ChatComposer(
     viewModel: ChatComposerViewModel,
     replyTo: ChatMessage?,
     onClearReply: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mentionRequest: String? = null,
+    onMentionConsumed: () -> Unit = {}
 ) {
     val vm = viewModel
     val signedIn by vm.signedIn.collectAsStateWithLifecycle()
@@ -184,6 +186,13 @@ fun ChatComposer(
     var notice by remember { mutableStateOf<String?>(null) }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(channelSlug) { vm.load(channelSlug) }
+    LaunchedEffect(mentionRequest) {
+        if (mentionRequest != null) {
+            val t = field.text + (if (field.text.isNotEmpty() && !field.text.endsWith(" ")) " " else "") + mentionRequest
+            field = TextFieldValue(t, androidx.compose.ui.text.TextRange(t.length))
+            onMentionConsumed()
+        }
+    }
     LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(3500); notice = null } }
 
     fun submit() = vm.send(channelSlug, field.text, replyTo?.id) {

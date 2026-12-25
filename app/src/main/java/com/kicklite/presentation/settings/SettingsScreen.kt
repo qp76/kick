@@ -297,6 +297,10 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
                         }
                     }
                 }
+                if (liquidGlass) {
+                    Spacer(Modifier.height(10.dp))
+                    LiquidGlassOptions(dataSaverVm.prefs)
+                }
                 Spacer(Modifier.height(10.dp))
                 androidx.compose.material3.TextButton(onClick = { dataSaverVm.prefs.resetCustomization() }) {
                     Text("Reset customization")
@@ -403,5 +407,54 @@ private fun PreferenceSwitchRow(row: SwitchRow) {
                 uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )
         )
+    }
+}
+
+
+@Composable
+private fun LiquidGlassOptions(prefs: com.kicklite.data.local.DataSaverPreferences) {
+    val lens by prefs.glassLens.collectAsState()
+    val tilt by prefs.glassTilt.collectAsState()
+    val refraction by prefs.glassRefraction.collectAsState()
+    val thickness by prefs.glassThickness.collectAsState()
+    val blur by prefs.glassBlur.collectAsState()
+    val dispersion by prefs.glassDispersion.collectAsState()
+    val highlight by prefs.glassHighlight.collectAsState()
+    val tint by prefs.glassTint.collectAsState()
+    @Composable
+    fun Opt(title: String, value: Int, onChange: (Int) -> Unit) {
+        Column {
+            Text("$title \u00B7 $value%", style = MaterialTheme.typography.titleSmall)
+            androidx.compose.material3.Slider(
+                value = value.toFloat(),
+                onValueChange = { onChange((it / 5f).roundToInt() * 5) },
+                valueRange = 0f..100f
+            )
+        }
+    }
+    KdsSegmentedItem(index = 0, count = 1) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Liquid glass options", style = MaterialTheme.typography.titleMediumEmphasized)
+            Text(
+                "Real glass lens (Android 13+) bends and blurs what is behind the navigation bar. Older phones use the classic shiny look.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Real glass lens", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Switch(checked = lens, onCheckedChange = { prefs.setGlassLens(it) })
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Light follows tilt", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Switch(checked = tilt, onCheckedChange = { prefs.setGlassTilt(it) })
+            }
+            Opt("Refraction", refraction) { prefs.setGlassRefraction(it) }
+            Opt("Edge thickness", thickness) { prefs.setGlassThickness(it) }
+            Opt("Blur", blur) { prefs.setGlassBlur(it) }
+            Opt("Rainbow edge", dispersion) { prefs.setGlassDispersion(it) }
+            Opt("Highlight", highlight) { prefs.setGlassHighlight(it) }
+            Opt("Tint", tint) { prefs.setGlassTint(it) }
+            androidx.compose.material3.TextButton(onClick = { prefs.resetLiquidGlass() }) { Text("Reset glass options") }
+        }
     }
 }

@@ -312,6 +312,15 @@ class PlayerViewModel @Inject constructor(
                             _state.value = cur.copy(chatMessages = cur.chatMessages.filterNot { it.sender.username.equals(ev.username, true) && it.type != "system" })
                             appendChatMessages(listOf(systemMessage(label)))
                         }
+                        is KickChatSocket.Event.KicksGift -> appendChatMessages(listOf(
+                            ChatMessage(
+                                id = "kicks-" + java.util.UUID.randomUUID(),
+                                chatId = 0, userId = 0, content = ev.text, type = "kicks",
+                                metadata = org.json.JSONObject().put("amount", ev.amount).put("name", ev.giftName).toString(),
+                                sender = com.kicklite.domain.model.ChatSender(0, "", ev.username, com.kicklite.domain.model.ChatIdentity(ev.color, emptyList())),
+                                createdAt = ""
+                            )
+                        ))
                         is KickChatSocket.Event.Notice -> appendChatMessages(listOf(systemMessage(ev.text)))
                         is KickChatSocket.Event.Followers -> _state.value = _state.value.copy(liveFollowers = ev.count)
                         is KickChatSocket.Event.Live -> if (!ev.isLive) appendChatMessages(listOf(systemMessage("Stream ended")))

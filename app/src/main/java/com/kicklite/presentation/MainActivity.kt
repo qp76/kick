@@ -57,6 +57,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kicklite.presentation.home.HomeScreen
 import com.kicklite.designsystem.components.KdsFloatingNavBar
+import com.kicklite.designsystem.components.glassBackdropSource
 import com.kicklite.presentation.player.PlayerScreenWithStream
 import com.kicklite.presentation.player.PipModeManager
 import com.kicklite.presentation.following.FollowingScreen
@@ -210,6 +211,43 @@ class MainActivity : ComponentActivity() {
                 val glassOn by dataSaverPrefs.glass.collectAsState()
                 val glassStrength by dataSaverPrefs.glassStrength.collectAsState()
                 val liquidGlassOn by dataSaverPrefs.liquidGlass.collectAsState()
+                val gLens by dataSaverPrefs.glassLens.collectAsState()
+                val gTilt by dataSaverPrefs.glassTilt.collectAsState()
+                val gRefraction by dataSaverPrefs.glassRefraction.collectAsState()
+                val gThickness by dataSaverPrefs.glassThickness.collectAsState()
+                val gBlur by dataSaverPrefs.glassBlur.collectAsState()
+                val gDispersion by dataSaverPrefs.glassDispersion.collectAsState()
+                val gHighlight by dataSaverPrefs.glassHighlight.collectAsState()
+                val gTint by dataSaverPrefs.glassTint.collectAsState()
+                val glassBackdrop = com.kicklite.designsystem.components.rememberGlassBackdrop()
+                val glassLight = remember { com.kicklite.designsystem.components.GlassLight() }
+                val glassConfig = com.kicklite.designsystem.components.GlassConfig(
+                    lens = gLens, refraction = gRefraction / 100f, thickness = gThickness / 100f,
+                    blur = gBlur / 100f, dispersion = gDispersion / 100f, highlight = gHighlight / 100f,
+                    tint = gTint / 100f, tilt = gTilt
+                )
+                val sensorCtx = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.runtime.DisposableEffect(liquidGlassOn, gTilt) {
+                    val sm = sensorCtx.getSystemService(android.content.Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+                    val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY)
+                    if (liquidGlassOn && gTilt && sm != null && sensor != null) {
+                        val l = object : android.hardware.SensorEventListener {
+                            override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                                // gravity x/y -> light direction: tilting the phone moves the highlight
+                                val nx = (-e.values[0] / 9.8f).coerceIn(-1f, 1f)
+                                val ny = (e.values[1] / 9.8f).coerceIn(-1f, 1f)
+                                glassLight.x = glassLight.x + (-0.2f + nx * -0.8f - glassLight.x) * 0.15f
+                                glassLight.y = glassLight.y + (-0.9f + ny * 0.5f - glassLight.y) * 0.15f
+                            }
+                            override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+                        }
+                        sm.registerListener(l, sensor, android.hardware.SensorManager.SENSOR_DELAY_UI)
+                        onDispose { sm.unregisterListener(l) }
+                    } else {
+                        glassLight.x = -0.5f; glassLight.y = -0.85f
+                        onDispose { }
+                    }
+                }
                 val navSearchOn by dataSaverPrefs.navSearch.collectAsState()
                 val navFollowingOn by dataSaverPrefs.navFollowing.collectAsState()
                 androidx.compose.runtime.CompositionLocalProvider(
@@ -217,7 +255,10 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.ui.unit.Density(baseDensity.density * uiScale / 100f, baseDensity.fontScale),
                     com.kicklite.designsystem.components.LocalGlassStrength provides
                         (if (glassOn) glassStrength / 100f else 0f),
-                    com.kicklite.designsystem.components.LocalLiquidGlass provides liquidGlassOn
+                    com.kicklite.designsystem.components.LocalLiquidGlass provides liquidGlassOn,
+                    com.kicklite.designsystem.components.LocalGlassConfig provides glassConfig,
+                    com.kicklite.designsystem.components.LocalGlassLight provides glassLight,
+                    com.kicklite.designsystem.components.LocalGlassBackdrop provides (if (liquidGlassOn) glassBackdrop else null)
                 ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -417,7 +458,11 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                             ) { _ ->
-                        Box(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier.fillMaxSize().let {
+                                if (liquidGlassOn && gLens) it.glassBackdropSource(glassBackdrop) else it
+                            }
+                        ) {
                         val behindEffect by dataSaverPrefs.backgroundEffect.collectAsState()
                         if (currentRoute == "home" || currentRoute == "following" || currentRoute == "search") {
                             com.kicklite.presentation.shared.AmbientEffect(behindEffect)

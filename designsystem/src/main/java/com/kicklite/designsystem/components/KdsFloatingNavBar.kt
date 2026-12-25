@@ -88,27 +88,34 @@ fun Modifier.liquidGlass(
     tint: Color,
     shimmer: Float = 0f,
     elevated: Boolean = true,
-    alpha: Float? = null
+    alpha: Float? = null,
+    lens: Boolean = false
 ): Modifier {
+    val cfg = LocalGlassConfig.current
+    val light = LocalGlassLight.current
+    val backdrop = rememberLensBackdrop(lens)
+    val bg = MaterialTheme.colorScheme.background
     val body = if (alpha != null) tint.copy(alpha = alpha) else glassColor(tint, 0.42f)
-    val rim = androidx.compose.ui.graphics.Brush.linearGradient(
-        0f to Color.White.copy(alpha = 0.60f),
-        0.45f to Color.White.copy(alpha = 0.10f),
-        0.55f to Color.White.copy(alpha = 0.06f),
-        1f to Color.White.copy(alpha = 0.38f)
+    val lx = light.x
+    val ly = light.y
+    val rim = remember(lx, ly, cfg.highlight) { lobeRimBrush(lx, ly, cfg.highlight) }
+    val shadowed = this.then(
+        if (elevated) Modifier.shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black) else Modifier
     )
-    return this
-        .then(if (elevated) Modifier.shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
+    if (backdrop != null) {
+        return shadowed
+            .clip(shape)
+            .lensGlassBody(backdrop, shape, tint, bg)
+            .border(1.dp, rim, shape)
+    }
+    return shadowed
         .clip(shape)
         .background(body)
-        .drawWithContent {
-            drawContent()
-        }
         .drawBehind {
             // vertical light: bright at the top, clear in the middle, faint bounce at the bottom
             drawRect(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.22f),
+                    0f to Color.White.copy(alpha = 0.22f * cfg.highlight + 0.04f),
                     0.5f to Color.Transparent,
                     1f to Color.White.copy(alpha = 0.07f)
                 )
@@ -125,6 +132,21 @@ fun Modifier.liquidGlass(
             )
         }
         .border(1.2.dp, rim, shape)
+}
+
+/** Two-lobe rim light (facing the light + the inner wall opposite it), like the lens shader's specular. */
+private fun lobeRimBrush(lx: Float, ly: Float, strength: Float): androidx.compose.ui.graphics.Brush {
+    val light = Math.atan2(ly.toDouble(), lx.toDouble())
+    val steps = 24
+    val stops = Array(steps + 1) { i ->
+        val f = i / steps.toFloat()
+        val ang = f * 2.0 * Math.PI
+        val c = Math.cos(ang - light)
+        val lobe = Math.pow(Math.max(Math.abs(c), 0.0), 4.5)
+        val a = (0.06 + 0.78 * strength * lobe).toFloat().coerceIn(0f, 1f)
+        f to Color.White.copy(alpha = a)
+    }
+    return androidx.compose.ui.graphics.Brush.sweepGradient(*stops)
 }
 
 /**
@@ -168,7 +190,7 @@ fun KdsFloatingNavBar(
             Modifier
                 .weight(1f)
                 .height(74.dp)
-                .liquidGlass(pill, scheme.surfaceContainerHigh, sweep)
+                .liquidGlass(pill, scheme.surfaceContainerHigh, sweep, lens = true)
                 .padding(7.dp)
                 .pointerInput(items.size, hapticsEnabled) {
                     awaitEachGesture {
@@ -256,7 +278,7 @@ fun KdsFloatingNavBar(
                 Modifier
                     .size(74.dp)
                     .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-                    .liquidGlass(androidx.compose.foundation.shape.CircleShape, if (searchSelected) scheme.primaryContainer else scheme.surfaceContainerHigh, (sweep + 0.5f) % 1f)
+                    .liquidGlass(androidx.compose.foundation.shape.CircleShape, if (searchSelected) scheme.primaryContainer else scheme.surfaceContainerHigh, (sweep + 0.5f) % 1f, lens = true)
                     .semantics(mergeDescendants = true) { role = Role.Tab; selected = searchSelected }
                     .clickable {
                         if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

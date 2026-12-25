@@ -48,6 +48,8 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         data class Pinned(val message: ChatMessage?) : Event
         /** A gift seen in chat: subs gifted and/or Kicks sent by [username]. */
         data class Gift(val username: String, val subs: Int, val kicks: Int) : Event
+        /** A Kicks donation with its message, shown as a highlighted card in chat. */
+        data class KicksGift(val username: String, val color: String, val amount: Int, val giftName: String, val text: String) : Event
         data class Deleted(val messageId: String) : Event
         data class Banned(val username: String, val permanent: Boolean, val minutes: Int) : Event
         /** Stream announcement shown in chat: subscriptions, gifts, Kicks, hosts. */
@@ -346,8 +348,20 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
             }
             name.contains("KicksGifted") -> parseGift(name, rawData)?.let {
                 emit(it)
-                val msg = asJsonObject(rawData)?.optString("message").orEmpty()
-                emit(Event.Notice("${it.username} sent ${it.kicks} Kicks" + if (msg.isNotBlank()) ": $msg" else ""))
+                val o = asJsonObject(rawData)
+                val gift = o?.optJSONObject("gift")
+                val msg = gift?.optString("message").orEmpty().ifBlank {
+                    (o?.opt("message") as? String).orEmpty()
+                }
+                emit(
+                    Event.KicksGift(
+                        it.username,
+                        o?.optJSONObject("sender")?.optString("username_color").orEmpty(),
+                        it.kicks,
+                        gift?.optString("name").orEmpty(),
+                        msg
+                    )
+                )
             }
             name.endsWith("SubscriptionEvent") && !name.contains("Channel") || name.endsWith("ChannelSubscriptionEvent") -> {
                 val o = asJsonObject(rawData) ?: return

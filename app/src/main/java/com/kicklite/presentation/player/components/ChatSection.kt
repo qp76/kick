@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -297,9 +298,13 @@ fun ChatSection(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(when (spacing) { 0 -> 1.dp; 1 -> 5.dp; else -> 11.dp })
                     ) {
-                        items(visible, key = { it.id }, contentType = { if (it.type == "system") "system" else "chat_message" }) { message ->
+                        items(visible, key = { it.id }, contentType = { if (it.type == "system") "system" else if (it.type == "kicks") "kicks" else "chat_message" }) { message ->
                             if (message.type == "system") {
                                 SystemRow(message.content)
+                                return@items
+                            }
+                            if (message.type == "kicks") {
+                                KicksCard(message)
                                 return@items
                             }
                             val replyOwner = parseReply(message.metadata)?.first
@@ -733,7 +738,31 @@ private fun ActivityIsland(
     }
 }
 
+/** Level badge first, then roles, then everything else - always in the same order. */
+private fun isLevelBadge(b: com.kicklite.domain.model.ChatBadge): Boolean {
+    val t = b.type.lowercase()
+    return b.level != null || t.startsWith("level") || t.toIntOrNull() != null
+}
+
+private fun badgeOrder(b: com.kicklite.domain.model.ChatBadge): Int {
+    if (isLevelBadge(b)) return 0
+    return when (badgeAssetType(b.type, b.count)) {
+        "broadcaster" -> 1
+        "moderator" -> 2
+        "verified" -> 3
+        "staff" -> 4
+        "og" -> 5
+        "founder" -> 6
+        "vip" -> 7
+        "subscriber" -> 8
+        else -> if (badgeAssetType(b.type, b.count).startsWith("subgifter")) 9 else 10
+    }
+}
+
+private fun sortedBadges(list: List<com.kicklite.domain.model.ChatBadge>) = list.sortedBy { badgeOrder(it) }
+
 /** Floating profile card opened from the long-press menu. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun UserProfileDialog(
     message: ChatMessage,
@@ -749,74 +778,133 @@ private fun UserProfileDialog(
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val color = runCatching { Color(android.graphics.Color.parseColor(message.sender.identity.color)) }
         .getOrDefault(MaterialTheme.colorScheme.primary)
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "profile-bg")
+    val spin by inf.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(40000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "spin"
+    )
+    val drift by inf.animateFloat(
+        -1f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "drift"
+    )
+    val shapeA = androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()
+    val shapeB = androidx.compose.material3.MaterialShapes.Flower.toShape()
+    val shapeC = androidx.compose.material3.MaterialShapes.Clover4Leaf.toShape()
+    val ordered = remember(message.sender.identity.badges) { sortedBadges(message.sender.identity.badges) }
+    val sub = profile?.subscribedMonths?.takeIf { it > 0 } ?: ordered
+        .firstOrNull { badgeAssetType(it.type, it.count) == "subscriber" }?.count?.takeIf { it > 0 }
+    val since = profile?.followingSince?.let { formatDate(it) }
+    val roles = buildList {
+        if (profile?.isOwner == true) add("Broadcaster")
+        if (profile?.isModerator == true) add("Moderator")
+        if (profile?.isStaff == true) add("Kick staff")
+    }
     androidx.compose.ui.window.Dialog(onDismissRequest = { vm.clear(); onDismiss() }) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
-            Column(
-                Modifier.fillMaxWidth().padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+        Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Header: user colour gradient with slow drifting Material shapes behind the avatar
+                Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))) {
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(color.copy(alpha = 0.95f), color.copy(alpha = 0.55f), MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                            )
+                        )
+                    )
+                    Box(Modifier.size(150.dp).align(Alignment.TopStart).graphicsLayer { translationX = drift * 24f; translationY = 14f; rotationZ = spin }
+                        .clip(shapeA).background(Color.White.copy(alpha = 0.16f)))
+                    Box(Modifier.size(110.dp).align(Alignment.TopEnd).graphicsLayer { translationX = -drift * 20f; translationY = 30f; rotationZ = -spin * 1.3f }
+                        .clip(shapeB).background(Color.White.copy(alpha = 0.14f)))
+                    Box(Modifier.size(70.dp).align(Alignment.BottomCenter).graphicsLayer { translationX = drift * 60f; rotationZ = spin * 2f }
+                        .clip(shapeC).background(Color.Black.copy(alpha = 0.10f)))
+                    IconButton(onClick = { vm.clear(); onDismiss() }, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+                        Icon(Icons.Filled.Close, "Close", tint = Color.White)
+                    }
+                }
                 Box(
-                    Modifier.size(88.dp).clip(CircleShape).background(color.copy(alpha = 0.25f)).border(3.dp, color, CircleShape),
+                    Modifier.offset(y = (-48).dp).size(96.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp).clip(CircleShape)
+                        .background(color.copy(alpha = 0.3f)),
                     contentAlignment = Alignment.Center
                 ) {
                     val url = profile?.avatarUrl
                     if (!url.isNullOrBlank()) {
                         coil.compose.AsyncImage(model = url, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     } else {
-                        Text(name.take(1).uppercase(), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = color)
-                    }
-                }
-                Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
-                val roles = buildList {
-                    if (profile?.isOwner == true) add("Broadcaster")
-                    if (profile?.isModerator == true) add("Moderator")
-                    if (profile?.isStaff == true) add("Kick staff")
-                }
-                if (roles.isNotEmpty()) {
-                    Text(roles.joinToString("  \u00B7  "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                }
-                val badges = message.sender.identity.badges
-                if (badges.isNotEmpty()) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        badges.forEach { b ->
-                            val img = b.imageUrl ?: channelSubBadge(b, subBadges)
-                            if (isRenderableBadge(b.type, img, b.level ?: b.type.toIntOrNull())) {
-                                KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.size(30.dp), img, b.level ?: b.type.toIntOrNull())
-                            }
-                        }
+                        Text(name.take(1).uppercase(), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = color)
                     }
                 }
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Modifier.offset(y = (-38).dp).padding(horizontal = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val sub = profile?.subscribedMonths ?: message.sender.identity.badges
-                        .firstOrNull { badgeAssetType(it.type, it.count) == "subscriber" }?.count
-                    ProfileRow("Subscribed", if (sub != null && sub > 0) "$sub month${if (sub > 1) "s" else ""}" else if (profile?.loading == true) "Loading..." else "Not subscribed")
-                    ProfileRow("Following since", profile?.followingSince?.let { formatDate(it) } ?: if (profile?.loading == true) "Loading..." else "Unknown")
-                    ProfileRow("Account created", "Not shared by Kick")
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.OutlinedButton(onClick = onMention, modifier = Modifier.weight(1f)) { Text("Mention") }
-                    androidx.compose.material3.Button(
-                        onClick = {
-                            runCatching {
-                                ctx.startActivity(
-                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://kick.com/${name.lowercase().replace('_', '-')}"))
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    Text(name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
+                    if (roles.isNotEmpty()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            roles.forEach { r ->
+                                Text(
+                                    r, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 10.dp, vertical = 3.dp)
                                 )
                             }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Kick page") }
+                        }
+                    }
+                    if (ordered.isNotEmpty()) {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .padding(horizontal = 12.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ordered.forEach { b ->
+                                val img = b.imageUrl ?: channelSubBadge(b, subBadges)
+                                if (isRenderableBadge(b.type, img, b.level ?: b.type.toIntOrNull())) {
+                                    KickBadgeIcon(badgeAssetType(b.type, b.count), Modifier.size(28.dp), img, b.level ?: b.type.toIntOrNull())
+                                }
+                            }
+                        }
+                    }
+                    if (sub != null || since != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (sub != null) StatTile("Subscribed", "$sub month${if (sub > 1) "s" else ""}", Modifier.weight(1f))
+                            if (since != null) StatTile("Following since", since, Modifier.weight(1f))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedButton(onClick = onMention, modifier = Modifier.weight(1f)) { Text("Mention") }
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                runCatching {
+                                    ctx.startActivity(
+                                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://kick.com/${name.lowercase().replace('_', '-')}"))
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Kick page") }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -1015,6 +1103,69 @@ private fun channelSubBadge(b: com.kicklite.domain.model.ChatBadge, subBadges: L
     return (subBadges.lastOrNull { it.months <= months } ?: subBadges.first()).imageUrl
 }
 
+/** Kicks donation card, tinted by amount (higher tiers get a brighter, shimmering card). */
+@Composable
+private fun KicksCard(message: ChatMessage) {
+    val amount = runCatching { org.json.JSONObject(message.metadata ?: "{}").optInt("amount", 0) }.getOrDefault(0)
+    val gift = runCatching { org.json.JSONObject(message.metadata ?: "{}").optString("name") }.getOrDefault("")
+    val (c1, c2) = when {
+        amount >= 5000 -> Color(0xFFFFB000) to Color(0xFFFF5E00)
+        amount >= 1000 -> Color(0xFFFF3D9A) to Color(0xFF8E2DE2)
+        amount >= 500 -> Color(0xFF8E2DE2) to Color(0xFF4A00E0)
+        amount >= 100 -> Color(0xFF1FA2FF) to Color(0xFF12D8FA)
+        else -> Color(0xFF53FC18) to Color(0xFF1F9D00)
+    }
+    val shape = RoundedCornerShape(14.dp)
+    val sweep by androidx.compose.animation.core.rememberInfiniteTransition(label = "kicks").animateFloat(
+        -0.3f, 1.3f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "kicks-sweep"
+    )
+    val nameColor = runCatching { Color(android.graphics.Color.parseColor(message.sender.identity.color)) }.getOrDefault(Color.White)
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c1.copy(alpha = 0.92f), c2.copy(alpha = 0.92f))))
+            .drawWithContent {
+                drawContent()
+                if (amount >= 100) {
+                    val x = size.width * sweep
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.22f), 1f to Color.Transparent,
+                            startX = x - size.width * 0.2f, endX = x + size.width * 0.2f
+                        )
+                    )
+                }
+            }
+            .border(1.dp, Color.White.copy(alpha = 0.35f), shape)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0B0E0F)),
+                contentAlignment = Alignment.Center
+            ) { Text("K", color = Color(0xFF53FC18), fontWeight = FontWeight.Black, fontSize = 15.sp) }
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(message.sender.username, color = Color.White, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "sent Kicks" + if (gift.isNotBlank()) "  \u00B7  $gift" else "",
+                    color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1
+                )
+            }
+            Text(
+                com.kicklite.presentation.shared.formatCount(amount),
+                color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp
+            )
+        }
+        if (message.content.isNotBlank()) {
+            Text(message.content, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
 @Composable
 private fun SystemRow(text: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
@@ -1067,7 +1218,7 @@ private fun buildChatText(
             withStyle(SpanStyle(color = timestampColor)) { append(formatTime(message.createdAt)); append(" ") }
         }
         if (showBadges) {
-            for ((badgeIndex, b) in message.sender.identity.badges.withIndex()) {
+            for ((badgeIndex, b) in sortedBadges(message.sender.identity.badges).withIndex()) {
                 val img = b.imageUrl ?: channelSubBadge(b, subBadges)
                 if (!isRenderableBadge(b.type, img, b.level ?: b.type.toIntOrNull())) continue
                 val key = "b_${b.type.lowercase().replace('-', '_')}_${b.level ?: b.count ?: 0}_$badgeIndex"

@@ -100,27 +100,27 @@ class DataSaverPreferences @Inject constructor(
     private val _glassTilt = MutableStateFlow(prefs.getBoolean("glass_tilt", false))
     val glassTilt: StateFlow<Boolean> = _glassTilt.asStateFlow()
     fun setGlassTilt(v: Boolean) { _glassTilt.value = v; prefs.edit().putBoolean("glass_tilt", v).apply() }
-    private val _glassRefraction = intPref("glass_refraction", 50)
+    private val _glassRefraction = intPref("glass_refraction", 65)
     val glassRefraction: StateFlow<Int> = _glassRefraction.asStateFlow()
     fun setGlassRefraction(v: Int) { _glassRefraction.value = v; prefs.edit().putInt("glass_refraction", v).apply() }
-    private val _glassThickness = intPref("glass_thickness", 50)
+    private val _glassThickness = intPref("glass_thickness", 60)
     val glassThickness: StateFlow<Int> = _glassThickness.asStateFlow()
     fun setGlassThickness(v: Int) { _glassThickness.value = v; prefs.edit().putInt("glass_thickness", v).apply() }
-    private val _glassBlur = intPref("glass_blur", 30)
+    private val _glassBlur = intPref("glass_blur", 15)
     val glassBlur: StateFlow<Int> = _glassBlur.asStateFlow()
     fun setGlassBlur(v: Int) { _glassBlur.value = v; prefs.edit().putInt("glass_blur", v).apply() }
-    private val _glassDispersion = intPref("glass_dispersion", 30)
+    private val _glassDispersion = intPref("glass_dispersion", 35)
     val glassDispersion: StateFlow<Int> = _glassDispersion.asStateFlow()
     fun setGlassDispersion(v: Int) { _glassDispersion.value = v; prefs.edit().putInt("glass_dispersion", v).apply() }
-    private val _glassHighlight = intPref("glass_highlight", 70)
+    private val _glassHighlight = intPref("glass_highlight", 75)
     val glassHighlight: StateFlow<Int> = _glassHighlight.asStateFlow()
     fun setGlassHighlight(v: Int) { _glassHighlight.value = v; prefs.edit().putInt("glass_highlight", v).apply() }
-    private val _glassTint = intPref("glass_tint", 35)
+    private val _glassTint = intPref("glass_tint", 12)
     val glassTint: StateFlow<Int> = _glassTint.asStateFlow()
     fun setGlassTint(v: Int) { _glassTint.value = v; prefs.edit().putInt("glass_tint", v).apply() }
     fun resetLiquidGlass() {
-        setGlassLens(true); setGlassTilt(false); setGlassRefraction(50); setGlassThickness(50)
-        setGlassBlur(30); setGlassDispersion(30); setGlassHighlight(70); setGlassTint(35)
+        setGlassLens(true); setGlassTilt(false); setGlassRefraction(65); setGlassThickness(60)
+        setGlassBlur(15); setGlassDispersion(35); setGlassHighlight(75); setGlassTint(12)
     }
 
     private val _navSearch = MutableStateFlow(prefs.getBoolean("nav_search", true))

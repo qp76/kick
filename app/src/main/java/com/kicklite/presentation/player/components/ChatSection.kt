@@ -199,7 +199,9 @@ fun ChatSection(
             onDismiss = { showSettings = false },
             onAppearance = { showSettings = false; showAppearance = true },
             onRules = if (!rules.isNullOrBlank()) ({ showSettings = false; showRules = true }) else null,
-            onLinks = if (links.isNotEmpty()) ({ showSettings = false; showLinks = true }) else null
+            onLinks = if (links.isNotEmpty()) ({ showSettings = false; showLinks = true }) else null,
+            muted = mutedSet.toList().sorted(),
+            onUnmute = { u -> prefs.setMutedUsers(mutedSet.filter { it != u }.joinToString(",")) }
         )
     }
     if (showRules && !rules.isNullOrBlank()) {
@@ -466,7 +468,7 @@ private fun ChatStatsRow(viewerCount: Int?, onCommunity: () -> Unit, onSettings:
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit, onRules: (() -> Unit)?, onLinks: (() -> Unit)?) {
+private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit, onRules: (() -> Unit)?, onLinks: (() -> Unit)?, muted: List<String> = emptyList(), onUnmute: (String) -> Unit = {}) {
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -481,6 +483,21 @@ private fun ChatSettingsHub(onDismiss: () -> Unit, onAppearance: () -> Unit, onR
             HubRow(Icons.Filled.Person, "Chat appearance", onAppearance)
             if (onRules != null) HubRow(Icons.Filled.Info, "Chat rules", onRules)
             if (onLinks != null) HubRow(Icons.Filled.Link, "Channel links", onLinks)
+            var mutedOpen by remember { mutableStateOf(false) }
+            HubRow(Icons.Filled.Close, "Muted users" + if (muted.isNotEmpty()) "  \u00B7  ${muted.size}" else "") { mutedOpen = !mutedOpen }
+            if (mutedOpen) {
+                if (muted.isEmpty()) {
+                    Text("Nobody is muted. Long-press a message and choose Mute user.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                }
+                muted.forEach { u ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(u, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                        androidx.compose.material3.FilledTonalButton(onClick = { onUnmute(u) }) { Text("Unmute") }
+                    }
+                }
+            }
         }
     }
 }
@@ -614,7 +631,8 @@ private fun ActivityIsland(
     emoteScale: Float,
     animate: Boolean
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var boardOpen by remember { mutableStateOf(false) }   // leaderboard: strip -> top 10
+    var pinnedOpen by remember { mutableStateOf(true) }   // pinned message: full -> one line
     var tab by remember { mutableStateOf(0) }    // 0 = Gifted subs, 1 = Kicks
     var period by remember { mutableStateOf(0) } // 0 = All time, 1 = Week, 2 = Month
     val kicks = remember(kickLeaders) { kickLeaders.entries.map { it.key to it.value }.sortedByDescending { it.second } }
@@ -635,50 +653,71 @@ private fun ActivityIsland(
         border = androidx.compose.foundation.BorderStroke(1.dp, primary.copy(alpha = 0.25f))
     ) {
         Column {
-            Row(
-                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (pinned != null) {
+            // ── Pinned message (always shown together with the leaderboard) ──
+            if (pinned != null) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { pinnedOpen = !pinnedOpen }
+                        .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Filled.PushPin, "Pinned", tint = primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.weight(1f).heightIn(max = if (expanded) 140.dp else 44.dp).clip(RoundedCornerShape(8.dp))) {
+                    Box(Modifier.weight(1f).heightIn(max = if (pinnedOpen) 150.dp else 26.dp).clip(RoundedCornerShape(8.dp))) {
                         ChatMessageItem(pinned, textSize = textSize, showBadges = showBadges, emoteScale = emoteScale, animate = animate)
                     }
-                } else if (collapsedRow.isEmpty()) {
-                    Text(
-                        "Activity  \u00B7  gifted subs and Kicks will show here",
-                        modifier = Modifier.weight(1f).padding(vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                    if (pinnedOpen) {
+                        IconButton(onClick = onDismissPinned, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Filled.Close, "Dismiss pinned message", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Icon(
+                        if (pinnedOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        if (pinnedOpen) "Collapse pinned message" else "Expand pinned message",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp)
                     )
-                } else {
-                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        collapsedRow.take(3).forEachIndexed { i, e ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RankDot(i + 1)
-                                Spacer(Modifier.width(5.dp))
-                                Text(e.first, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp), softWrap = false)
-                                Spacer(Modifier.width(4.dp))
-                                Text("${e.second}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                }
+                if (collapsedRow.isNotEmpty()) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+                }
+            }
+            // ── Leaderboard strip: names slide left and right when they do not fit ──
+            if (collapsedRow.isNotEmpty() || pinned == null) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { boardOpen = !boardOpen }
+                        .padding(start = 12.dp, end = 4.dp, top = if (pinned == null) 8.dp else 4.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (collapsedRow.isEmpty()) {
+                        Text(
+                            "Activity  \u00B7  gifted subs and Kicks will show here",
+                            modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    } else {
+                        PingPongRow(Modifier.weight(1f), key = collapsedRow.take(3).toString()) {
+                            collapsedRow.take(3).forEachIndexed { i, e ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 14.dp)) {
+                                    RankDot(i + 1)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(e.first, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("${e.second}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                     }
+                    Icon(
+                        if (boardOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        if (boardOpen) "Collapse leaderboard" else "Expand leaderboard",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp)
+                    )
                 }
-                if (pinned != null && expanded) {
-                    IconButton(onClick = onDismissPinned, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Filled.Close, "Dismiss pinned message", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Icon(
-                    if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    if (expanded) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp)
-                )
             }
-            if (expanded) {
+            if (boardOpen) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(3.dp),
@@ -698,15 +737,16 @@ private fun ActivityIsland(
                         }
                     }
                     if (tab == 0) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PingPongRow(Modifier.fillMaxWidth(), key = "periods") {
                             listOf("All time", "This week", "This month").forEachIndexed { i, label ->
                                 val on = period == i
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1, softWrap = false,
                                     color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                    modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(50))
                                         .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                                         .clickable { period = i }.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
@@ -723,10 +763,13 @@ private fun ActivityIsland(
                     }
                     shown.take(10).forEachIndexed { i, e ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (i < 3) RankDot(i + 1) else Text("${i + 1}", Modifier.width(20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (i < 3) RankDot(i + 1) else Text("${i + 1}", Modifier.width(24.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(10.dp))
-                            Text(e.first, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                            Text("${e.second}", style = MaterialTheme.typography.labelLarge, color = primary, fontWeight = FontWeight.Bold)
+                            PingPongRow(Modifier.weight(1f), key = e.first) {
+                                Text(e.first, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text("${e.second}", style = MaterialTheme.typography.labelLarge, color = primary, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -736,6 +779,28 @@ private fun ActivityIsland(
             }
         }
     }
+}
+
+/** Content that slides left, pauses, then slides back right whenever it is wider than the space it has. */
+@Composable
+private fun PingPongRow(modifier: Modifier = Modifier, key: Any? = null, content: @Composable () -> Unit) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(scroll.maxValue, key) {
+        if (scroll.maxValue <= 0) { scroll.scrollTo(0); return@LaunchedEffect }
+        while (true) {
+            kotlinx.coroutines.delay(1400)
+            scroll.animateScrollTo(
+                scroll.maxValue,
+                androidx.compose.animation.core.tween((scroll.maxValue * 18).coerceIn(600, 9000), easing = androidx.compose.animation.core.LinearEasing)
+            )
+            kotlinx.coroutines.delay(1100)
+            scroll.animateScrollTo(
+                0,
+                androidx.compose.animation.core.tween((scroll.maxValue * 18).coerceIn(600, 9000), easing = androidx.compose.animation.core.LinearEasing)
+            )
+        }
+    }
+    Row(modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
 /** Level badge first, then roles, then everything else - always in the same order. */

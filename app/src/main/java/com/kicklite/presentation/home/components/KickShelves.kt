@@ -4,6 +4,15 @@ package com.kicklite.presentation.home.components
 
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -365,7 +374,7 @@ fun HeroLiveCard(
     previewPlayer: ExoPlayer?,
     modifier: Modifier = Modifier
 ) {
-    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 36.dp
+    val width = Dp.Unspecified
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StreamShelfCard(
             stream = stream,
@@ -380,5 +389,162 @@ fun HeroLiveCard(
             onClick = onWatch,
             modifier = Modifier.fillMaxWidth()
         )
+    }
+}
+
+/**
+ * Official-Kick style featured carousel: swipeable big cards, the active one plays a muted live
+ * preview, and the dots underneath fill up as a countdown to the next automatic slide.
+ */
+@Composable
+fun HeroCarousel(
+    streams: List<LiveStream>,
+    onWatch: (LiveStream) -> Unit,
+    onChannelClick: (String) -> Unit,
+    onActiveChanged: (LiveStream) -> Unit,
+    previewPlayer: ExoPlayer?,
+    modifier: Modifier = Modifier,
+    intervalMs: Int = 7000
+) {
+    if (streams.isEmpty()) return
+    val pager = androidx.compose.foundation.pager.rememberPagerState { streams.size }
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    var muted by remember { androidx.compose.runtime.mutableStateOf(true) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(pager.currentPage, streams.size) {
+        streams.getOrNull(pager.currentPage)?.let(onActiveChanged)
+    }
+    androidx.compose.runtime.LaunchedEffect(pager.currentPage, pager.isScrollInProgress, streams.size) {
+        if (pager.isScrollInProgress) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, androidx.compose.animation.core.tween(intervalMs, easing = androidx.compose.animation.core.LinearEasing))
+        pager.animateScrollToPage((pager.currentPage + 1) % streams.size)
+    }
+    androidx.compose.runtime.LaunchedEffect(previewPlayer, muted) {
+        previewPlayer?.volume = if (muted) 0f else 1f
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pager,
+            pageSpacing = 12.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) { page ->
+            val stream = streams[page]
+            val active = page == pager.currentPage
+            KdsPressableSurface(
+                onClick = { onWatch(stream) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                pressedScale = 0.98f
+            ) {
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 11f)) {
+                    AsyncImage(
+                        model = stream.thumbnail?.src,
+                        contentDescription = stream.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    if (active && previewPlayer != null) {
+                        AndroidView(
+                            factory = { context ->
+                                (android.view.LayoutInflater.from(context).inflate(com.kicklite.R.layout.preview_player_view, null) as PlayerView).apply {
+                                    player = previewPlayer
+                                }
+                            },
+                            update = { it.player = previewPlayer },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.25f),
+                                0.35f to Color.Transparent,
+                                0.62f to Color.Black.copy(alpha = 0.3f),
+                                1f to Color.Black.copy(alpha = 0.88f)
+                            )
+                        )
+                    )
+                    ViewerChip(stream.viewerCount, Modifier.align(Alignment.TopStart).padding(12.dp))
+                    if (active) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(12.dp).size(38.dp).clip(RoundedCornerShape(12.dp))
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .clickable { muted = !muted },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.Icon(
+                                if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                                if (muted) "Unmute preview" else "Mute preview",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    Row(
+                        Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(Modifier.clickable { onChannelClick(stream.channel.slug) }) {
+                            KdsShapedAvatar(isLive = true, size = 52.dp) {
+                                AsyncImage(
+                                    model = stream.channel.profilePic,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stream.channel.username,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                                if (stream.category.name.isNotBlank()) {
+                                    Text(
+                                        stream.category.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Text(
+                                stream.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        // Countdown dots
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            streams.forEachIndexed { i, _ ->
+                val on = i == pager.currentPage
+                val w by androidx.compose.animation.core.animateDpAsState(
+                    if (on) 34.dp else 8.dp, androidx.compose.animation.core.spring(0.7f, 500f), label = "dot-w"
+                )
+                Box(
+                    Modifier.padding(horizontal = 4.dp).width(w).height(8.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f))
+                        .clickable { scope.launch { pager.animateScrollToPage(i) } }
+                ) {
+                    if (on) Box(
+                        Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(MaterialTheme.colorScheme.onSurface)
+                    )
+                }
+            }
+        }
     }
 }

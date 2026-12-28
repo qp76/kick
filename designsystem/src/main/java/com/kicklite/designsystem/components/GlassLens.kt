@@ -44,12 +44,12 @@ import kotlin.math.min
 @Stable
 data class GlassConfig(
     val lens: Boolean = true,
-    val refraction: Float = 0.5f,
-    val thickness: Float = 0.5f,
-    val blur: Float = 0.3f,
-    val dispersion: Float = 0.3f,
-    val highlight: Float = 0.7f,
-    val tint: Float = 0.35f,
+    val refraction: Float = 0.65f,
+    val thickness: Float = 0.6f,
+    val blur: Float = 0.15f,
+    val dispersion: Float = 0.35f,
+    val highlight: Float = 0.75f,
+    val tint: Float = 0.12f,
     val tilt: Boolean = false
 )
 
@@ -189,7 +189,7 @@ private fun DrawScope.drawLensApi33(
     shader.setFloatUniform("specStrength", cfg.highlight * 1.25f)
     shader.setFloatUniform("rimBandMax", 6f * dp)
     shader.setFloatUniform("glassTint", tint.red, tint.green, tint.blue, cfg.tint * 0.6f)
-    shader.setFloatUniform("satFactor", 1.35f)
+    shader.setFloatUniform("satFactor", 1.5f)
     val shaderFx = RenderEffect.createRuntimeShaderEffect(shader, "content")
     val blurPx = cfg.blur * 20f * dp
     val fx = if (blurPx > 0.5f) {
@@ -270,6 +270,10 @@ half4 main(float2 coord) {
     float glowIn = clamp((-d - 1.0) / 2.0, 0.0, 1.0);
     float glow = glowIn * pow(clamp(1.0 - (-d - 3.0) / bandW, 0.0, 1.0), 1.5) * cov;
     float hair = clamp(1.0 - abs(d + 1.0) / 2.0, 0.0, 1.0) * cov;
+    // iOS-style depth: soft darkening on the shadow side of the bevel and a faint top sheen
+    float inner = pow(clamp(1.0 - (-d) / max(bevel * 0.9, 1.0), 0.0, 1.0), 2.0) * cov;
+    col *= 1.0 - 0.14 * inner * (1.0 - lobeF);
+    col += float3(0.05) * (1.0 - clamp(coord.y / viewSize.y, 0.0, 1.0)) * cov;
     float spec = (hair * 0.70 * (lobeF + lobeB) + glow * 0.10 * lobeF) * specStrength;
     col = clamp(col + float3(spec), float3(0.0), float3(1.0));
     return half4(half3(col * cov), half(cov));

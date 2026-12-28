@@ -226,14 +226,7 @@ fun KdsFloatingNavBar(
                     .width(cell)
                     .fillMaxHeight()
                     .graphicsLayer { scaleX = grow; scaleY = grow; alpha = hlAlpha }
-                    .clip(hlShape)
-                    .background(scheme.primary.copy(alpha = 0.16f))
-                    .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.20f), 1f to Color.Transparent
-                        )
-                    )
-                    .border(1.dp, Color.White.copy(alpha = 0.28f), hlShape)
+                    .liquidGlass(hlShape, scheme.primary, elevated = false, alpha = 0.16f, lens = true)
             )
             Row(Modifier.fillMaxSize()) {
                 items.forEachIndexed { index, item ->

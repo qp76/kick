@@ -100,3 +100,18 @@ fetch('https://api.github.com/repos/qp76/kick/releases/latest').then(r=>r.ok?r.j
 // Long-press menus are off
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('selectstart',e=>e.preventDefault());
+
+// Launch intro: logo pops, letters stagger in, a bar fills, then the two panels split open.
+(function(){
+  const el=document.getElementById('launch');if(!el)return;
+  let seen=false;try{seen=sessionStorage.getItem('launched')==='1'}catch(e){}
+  if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
+  document.body.classList.add('launching');
+  const w=document.getElementById('lword');
+  w.innerHTML=[...w.textContent].map((c,i)=>'<span style="animation-delay:'+(0.45+i*0.06)+'s">'+(c===' '?'&nbsp;':c)+'</span>').join('');
+  const done=()=>{el.classList.add('out');document.body.classList.remove('launching');
+    try{sessionStorage.setItem('launched','1')}catch(e){}
+    setTimeout(()=>el.remove(),1100)};
+  setTimeout(done,2100);
+  el.addEventListener('click',done);
+})();

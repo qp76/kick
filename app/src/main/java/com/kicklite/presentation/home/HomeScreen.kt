@@ -61,6 +61,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -117,6 +118,10 @@ fun HomeScreen(
     val dataSaverEnabled by previewViewModel.settings.enabled.collectAsState()
     val previewPlayer by previewViewModel.manager.player.collectAsState()
     val listState = rememberLazyListState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var listWidth by remember { mutableStateOf(360.dp) }
+    val cols = (listWidth / 340.dp).toInt().coerceIn(1, 3)
+    val shelfW = ((listWidth - 36.dp - 14.dp * cols) / (cols + 0.2f)).coerceAtLeast(200.dp)
     val headerCollapsed by remember(listState) {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 72
@@ -139,7 +144,9 @@ fun HomeScreen(
         state.streams.filter { selectedCategory == null || it.category.name == selectedCategory }
             .distinctBy { it.channel.slug }.sortedByDescending { it.viewerCount }
     }
-    val previewSlug = visibleStreams.firstOrNull()?.channel?.slug
+    var heroSlug by remember { mutableStateOf<String?>(null) }
+    val heroList = remember(visibleStreams) { visibleStreams.take(6) }
+    val previewSlug = (heroSlug?.takeIf { s -> heroList.any { it.channel.slug == s } } ?: heroList.firstOrNull()?.channel?.slug)
     LaunchedEffect(previewSlug, previewsEnabled, dataSaverEnabled) {
         if (previewsEnabled && !dataSaverEnabled && !previewSlug.isNullOrBlank()) {
             previewViewModel.manager.start(previewSlug)
@@ -279,7 +286,9 @@ fun HomeScreen(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().then(if (pageBlur > 0.dp) Modifier.blur(pageBlur) else Modifier),
+            modifier = Modifier.fillMaxSize()
+                .onSizeChanged { listWidth = with(density) { it.width.toDp() } }
+                .then(if (pageBlur > 0.dp) Modifier.blur(pageBlur) else Modifier),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
@@ -349,16 +358,17 @@ fun HomeScreen(
                     }
                 }
                 else -> {
-                    val hero = visibleStreams.first()
-                    val featured = visibleStreams.drop(1).take(8)
-                    val forYou = visibleStreams.drop(1 + featured.size).take(10)
-                    val rest = visibleStreams.drop(1 + featured.size + forYou.size)
+                    val heroCount = heroList.size
+                    val featured = visibleStreams.drop(heroCount).take(8)
+                    val forYou = visibleStreams.drop(heroCount + featured.size).take(10)
+                    val rest = visibleStreams.drop(heroCount + featured.size + forYou.size)
                     if (selectedCategory == null) {
                         item(key = "hero") {
-                            com.kicklite.presentation.home.components.HeroLiveCard(
-                                stream = hero,
-                                onWatch = { onStreamClick(hero) },
-                                onChannelClick = { onChannelClick(hero.channel.slug) },
+                            com.kicklite.presentation.home.components.HeroCarousel(
+                                streams = heroList,
+                                onWatch = { onStreamClick(it) },
+                                onChannelClick = { onChannelClick(it) },
+                                onActiveChanged = { heroSlug = it.channel.slug },
                                 previewPlayer = previewPlayer
                             )
                         }
@@ -385,7 +395,7 @@ fun HomeScreen(
                                     itemsIndexed(featured, key = { _, item -> "feat_" + item.id }) { index, stream ->
                                         StreamShelfCard(
                                             stream = stream,
-                                            width = 310.dp,
+                                            width = shelfW,
                                             onClick = { onStreamClick(stream) },
                                             onChannelClick = { onChannelClick(stream.channel.slug) },
                                             previewPlayer = null
@@ -404,7 +414,7 @@ fun HomeScreen(
                                     items(forYou, key = { "fy_" + it.id }) { stream ->
                                         StreamShelfCard(
                                             stream = stream,
-                                            width = 280.dp,
+                                            width = shelfW,
                                             onClick = { onStreamClick(stream) },
                                             onChannelClick = { onChannelClick(stream.channel.slug) }
                                         )
@@ -415,8 +425,13 @@ fun HomeScreen(
                         if (rest.isNotEmpty()) item {
                             ShelfHeader("More", "Live Channels")
                         }
-                        items(rest, key = { "feed_" + it.id }) { stream ->
-                            StreamShelfCard(stream = stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                        items(rest.chunked(cols), key = { row -> "feed_" + row.first().id }) { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                row.forEach { stream ->
+                                    StreamShelfCard(stream = stream, modifier = Modifier.weight(1f), onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                                }
+                                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     } else {
                         item {
@@ -429,8 +444,13 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        items(visibleStreams, key = { "cat_feed_" + it.id }) { stream ->
-                            StreamShelfCard(stream = stream, onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                        items(visibleStreams.chunked(cols), key = { row -> "cat_feed_" + row.first().id }) { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                row.forEach { stream ->
+                                    StreamShelfCard(stream = stream, modifier = Modifier.weight(1f), onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                                }
+                                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                     if (state.isLoadingMore) item {

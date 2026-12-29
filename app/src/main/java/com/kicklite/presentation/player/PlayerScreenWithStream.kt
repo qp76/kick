@@ -69,8 +69,13 @@ fun PlayerScreenWithStream(
     }
 
     // Initialize with stream data instead of loading from API
-    LaunchedEffect(stream) {
+    // Keyed by channel (not the whole stream object) so a viewer-count refresh on Home can never
+    // restart the player and tear down live chat.
+    LaunchedEffect(stream.channel.slug) {
         viewModel.initializeWithStream(stream)
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        viewModel.onScreenResumed()
     }
 
     // Notify MainActivity about video playing state

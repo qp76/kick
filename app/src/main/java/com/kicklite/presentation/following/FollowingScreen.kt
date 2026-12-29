@@ -134,13 +134,13 @@ fun FollowingScreen(
                                     }
                                     Column(Modifier.weight(1f)) {
                                         Text(
-                                            "Signed in as ${profile?.name ?: "your Kick account"}",
+                                            profile?.name ?: "Your Kick account",
                                             style = MaterialTheme.typography.titleSmallEmphasized,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1
                                         )
                                         Text(
-                                            "Kick doesn't share account follows with other apps yet. Tap the heart on a channel here to keep it in this list.",
+                                            "Tap the heart on any channel to add it here.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

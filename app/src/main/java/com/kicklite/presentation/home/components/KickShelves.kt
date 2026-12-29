@@ -4,10 +4,12 @@ package com.kicklite.presentation.home.components
 
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.remember
@@ -332,7 +334,11 @@ fun LiveAvatarsRow(
             ) {
                 Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(contentAlignment = Alignment.BottomCenter) {
-                        KdsShapedAvatar(isLive = true, size = 68.dp) {
+                        Box(
+                            Modifier.size(68.dp).clip(CircleShape)
+                                .border(2.5.dp, MaterialTheme.colorScheme.tertiary, CircleShape)
+                                .padding(3.dp).clip(CircleShape)
+                        ) {
                             AsyncImage(
                                 model = stream.channel.profilePic,
                                 contentDescription = null,
@@ -415,11 +421,15 @@ fun HeroCarousel(
     androidx.compose.runtime.LaunchedEffect(pager.currentPage, streams.size) {
         streams.getOrNull(pager.currentPage)?.let(onActiveChanged)
     }
-    androidx.compose.runtime.LaunchedEffect(pager.currentPage, pager.isScrollInProgress, streams.size) {
-        if (pager.isScrollInProgress) return@LaunchedEffect
+    val dragged by pager.interactionSource.collectIsDraggedAsState()
+    androidx.compose.runtime.LaunchedEffect(pager.currentPage, dragged, streams.size) {
+        if (dragged) return@LaunchedEffect
         progress.snapTo(0f)
         progress.animateTo(1f, androidx.compose.animation.core.tween(intervalMs, easing = androidx.compose.animation.core.LinearEasing))
-        pager.animateScrollToPage((pager.currentPage + 1) % streams.size)
+        // Launched in the outer scope: this effect restarts as soon as the page changes and must
+        // not cancel the slide it just started.
+        val next = (pager.currentPage + 1) % streams.size
+        scope.launch { pager.animateScrollToPage(next) }
     }
     androidx.compose.runtime.LaunchedEffect(previewPlayer, muted) {
         previewPlayer?.volume = if (muted) 0f else 1f

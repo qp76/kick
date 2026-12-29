@@ -153,6 +153,9 @@ class PlayerViewModel @Inject constructor(
                             // (for example, a quiet or newly opened chat).
                             loadChannelExtras(channel.slug)
                             channel.chatroomId?.let { roomId ->
+                                // The chatroom from channel metadata is authoritative. If chat was
+                                // started earlier from a history-derived id and it differs, reconnect.
+                                if (chatroomId != null && chatroomId != roomId) stopSocket()
                                 chatroomId = roomId
                                 if (_state.value.isChatEnabled) ensureSocket()
                             }
@@ -330,6 +333,7 @@ class PlayerViewModel @Inject constructor(
             kotlinx.coroutines.awaitCancellation()
         }
         socketJob = job
+        startChatWatchdog()
         // The socket flow owns reconnects; completion only clears the job reference.
         job.invokeOnCompletion {
             socketConnected = false
@@ -337,7 +341,34 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private var chatWatchJob: Job? = null
+
+    /** If live chat has not come up shortly after entering (or drops for good), restart it. */
+    private fun startChatWatchdog() {
+        if (chatWatchJob?.isActive == true) return
+        chatWatchJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(12_000)
+            while (true) {
+                if (_state.value.isChatEnabled && chatroomId != null && !socketConnected) {
+                    stopSocket()
+                    ensureSocket()
+                }
+                kotlinx.coroutines.delay(20_000)
+            }
+        }
+    }
+
+    /** Called when the player screen comes back to the foreground. */
+    fun onScreenResumed() {
+        if (_state.value.isChatEnabled && chatroomId != null && !socketConnected) {
+            stopSocket()
+            ensureSocket()
+        }
+    }
+
     private fun resetChatState() {
+        chatWatchJob?.cancel()
+        chatWatchJob = null
         chatHistoryJob?.cancel()
         chatHistoryJob = null
         stopSocket()
@@ -707,6 +738,7 @@ class PlayerViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        chatWatchJob?.cancel()
         stopChatAutoRefresh()
         stopLiveStatusRefresh()
     }

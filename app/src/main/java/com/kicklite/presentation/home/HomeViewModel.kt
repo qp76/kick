@@ -170,6 +170,21 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Quietly refreshes thumbnails and viewer counts of the cards already on screen (no spinner, no reordering). */
+    fun silentRefresh() {
+        val currentLanguage = _state.value.selectedLanguage
+        viewModelScope.launch {
+            getPopularStreamsUseCase(language = currentLanguage).collect { resource ->
+                if (resource is Resource.Success) {
+                    val fresh = resource.data?.livestreams?.associateBy { it.channel.slug } ?: return@collect
+                    _state.value = _state.value.copy(
+                        streams = _state.value.streams.map { fresh[it.channel.slug] ?: it }
+                    )
+                }
+            }
+        }
+    }
+
     fun toggleLanguageFilter() {
         _state.value = _state.value.copy(
             showLanguageFilter = !_state.value.showLanguageFilter

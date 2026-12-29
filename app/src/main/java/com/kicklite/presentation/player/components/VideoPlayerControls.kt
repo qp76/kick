@@ -92,6 +92,8 @@ fun VideoPlayerControls(
     onLiveClick: () -> Unit = {},
     // When true, the bottom bar (LIVE + Quality) stays visible regardless of showControls
     alwaysShowBottomBar: Boolean = false,
+    // Portrait: the bottom buttons live in a card that slides down under the video instead
+    showBottomBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val showOverlay = showControls || isBuffering || alwaysShowBottomBar
@@ -185,7 +187,7 @@ fun VideoPlayerControls(
 
         // ── Bottom: LIVE badge (left); volume, quality, fullscreen (right) ──
         AnimatedVisibility(
-            visible = alwaysShowBottomBar || showControls || isBuffering,
+            visible = showBottomBar && (alwaysShowBottomBar || showControls || isBuffering),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 4.dp).safeDrawingPadding(),
             enter = fadeIn(KdsMotion.effects()),
             exit = fadeOut(KdsMotion.effects())
@@ -227,7 +229,7 @@ fun VideoPlayerControls(
 
 /** "LIVE" status pill; turns neutral and shows latency when the viewer is behind the live edge. */
 @Composable
-private fun LivePill(
+internal fun LivePill(
     isLiveBehind: Boolean,
     liveBehindSeconds: Long,
     onClick: () -> Unit

@@ -1,9 +1,5 @@
-Kick Lite 1.0.25 VEGA
+Kick Lite 1.0.26 LYRA
 
-- Fixed the mini player leaving a black box behind when you close it.
-- The Home carousel now slides to the next stream by itself when the bar fills up.
-- Live previews retry if a stream is slow to start.
-- Live chat reconnects on its own if it ever opens with only history, and no longer restarts when Home refreshes viewer counts.
-- The streams at the top of Home are now circles.
-- Search bar is a clean full pill with no clipped corners.
-- Following page note is now short: "Tap the heart on any channel to add it here."
+- The pinned message now shows as soon as you enter a stream, even if it was pinned before you joined or you left and came back.
+- Replies show the real emote instead of its name.
+- Tap the video and the player buttons now arrive in a card that slides down from the video, like the official site. The activity island fades away behind it and returns when the card slides back up.

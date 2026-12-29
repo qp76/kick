@@ -90,8 +90,52 @@ private fun parseReply(metadata: String?): Pair<String, String>? {
         val o = org.json.JSONObject(metadata)
         val user = o.optJSONObject("original_sender")?.optString("username").orEmpty()
         val text = o.optJSONObject("original_message")?.optString("content").orEmpty()
-        if (user.isEmpty()) null else user to text.replace(EMOTE_TOKEN, "$1")
+        if (user.isEmpty()) null else user to text
     }.getOrNull()
+}
+
+/** "Replying to NAME: text" with real emote images instead of their names. */
+private fun buildReplyText(
+    user: String,
+    raw: String,
+    emoteSize: TextUnit,
+    animate: Boolean
+): Pair<AnnotatedString, Map<String, InlineTextContent>> {
+    val inline = HashMap<String, InlineTextContent>()
+    val text = buildAnnotatedString {
+        append("Replying to $user: ")
+        var last = 0
+        for (m in EMOTE_REGEX.findAll(raw)) {
+            if (m.range.first > last) append(raw.substring(last, m.range.first))
+            val id = m.groupValues[1]
+            val name = m.groupValues[2]
+            val key = "re$id"
+            appendInlineContent(key, name)
+            if (!inline.containsKey(key)) {
+                inline[key] = InlineTextContent(
+                    Placeholder(emoteSize, emoteSize, PlaceholderVerticalAlign.Center)
+                ) {
+                    val ctx = LocalContext.current
+                    val request = remember(id, animate) {
+                        ImageRequest.Builder(ctx)
+                            .data(emoteUrl(id))
+                            .apply {
+                                if (animate) {
+                                    decoderFactory(
+                                        if (Build.VERSION.SDK_INT >= 28) ImageDecoderDecoder.Factory() else GifDecoder.Factory()
+                                    )
+                                }
+                            }
+                            .build()
+                    }
+                    AsyncImage(model = request, contentDescription = name, modifier = Modifier.fillMaxSize())
+                }
+            }
+            last = m.range.last + 1
+        }
+        if (last < raw.length) append(raw.substring(last))
+    }
+    return text to inline
 }
 
 private fun emoteUrl(id: String) = "https://files.kick.com/emotes/$id/fullsize"
@@ -105,6 +149,7 @@ fun ChatSection(
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
     showHeader: Boolean = false,
+    islandHidden: Boolean = false,
     viewerCount: Int? = null,
     giftBoards: com.kicklite.presentation.player.GiftBoards = com.kicklite.presentation.player.GiftBoards(),
     kickLeaders: Map<String, Int> = emptyMap(),
@@ -272,6 +317,10 @@ fun ChatSection(
                 }
             }
             if (activityIsland) {
+                val islandAlpha by androidx.compose.animation.core.animateFloatAsState(
+                    if (islandHidden) 0f else 1f, androidx.compose.animation.core.tween(260), label = "island-alpha"
+                )
+                Box(Modifier.graphicsLayer { alpha = islandAlpha; translationY = -24f * (1f - islandAlpha) }) {
                 ActivityIsland(
                     giftBoards = giftBoards,
                     kickLeaders = kickLeaders,
@@ -282,6 +331,7 @@ fun ChatSection(
                     emoteScale = emoteScale,
                     animate = animate
                 )
+                }
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -1130,9 +1180,14 @@ fun ChatMessageItem(
     } else modifier
 
     if (reply != null) {
+        val replySize = (textSize * 0.8f)
+        val (replyText, replyInline) = remember(message.id, replySize, animate) {
+            buildReplyText(reply.first, reply.second, (replySize * 1.25f).sp, animate)
+        }
         Column(modifier = itemModifier) {
             Text(
-                text = "Replying to ${reply.first}: ${reply.second}",
+                text = replyText,
+                inlineContent = replyInline,
                 fontSize = (textSize * 0.8f).sp,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

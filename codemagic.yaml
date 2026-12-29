@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.25 VEGA
+    name: Kick Lite - Android APK • 1.0.26 LYRA
     max_build_duration: 60
 
     environment:

@@ -1,5 +1,8 @@
-Kick Lite 1.0.26 LYRA
+# 1.0.27 PULSAR
 
-- The pinned message now shows as soon as you enter a stream, even if it was pinned before you joined or you left and came back.
-- Replies show the real emote instead of its name.
-- Tap the video and the player buttons now arrive in a card that slides down from the video, like the official site. The activity island fades away behind it and returns when the card slides back up.
+- Live preview banners: every stream card is now a clean 16:9 frame, never stretched, and the preview image refreshes every minute while you browse.
+- The muted live preview only plays while the top banner is on screen and stops when you scroll away or leave the app.
+- Chat typing: the video keeps its normal size above the keyboard, chat shrinks, and the stats row hides while you type.
+- New chat bar like the official app: separate Send button and a quick emote strip.
+- Subscriber emotes unlock automatically once the app sees your own subscriber badge in a channel's chat.
+- The player card now slides down from underneath the video.

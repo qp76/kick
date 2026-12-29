@@ -165,6 +165,18 @@ fun ChatSection(
     var menuFor by remember { mutableStateOf<String?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val canReply by composerViewModel.signedIn.collectAsStateWithLifecycle()
+    val chatSlugForSub = channelName.lowercase().replace('_', '-')
+    LaunchedEffect(chatMessages.size, myName, chatSlugForSub) {
+        val me = myName ?: return@LaunchedEffect
+        val mine = chatMessages.takeLast(150).any { m ->
+            m.sender.username.equals(me, ignoreCase = true) &&
+                m.sender.identity.badges.any { b ->
+                    badgeAssetType(b.type) in setOf("subscriber", "founder", "broadcaster", "sub")
+                }
+        }
+        if (mine) composerViewModel.markSubscribed(chatSlugForSub, me)
+    }
+    val imeVisible = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     val prefs = settingsViewModel.prefs
     val textSize by prefs.textSize.collectAsStateWithLifecycle()
     val spacing by prefs.spacing.collectAsStateWithLifecycle()
@@ -318,7 +330,7 @@ fun ChatSection(
             }
             if (activityIsland) {
                 val islandAlpha by androidx.compose.animation.core.animateFloatAsState(
-                    if (islandHidden) 0f else 1f, androidx.compose.animation.core.tween(260), label = "island-alpha"
+                    if (islandHidden || imeVisible) 0f else 1f, androidx.compose.animation.core.tween(260), label = "island-alpha"
                 )
                 Box(Modifier.graphicsLayer { alpha = islandAlpha; translationY = -24f * (1f - islandAlpha) }) {
                 ActivityIsland(
@@ -479,7 +491,7 @@ fun ChatSection(
                 mentionRequest = mentionRequest,
                 onMentionConsumed = { mentionRequest = null }
             )
-            ChatStatsRow(
+            if (!imeVisible) ChatStatsRow(
                 viewerCount = viewerCount,
                 onCommunity = { showChatters = true },
                 onSettings = { showSettings = true }

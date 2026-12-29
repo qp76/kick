@@ -561,15 +561,6 @@ fun HeroCarousel(
 }
 
 
-/** Appends a minute-based cache-buster so live preview frames refresh while the card is on screen. */
+/** Kick's thumbnail URLs are signed, so they must not be modified; fresh frames come from re-fetching the feed. */
 @androidx.compose.runtime.Composable
-internal fun rememberLiveThumb(url: String?): String? {
-    if (url.isNullOrBlank()) return url
-    val minute by androidx.compose.runtime.produceState(System.currentTimeMillis() / 60_000L) {
-        while (true) {
-            kotlinx.coroutines.delay(60_000L)
-            value = System.currentTimeMillis() / 60_000L
-        }
-    }
-    return if (url.contains("?")) "$url&t=$minute" else "$url?t=$minute"
-}
+internal fun rememberLiveThumb(url: String?): String? = url

@@ -148,6 +148,12 @@ fun HomeScreen(
     val heroList = remember(visibleStreams) { visibleStreams.take(6) }
     val previewSlug = (heroSlug?.takeIf { s -> heroList.any { it.channel.slug == s } } ?: heroList.firstOrNull()?.channel?.slug)
     var screenActive by remember { mutableStateOf(true) }
+    LaunchedEffect(screenActive) {
+        while (screenActive) {
+            kotlinx.coroutines.delay(60_000L)
+            viewModel.silentRefresh()
+        }
+    }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { screenActive = false }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { screenActive = true }
     val heroOnScreen by remember(listState) {

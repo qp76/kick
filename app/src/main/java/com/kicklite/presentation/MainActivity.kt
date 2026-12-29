@@ -931,7 +931,21 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // "Background play" off: stop audio/video when the app is no longer on screen (PiP excepted).
         if (!dataSaverPrefs.backgroundPlay.value && !isInPictureInPictureMode) {
-            runCatching { playerManager.pause() }
+            runCatching {
+                if (playerManager.exoPlayer?.isPlaying == true) pausedByStop = true
+                playerManager.pause()
+            }
+        }
+    }
+
+    private var pausedByStop = false
+
+    override fun onStart() {
+        super.onStart()
+        // Coming back to the app: resume what we paused ourselves so the mini player isn't left frozen.
+        if (pausedByStop) {
+            pausedByStop = false
+            runCatching { playerManager.play() }
         }
     }
 

@@ -132,15 +132,12 @@ fun FloatingMiniPlayer(
                 if (streamUrl != null && playerManager != null) {
                     AndroidView(
                         factory = { viewContext ->
-                            PlayerView(viewContext).apply {
+                            (android.view.LayoutInflater.from(viewContext).inflate(com.kicklite.R.layout.mini_player_view, null) as PlayerView).apply {
                                 player = playerManager.exoPlayer
-                                useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                             }
                         },
                         update = { it.player = playerManager.exoPlayer },
+                        onRelease = { it.player = null },
                         modifier = Modifier.matchParentSizeCompat()
                     )
                 }

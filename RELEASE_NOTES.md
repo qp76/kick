@@ -1,7 +1,9 @@
-Kick Lite 1.0.24 ORION
+Kick Lite 1.0.25 VEGA
 
-- Home now has the official Kick featured carousel: swipe between live streams, the active one plays a muted live preview (tap the speaker to hear it), and the dots count down to the next slide.
-- Stream cards fit any interface size automatically, with no more gaps. Wider layouts show two or three cards per row.
-- Liquid glass is clearer and more iOS-like: stronger edge refraction, depth shading, and a glass selection bubble in the navigation bar.
-- Muted someone in chat? Chat settings now has a Muted users list with an Unmute button.
-- Activity island shows the pinned message and the leaderboard together, each can be collapsed, and long names slide left and right.
+- Fixed the mini player leaving a black box behind when you close it.
+- The Home carousel now slides to the next stream by itself when the bar fills up.
+- Live previews retry if a stream is slow to start.
+- Live chat reconnects on its own if it ever opens with only history, and no longer restarts when Home refreshes viewer counts.
+- The streams at the top of Home are now circles.
+- Search bar is a clean full pill with no clipped corners.
+- Following page note is now short: "Tap the heart on any channel to add it here."

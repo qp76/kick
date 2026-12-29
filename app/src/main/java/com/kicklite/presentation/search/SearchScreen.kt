@@ -77,10 +77,7 @@ fun SearchScreen(
         OutlinedTextField(
             value = state.query,
             onValueChange = viewModel::updateQuery,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
+            modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.search_placeholder), color = SearchMuted) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search), tint = SearchMuted)
@@ -93,12 +90,12 @@ fun SearchScreen(
                 }
             },
             singleLine = true,
-            shape = MaterialTheme.shapes.large,
+            shape = CircleShape,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
                 unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                 focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                unfocusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 cursorColor = SearchAccent,
                 focusedContainerColor = SearchCard,
                 unfocusedContainerColor = SearchCard

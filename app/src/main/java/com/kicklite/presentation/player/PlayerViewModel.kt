@@ -227,6 +227,16 @@ class PlayerViewModel @Inject constructor(
             runCatching {
                 val root = channelApi.getChatroom(slug).body() ?: return@runCatching
                 val j = root.getAsJsonObject("data") ?: root
+                // The pinned message already in place when we join (the socket only announces new pins).
+                runCatching {
+                    val pm = j.get("pinned_message")?.takeIf { it.isJsonObject }?.asJsonObject
+                    val msg = pm?.get("message")?.takeIf { it.isJsonObject }?.asJsonObject ?: pm
+                    if (msg != null && _state.value.pinnedMessage == null) {
+                        chatSocket.parseMessageJson(msg.toString())?.let {
+                            _state.value = _state.value.copy(pinnedMessage = it)
+                        }
+                    }
+                }
                 fun on(key: String) = j.getAsJsonObject(key)?.get("enabled")?.asBoolean == true
                 _state.value = _state.value.copy(
                     chatModes = ChatModes(

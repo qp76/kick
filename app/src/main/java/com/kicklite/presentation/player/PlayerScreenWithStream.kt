@@ -20,6 +20,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Chat
@@ -539,6 +547,8 @@ fun PlayerScreenWithStream(
                         }
                         PlaybackMode.NORMAL -> {
                             // Portrait mode - video on top, chat on bottom
+                            androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                            val videoHeight = maxWidth * 9f / 16f
                             Column(modifier = Modifier.fillMaxSize()) {
                                 // Video player section (1/3 of screen)
                                 Box(
@@ -582,6 +592,7 @@ fun PlayerScreenWithStream(
                                         onSelectAudioWithChat = { viewModel.setPlaybackMode(PlaybackMode.AUDIO_WITH_CHAT) },
                                         onChannelClick = onChannelClick,
                                         onLiveClick = { viewModel.seekToLive() },
+                                        showBottomBar = false,
                                         modifier = Modifier.fillMaxSize()
                                     )
 // Minimal handle appears only after the chat has fully slid away.
@@ -623,6 +634,7 @@ fun PlayerScreenWithStream(
                                         pinnedMessage = state.pinnedMessage,
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
                                         modifier = Modifier.fillMaxSize(),
+                            islandHidden = state.showControls,
                             giftBoards = state.giftBoards,
                             kickLeaders = state.kickLeaders,
                             chatModes = state.chatModes,
@@ -639,9 +651,113 @@ fun PlayerScreenWithStream(
 
 
                             }
+                            // Controls card: slides down from the video over the top of the chat,
+                            // covering the activity island until the controls hide again.
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = state.showControls,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = videoHeight),
+                                enter = slideInVertically(animationSpec = KdsMotion.spatial()) { -it } + fadeIn(KdsMotion.effects()),
+                                exit = slideOutVertically(animationSpec = KdsMotion.spatial()) { -it } + fadeOut(KdsMotion.effects())
+                            ) {
+                                PortraitControlsCard(
+                                    title = state.stream?.title.orEmpty(),
+                                    channel = state.channelDetails?.user?.username ?: state.stream?.channel?.username.orEmpty(),
+                                    viewers = state.channelDetails?.livestream?.viewerCount ?: state.stream?.viewerCount,
+                                    isFollowed = state.isFollowed,
+                                    isMuted = state.isMuted,
+                                    isLiveBehind = state.isLiveBehind,
+                                    liveBehindSeconds = state.liveBehindSeconds,
+                                    qualities = state.availableQualities,
+                                    selectedQuality = state.selectedQuality,
+                                    playbackMode = state.playbackMode,
+                                    onFollow = { viewModel.toggleFollow() },
+                                    onMute = { viewModel.onMuteToggle() },
+                                    onFullscreen = { viewModel.onFullscreenToggle() },
+                                    onLive = { viewModel.seekToLive() },
+                                    onQuality = { q -> viewModel.onQualitySelected(q) },
+                                    onChatOnly = { viewModel.setPlaybackMode(PlaybackMode.CHAT_ONLY) },
+                                    onAudioWithChat = { viewModel.setPlaybackMode(PlaybackMode.AUDIO_WITH_CHAT) }
+                                )
+                            }
+                            }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Official-site style dropdown card with the player buttons (portrait). */
+@Composable
+private fun PortraitControlsCard(
+    title: String,
+    channel: String,
+    viewers: Int?,
+    isFollowed: Boolean,
+    isMuted: Boolean,
+    isLiveBehind: Boolean,
+    liveBehindSeconds: Long,
+    qualities: List<com.kicklite.data.model.StreamQuality>,
+    selectedQuality: com.kicklite.data.model.StreamQuality,
+    playbackMode: PlaybackMode,
+    onFollow: () -> Unit,
+    onMute: () -> Unit,
+    onFullscreen: () -> Unit,
+    onLive: () -> Unit,
+    onQuality: (com.kicklite.data.model.StreamQuality) -> Unit,
+    onChatOnly: () -> Unit,
+    onAudioWithChat: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .shadow(14.dp, shape)
+            .clip(shape)
+            .background(scheme.surfaceContainerHigh)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(channel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (title.isNotBlank()) {
+                    Text(title, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            if (viewers != null) {
+                Text(com.kicklite.presentation.shared.formatCount(viewers), style = MaterialTheme.typography.labelLarge, color = scheme.tertiary, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+            }
+            IconButton(onClick = onFollow) {
+                Icon(
+                    if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null,
+                    tint = if (isFollowed) Color(0xFFFF5964) else scheme.onSurface
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.kicklite.presentation.player.components.LivePill(isLiveBehind = isLiveBehind, liveBehindSeconds = liveBehindSeconds, onClick = onLive)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onMute) {
+                Icon(if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, if (isMuted) "Unmute" else "Mute", tint = scheme.onSurface)
+            }
+            if (qualities.isNotEmpty()) {
+                QualitySelector(
+                    qualities = qualities,
+                    selectedQuality = selectedQuality,
+                    onQualitySelected = onQuality,
+                    onSelectChatOnly = onChatOnly,
+                    onSelectAudioWithChat = onAudioWithChat,
+                    currentMode = playbackMode,
+                    asHdIcon = true
+                )
+            }
+            IconButton(onClick = onFullscreen) {
+                Icon(Icons.Default.Fullscreen, "Fullscreen", tint = scheme.onSurface)
             }
         }
     }

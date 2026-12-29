@@ -401,6 +401,9 @@ class KickChatSocket @Inject constructor(client: OkHttpClient) {
         return Event.Gift(who, 0, amount)
     }
 
+    /** Parses a chat message JSON object (used for the pinned message returned by the chatroom API). */
+    fun parseMessageJson(json: String): ChatMessage? = try { parseMessageObject(JSONObject(json)) } catch (e: Exception) { null }
+
     private fun parseEventMessage(raw: Any?): ChatMessage? {
         val payload = asJsonObject(raw) ?: return null
         // Current Kick event is a direct ChatMessageEvent payload. Older clients

@@ -2,6 +2,22 @@ name = "kick"
 main = "src/index.ts"
 compatibility_date = "2026-10-06"
 
+# Keep anything added in the dashboard (like KICK_CLIENT_SECRET) when a deploy runs.
+keep_vars = true
+
+# Turns on Worker logs (Cloudflare dashboard > Workers & Pages > kick > Logs).
+[observability]
+enabled = true
+
+# Non-secret settings live here so they survive every deploy.
+# KICK_CLIENT_ID is public (it is also built into the app).
+# KICK_REDIRECT_URI must match the Redirect URL saved in the Kick developer settings EXACTLY.
+[vars]
+KICK_CLIENT_ID = "01M49PCKJNDH3XN0DTA53XYXXK"
+KICK_REDIRECT_URI = "https://kick.boy82102.workers.dev/oauth/callback"
+
+# KICK_CLIENT_SECRET is NOT here. Add it once in the Cloudflare dashboard as a Secret.
+
 [[kv_namespaces]]
 binding = "OAUTH_SESSIONS"
 id = "13c084669d214999ab6527d87a536b47"

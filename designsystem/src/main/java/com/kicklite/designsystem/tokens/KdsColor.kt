@@ -2,26 +2,43 @@ package com.kicklite.designsystem.tokens
 
 import androidx.compose.ui.graphics.Color
 
-/** Kickstra Design System brand and semantic color tokens. */
+/**
+ * Kick Lite palette: deep forest/emerald surfaces with a soft sage accent.
+ * The neon Kick green ([Brand]) is kept only as a small tertiary spark (live pulse, waves).
+ */
 object KdsColor {
+    // Accents
     val Brand = Color(0xFF53FC18)
-    val BrandPressed = Color(0xFF3DBF10)
-    val BrandContainer = Color(0xFF1F7A00)
+    val BrandPressed = Color(0xFF3BCB12)
+    val BrandContainer = Color(0xFF173018)
+    val Sage = Color(0xFFDCE6D5)            // primary / secondaryContainer accent
+    val SageContainer = Color(0xFF1F3A21)
+    val OnSage = Color(0xFF030A04)
+    val OnBrandContainer = Color(0xFFE1E8DC)
 
-    val DarkBackground = Color(0xFF0B0E0C)
-    val DarkSurface = Color(0xFF151A17)
-    val DarkSurfaceElevated = Color(0xFF1D2420)
-    val DarkOutline = Color(0xFF34403A)
-    val DarkText = Color(0xFFEAF2EC)
-    val DarkTextMuted = Color(0xFF9DAAA2)
+    // Dark forest surfaces (tonal ladder)
+    val DarkBackground = Color(0xFF030A04)
+    val DarkSurfaceLowest = Color(0xFF010601)
+    val DarkSurfaceLow = Color(0xFF08110A)
+    val DarkSurface = Color(0xFF0D180E)          // surfaceContainer
+    val DarkSurfaceElevated = Color(0xFF122014)
+    val DarkSurfaceHigh = Color(0xFF172A19)      // surfaceContainerHigh
+    val DarkSurfaceHighest = Color(0xFF1E331F)
+    val DarkOutline = Color(0xFF5F7C60)
+    val DarkOutlineVariant = Color(0xFF1F3820)
+    val DarkText = Color(0xFFE6EDE2)
+    val DarkTextMuted = Color(0xFFB4C1AE)
 
-    val LightBackground = Color(0xFFF6FAF7)
+    // Light fallback
+    val LightBackground = Color(0xFFF4F6F1)
     val LightSurface = Color(0xFFFFFFFF)
-    val LightSurfaceVariant = Color(0xFFE6EEE8)
-    val LightText = Color(0xFF0F1512)
-    val LightTextMuted = Color(0xFF4A5750)
+    val LightSurfaceVariant = Color(0xFFE8EDE5)
+    val LightText = Color(0xFF101C18)
+    val LightTextMuted = Color(0xFF536354)
 
-    val Live = Color(0xFFFF4D4D)
-    val Success = Color(0xFF42C96B)
-    val Warning = Color(0xFFFFC857)
+    // Status
+    val Live = Color(0xFFFF3B30)
+    val OnLive = Color(0xFFFFFFFF)
+    val Success = Color(0xFF71866B)
+    val Warning = Color(0xFFE0B45A)
 }

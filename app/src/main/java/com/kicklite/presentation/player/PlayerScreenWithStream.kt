@@ -1,12 +1,40 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.kicklite.presentation.player
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import com.kicklite.designsystem.tokens.KdsMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -36,6 +64,8 @@ fun PlayerScreenWithStream(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var showSideChat by remember(stream.channel.slug) { mutableStateOf(false) }
+    var portraitChatVisible by remember(stream.channel.slug) { mutableStateOf(true) }
 
     // Track player screen state in MainActivity
     DisposableEffect(Unit) {
@@ -48,8 +78,13 @@ fun PlayerScreenWithStream(
     }
 
     // Initialize with stream data instead of loading from API
-    LaunchedEffect(stream) {
+    // Keyed by channel (not the whole stream object) so a viewer-count refresh on Home can never
+    // restart the player and tear down live chat.
+    LaunchedEffect(stream.channel.slug) {
         viewModel.initializeWithStream(stream)
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        viewModel.onScreenResumed()
     }
 
     // Notify MainActivity about video playing state
@@ -77,7 +112,9 @@ fun PlayerScreenWithStream(
 
     // Handle back button
     BackHandler {
-        if (state.isFullscreen) {
+        if (state.isFullscreen && showSideChat) {
+            showSideChat = false
+        } else if (state.isFullscreen) {
             viewModel.onFullscreenToggle()
             // Orientation will be handled by LaunchedEffect
         } else {
@@ -101,6 +138,7 @@ fun PlayerScreenWithStream(
     // Handle fullscreen orientation changes
     LaunchedEffect(state.isFullscreen) {
         onFullscreenChange(state.isFullscreen)
+        if (!state.isFullscreen) showSideChat = false
     }
 
     // Auto-hide controls after 3 seconds
@@ -112,8 +150,59 @@ fun PlayerScreenWithStream(
     }
 
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
+        // Ambient mode: a soft glow tinted with the stream's own colours, gently pulsing behind the player.
+        val ambientCtx = androidx.compose.ui.platform.LocalContext.current
+        val fallbackGlow = MaterialTheme.colorScheme.primary
+        val glowColor by androidx.compose.runtime.produceState(fallbackGlow, stream.thumbnail?.src) {
+            val url = stream.thumbnail?.src ?: return@produceState
+            runCatching {
+                val request = coil.request.ImageRequest.Builder(ambientCtx).data(url).allowHardware(false).size(24, 24).build()
+                val bmp = (coil.Coil.imageLoader(ambientCtx).execute(request).drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                if (bmp != null) {
+                    var r = 0L; var g = 0L; var b = 0L; var n = 0
+                    for (x in 0 until bmp.width) for (y in 0 until bmp.height) {
+                        val px = bmp.getPixel(x, y)
+                        r += android.graphics.Color.red(px); g += android.graphics.Color.green(px); b += android.graphics.Color.blue(px); n++
+                    }
+                    if (n > 0) {
+                        val hsv = FloatArray(3)
+                        android.graphics.Color.RGBToHSV((r / n).toInt(), (g / n).toInt(), (b / n).toInt(), hsv)
+                        hsv[1] = (hsv[1] * 1.4f).coerceIn(0.45f, 1f)
+                        hsv[2] = hsv[2].coerceIn(0.65f, 1f)
+                        value = Color(android.graphics.Color.HSVToColor(hsv))
+                    }
+                }
+            }
+        }
+        val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "ambient").animateFloat(
+            initialValue = 0.30f,
+            targetValue = 0.50f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "ambientPulse"
+        )
+        val fxVm: com.kicklite.presentation.settings.DataSaverViewModel = hiltViewModel()
+        val fxKind by fxVm.prefs.backgroundEffect.collectAsState()
+        if (!state.isFullscreen) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(560.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(glowColor.copy(alpha = pulse), glowColor.copy(alpha = pulse * 0.35f), Color.Transparent)
+                        )
+                    )
+            )
+            com.kicklite.presentation.shared.AmbientEffect(fxKind)
+        }
         when {
             state.isPipMode -> {
                 // Picture-in-Picture mode - video only without any controls or chat
@@ -132,8 +221,8 @@ fun PlayerScreenWithStream(
                 )
             }
             state.isLoading && state.streamUrl == null -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
+                androidx.compose.material3.LoadingIndicator(
+                    modifier = Modifier.align(Alignment.Center).size(64.dp)
                 )
             }
             state.error != null && state.streamUrl == null -> {
@@ -154,7 +243,6 @@ fun PlayerScreenWithStream(
             else -> {
                 if (state.isFullscreen) {
                     // Fullscreen mode - video, with an optional chat panel on the side (like the official app)
-                    var showSideChat by remember { mutableStateOf(false) }
                     val chatPrefs = hiltViewModel<ChatSettingsViewModel>().prefs
                     val sideWidth by chatPrefs.sideWidth.collectAsState()
                     val chatLeft by chatPrefs.chatLeft.collectAsState()
@@ -166,11 +254,37 @@ fun PlayerScreenWithStream(
                             modifier = Modifier
                                 .width(sideWidth.dp)
                                 .fillMaxHeight(),
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            showHeader = true,
                             onClose = { showSideChat = false }
                         )
                     }
+                    val chatEnterLeft = slideInHorizontally(
+                        animationSpec = KdsMotion.spatial()
+                    ) { -it } + fadeIn(animationSpec = KdsMotion.effects())
+                    val chatExitLeft = slideOutHorizontally(
+                        animationSpec = KdsMotion.spatial()
+                    ) { -it } + fadeOut(animationSpec = KdsMotion.effects())
+                    val chatEnterRight = slideInHorizontally(
+                        animationSpec = KdsMotion.spatial()
+                    ) { it } + fadeIn(animationSpec = KdsMotion.effects())
+                    val chatExitRight = slideOutHorizontally(
+                        animationSpec = KdsMotion.spatial()
+                    ) { it } + fadeOut(animationSpec = KdsMotion.effects())
                     Row(modifier = Modifier.fillMaxSize()) {
-                    if (chatLeft && showSideChat) sideChatContent()
+                    if (chatLeft) {
+                        AnimatedVisibility(
+                            visible = showSideChat,
+                            enter = chatEnterLeft,
+                            exit = chatExitLeft
+                        ) { sideChatContent() }
+                    }
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         VideoPlayer(
                             streamUrl = state.streamUrl,
@@ -184,9 +298,12 @@ fun PlayerScreenWithStream(
                             modifier = Modifier.fillMaxSize()
                         )
 
+                        val gesturePrefs: com.kicklite.presentation.settings.DataSaverViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                        val swipeAdjust by gesturePrefs.prefs.swipeGestures.collectAsState()
                         PlayerGestureLayer(
                             onTap = { viewModel.onControlsToggle() },
                             onDoubleTap = { viewModel.onPlayPause() },
+                            swipeAdjustEnabled = swipeAdjust,
                             modifier = Modifier.fillMaxSize()
                         )
 
@@ -222,24 +339,21 @@ fun PlayerScreenWithStream(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        // Floating quality/mode button in non-normal modes
-                        if (state.playbackMode != PlaybackMode.NORMAL) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(16.dp)
-                            ) {
-                                QualitySelector(
-                                    qualities = state.availableQualities,
-                                    selectedQuality = state.selectedQuality,
-                                    onQualitySelected = { q ->
-                                        viewModel.setPlaybackMode(PlaybackMode.NORMAL)
-                                        viewModel.onQualitySelected(q)
-                                    },
-                                    onSelectChatOnly = { viewModel.setPlaybackMode(PlaybackMode.CHAT_ONLY) },
-                                    onSelectAudioWithChat = { viewModel.setPlaybackMode(PlaybackMode.AUDIO_WITH_CHAT) },
-                                    currentMode = state.playbackMode
-                                )
+                        // Official-Kick style viewer pill (top-left of the landscape video)
+                        state.stream?.viewerCount?.let { vc ->
+                            if (state.showControls) {
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(start = 56.dp, top = 12.dp)
+                                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(Modifier.size(8.dp).background(Color(0xFF53FC18), CircleShape))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(com.kicklite.presentation.shared.formatCount(vc), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                         }
 
@@ -260,7 +374,13 @@ fun PlayerScreenWithStream(
                             }
                         }
                     }
-                    if (!chatLeft && showSideChat) sideChatContent()
+                    if (!chatLeft) {
+                        AnimatedVisibility(
+                            visible = showSideChat,
+                            enter = chatEnterRight,
+                            exit = chatExitRight
+                        ) { sideChatContent() }
+                    }
                     }
                 } else {
                     when (state.playbackMode) {
@@ -298,7 +418,14 @@ fun PlayerScreenWithStream(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f),
-                                    onClose = {
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            onClose = {
                                         viewModel.setChatEnabled(false)
                                     }
                                 )
@@ -398,7 +525,14 @@ fun PlayerScreenWithStream(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f),
-                                    onClose = { viewModel.setChatEnabled(false) }
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            onClose = { viewModel.setChatEnabled(false) }
                                 )
                                 if (!state.isChatEnabled) {
                                     Box(
@@ -414,12 +548,15 @@ fun PlayerScreenWithStream(
                         }
                         PlaybackMode.NORMAL -> {
                             // Portrait mode - video on top, chat on bottom
+                            androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
+                            val videoHeight = maxWidth * 9f / 16f
                             Column(modifier = Modifier.fillMaxSize()) {
                                 // Video player section (1/3 of screen)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .weight(1f)
+                                        .aspectRatio(16f / 9f)
+                                        .background(Color.Black)
                                 ) {
                                     VideoPlayer(
                                         streamUrl = state.streamUrl,
@@ -456,38 +593,172 @@ fun PlayerScreenWithStream(
                                         onSelectAudioWithChat = { viewModel.setPlaybackMode(PlaybackMode.AUDIO_WITH_CHAT) },
                                         onChannelClick = onChannelClick,
                                         onLiveClick = { viewModel.seekToLive() },
+                                        showBottomBar = false,
                                         modifier = Modifier.fillMaxSize()
                                     )
+// Minimal handle appears only after the chat has fully slid away.
+                                if (!portraitChatVisible) {
+                                    IconButton(
+                                        onClick = {
+                                            portraitChatVisible = true
+                                            viewModel.setChatEnabled(true)
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 14.dp)
+                                            .size(44.dp)
+                                            .background(Color.Black.copy(alpha = 0.68f), CircleShape)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = stringResource(R.string.show_chat),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+                                }
                                 }
 
-                                // Chat section (2/3 of screen)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(2f)
+                                // Chat slides completely below the player when dismissed.
+                                AnimatedVisibility(
+                                    visible = portraitChatVisible,
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                    enter = slideInVertically(
+                                        animationSpec = KdsMotion.spatial()
+                                    ) { fullHeight -> fullHeight } + fadeIn(animationSpec = KdsMotion.effects()),
+                                    exit = slideOutVertically(
+                                        animationSpec = KdsMotion.spatial()
+                                    ) { fullHeight -> fullHeight } + fadeOut(animationSpec = KdsMotion.effects())
                                 ) {
                                     ChatSection(
                                         chatMessages = state.chatMessages,
                                         pinnedMessage = state.pinnedMessage,
                                         channelName = state.stream?.channel?.username ?: stringResource(R.string.channel_default_name),
                                         modifier = Modifier.fillMaxSize(),
-                                        onClose = { viewModel.setChatEnabled(false) }
-                                    )
-                                    if (!state.isChatEnabled) {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Button(onClick = { viewModel.setChatEnabled(true) }) {
-                                                Text(stringResource(R.string.show_chat))
-                                            }
+                            islandHidden = state.showControls,
+                            giftBoards = state.giftBoards,
+                            kickLeaders = state.kickLeaders,
+                            chatModes = state.chatModes,
+                            rules = state.rules,
+                            links = state.links,
+                            subBadges = state.channelDetails?.subscriberBadges.orEmpty(),
+                            viewerCount = state.stream?.viewerCount,
+                            onClose = {
+                                            portraitChatVisible = false
+                                            viewModel.setChatEnabled(false)
                                         }
-                                    }
+                                    )
                                 }
+
+
+                            }
+                            // Controls card: slides down from the video over the top of the chat,
+                            // covering the activity island until the controls hide again.
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = state.showControls,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = videoHeight).clipToBounds(),
+                                enter = slideInVertically(animationSpec = KdsMotion.spatial()) { -it } + fadeIn(KdsMotion.effects()),
+                                exit = slideOutVertically(animationSpec = KdsMotion.spatial()) { -it } + fadeOut(KdsMotion.effects())
+                            ) {
+                                PortraitControlsCard(
+                                    title = state.stream?.title.orEmpty(),
+                                    channel = state.channelDetails?.user?.username ?: state.stream?.channel?.username.orEmpty(),
+                                    viewers = state.channelDetails?.livestream?.viewerCount ?: state.stream?.viewerCount,
+                                    isFollowed = state.isFollowed,
+                                    isMuted = state.isMuted,
+                                    isLiveBehind = state.isLiveBehind,
+                                    liveBehindSeconds = state.liveBehindSeconds,
+                                    qualities = state.availableQualities,
+                                    selectedQuality = state.selectedQuality,
+                                    playbackMode = state.playbackMode,
+                                    onFollow = { viewModel.toggleFollow() },
+                                    onMute = { viewModel.onMuteToggle() },
+                                    onFullscreen = { viewModel.onFullscreenToggle() },
+                                    onLive = { viewModel.seekToLive() },
+                                    onQuality = { q -> viewModel.onQualitySelected(q) },
+                                    onChatOnly = { viewModel.setPlaybackMode(PlaybackMode.CHAT_ONLY) },
+                                    onAudioWithChat = { viewModel.setPlaybackMode(PlaybackMode.AUDIO_WITH_CHAT) }
+                                )
+                            }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Official-site style dropdown card with the player buttons (portrait). */
+@Composable
+private fun PortraitControlsCard(
+    title: String,
+    channel: String,
+    viewers: Int?,
+    isFollowed: Boolean,
+    isMuted: Boolean,
+    isLiveBehind: Boolean,
+    liveBehindSeconds: Long,
+    qualities: List<com.kicklite.data.model.StreamQuality>,
+    selectedQuality: com.kicklite.data.model.StreamQuality,
+    playbackMode: PlaybackMode,
+    onFollow: () -> Unit,
+    onMute: () -> Unit,
+    onFullscreen: () -> Unit,
+    onLive: () -> Unit,
+    onQuality: (com.kicklite.data.model.StreamQuality) -> Unit,
+    onChatOnly: () -> Unit,
+    onAudioWithChat: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .shadow(14.dp, shape)
+            .clip(shape)
+            .background(scheme.surfaceContainerHigh)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(channel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (title.isNotBlank()) {
+                    Text(title, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            if (viewers != null) {
+                Text(com.kicklite.presentation.shared.formatCount(viewers), style = MaterialTheme.typography.labelLarge, color = scheme.tertiary, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+            }
+            IconButton(onClick = onFollow) {
+                Icon(
+                    if (isFollowed) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null,
+                    tint = if (isFollowed) Color(0xFFFF5964) else scheme.onSurface
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.kicklite.presentation.player.components.LivePill(isLiveBehind = isLiveBehind, liveBehindSeconds = liveBehindSeconds, onClick = onLive)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onMute) {
+                Icon(if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, if (isMuted) "Unmute" else "Mute", tint = scheme.onSurface)
+            }
+            if (qualities.isNotEmpty()) {
+                QualitySelector(
+                    qualities = qualities,
+                    selectedQuality = selectedQuality,
+                    onQualitySelected = onQuality,
+                    onSelectChatOnly = onChatOnly,
+                    onSelectAudioWithChat = onAudioWithChat,
+                    currentMode = playbackMode,
+                    asHdIcon = true
+                )
+            }
+            IconButton(onClick = onFullscreen) {
+                Icon(Icons.Default.Fullscreen, "Fullscreen", tint = scheme.onSurface)
             }
         }
     }

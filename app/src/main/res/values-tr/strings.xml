@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name">Kick Lite</string>
     <string name="home_title">Popüler Yayınlar</string>
-    <string name="viewers">%d izleyici</string>
+    <string name="viewers">%1$s izleyici</string>
+    <string name="viewers_watching">%1$s izleyici</string>
     <string name="follow">Takip et</string>
     <string name="following">Takip ediliyor</string>
     <string name="live">CANLI</string>
@@ -23,7 +24,7 @@
     <string name="no_live_streams_message">Takip ettiğin kanalların hiçbiri şu anda canlı değil</string>
     <string name="channel_avatar_content_description">%1$s avatarı</string>
     <string name="offline_label">Çevrimdışı</string>
-    <string name="followers_count">%1$d takipçi</string>
+    <string name="followers_count">%1$s takipçi</string>
     <string name="language_filter">Dil filtresi</string>
     <string name="filtering_by_language">Şuna göre filtreleniyor: %1$s</string>
     <string name="clear">Temizle</string>
@@ -71,7 +72,7 @@
     <string name="clips_time_month">Ay</string>
     <string name="clips_time_all">Tümü</string>
     <string name="clip_thumbnail_content_description">Klip küçük resmi</string>
-    <string name="views_count">%1$d görüntüleme</string>
+    <string name="views_count">%1$s görüntüleme</string>
     <string name="channel_banner_content_description">Kanal afişi</string>
     <string name="profile_picture_content_description">Profil resmi</string>
     <string name="default_profile_icon_description">Varsayılan profil simgesi</string>
@@ -93,7 +94,7 @@
     <string name="automatically_adjust_quality">Bağlantına göre kaliteyi otomatik ayarla</string>
     <string name="selected">Seçildi</string>
     <string name="cancel">İptal</string>
-    <string name="live_viewers_count">CANLI • %1$d izleyici</string>
+    <string name="live_viewers_count">CANLI • %1$s izleyici</string>
     <string name="unfollow">Takibi bırak</string>
     <string name="exit_fullscreen">Tam ekrandan çık</string>
     <string name="fullscreen">Tam ekran</string>

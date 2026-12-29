@@ -27,7 +27,8 @@ import kotlin.math.roundToInt
 fun PlayerGestureLayer(
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    swipeAdjustEnabled: Boolean = true
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -68,7 +69,8 @@ fun PlayerGestureLayer(
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { onTap() }, onDoubleTap = { onDoubleTap() })
             }
-            .pointerInput(Unit) {
+            .pointerInput(swipeAdjustEnabled) {
+                if (!swipeAdjustEnabled) return@pointerInput
                 var leftSide = true
                 detectVerticalDragGestures(
                     onDragStart = { offset -> leftSide = offset.x < size.width / 2f }

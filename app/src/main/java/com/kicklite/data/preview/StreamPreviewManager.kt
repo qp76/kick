@@ -13,6 +13,7 @@ import com.kicklite.domain.common.Resource
 import com.kicklite.domain.usecase.GetChannelDetailsUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,7 +39,12 @@ class StreamPreviewManager @Inject constructor(
     private val _player = MutableStateFlow<ExoPlayer?>(null)
     val player: StateFlow<ExoPlayer?> = _player.asStateFlow()
 
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+    private var retries = 0
+    private var retrySlug: String? = null
+
     suspend fun start(slug: String) {
+        if (retrySlug != slug) { retrySlug = slug; retries = 0 }
         if (loadedSlug == slug && exo != null) return
         val url = try {
             val result = getChannelDetails(slug).first { it is Resource.Success || it is Resource.Error }
@@ -53,15 +59,33 @@ class StreamPreviewManager @Inject constructor(
                 setParameters(buildUponParameters().setMaxVideoSize(426, 240))
             }
             val loadControl = DefaultLoadControl.Builder()
-                .setBufferDurationsMs(2000, 6000, 1000, 1500)
+                .setBufferDurationsMs(1500, 5000, 500, 1000)
                 .build()
             val player = ExoPlayer.Builder(context)
                 .setTrackSelector(selector)
                 .setLoadControl(loadControl)
                 .build()
             player.volume = 0f
-            val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(okHttpClient))
+            // Kick's video servers expect the same Origin/Referer the website sends; without them the
+            // preview was rejected, which is why Home cards never played.
+            val dataSource = OkHttpDataSource.Factory(okHttpClient).setDefaultRequestProperties(
+                mapOf("Origin" to "https://kick.com", "Referer" to "https://kick.com/", "Accept" to "*/*")
+            )
+            val source = HlsMediaSource.Factory(dataSource)
+                .setAllowChunklessPreparation(true)
                 .createMediaSource(MediaItem.fromUri(url))
+            player.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    // Retry a couple of times (streams often need a moment); then the thumbnail stays.
+                    if (exo === player) {
+                        release()
+                        if (retries < 2) {
+                            retries++
+                            scope.launch { kotlinx.coroutines.delay(1500); start(slug) }
+                        }
+                    }
+                }
+            })
             player.setMediaSource(source)
             player.playWhenReady = true
             player.prepare()

@@ -27,6 +27,30 @@ interface KickChannelApi {
         @Query("cursor") cursor: String? = null
     ): Response<com.kicklite.data.dto.ClipsResponseDto>
     
+    /** Channel + global emote sets; shape: [{id, slug, emotes:[{id, name, subscribers_only}]}]. */
+    @GET("v2/emotes/{slug}")
+    suspend fun getEmotes(
+        @Path("slug") slug: String
+    ): Response<com.google.gson.JsonArray>
+
+    @GET("v2/channels/{slug}/leaderboards")
+    suspend fun getLeaderboards(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/chatroom")
+    suspend fun getChatroom(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/chatroom/rules")
+    suspend fun getChatroomRules(@Path("slug") slug: String): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/users/{username}")
+    suspend fun getChannelUser(
+        @Path("slug") slug: String,
+        @Path("username") username: String
+    ): Response<com.google.gson.JsonObject>
+
+    @GET("v2/channels/{slug}/links")
+    suspend fun getLinks(@Path("slug") slug: String): Response<com.google.gson.JsonElement>
+
     companion object {
         const val BASE_URL = "https://kick.com/api/"
     }

@@ -1,6 +1,6 @@
 workflows:
   kick-lite-apk:
-    name: Kick Lite - Android APK • 1.0.26 LYRA
+    name: Kick Lite - Android APK • 1.0.27 PULSAR
     max_build_duration: 60
 
     environment:

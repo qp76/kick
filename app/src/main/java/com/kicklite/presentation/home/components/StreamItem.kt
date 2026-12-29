@@ -69,7 +69,7 @@ fun StreamItem(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 AsyncImage(
-                    model = stream.thumbnail?.src ?: "",
+                    model = rememberLiveThumb(stream.thumbnail?.src) ?: "",
                     contentDescription = stream.title,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop

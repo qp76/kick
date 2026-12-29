@@ -4,6 +4,7 @@ package com.kicklite.presentation.player
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -547,7 +548,7 @@ fun PlayerScreenWithStream(
                         }
                         PlaybackMode.NORMAL -> {
                             // Portrait mode - video on top, chat on bottom
-                            androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                            androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
                             val videoHeight = maxWidth * 9f / 16f
                             Column(modifier = Modifier.fillMaxSize()) {
                                 // Video player section (1/3 of screen)
@@ -655,7 +656,7 @@ fun PlayerScreenWithStream(
                             // covering the activity island until the controls hide again.
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = state.showControls,
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = videoHeight),
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = videoHeight).clipToBounds(),
                                 enter = slideInVertically(animationSpec = KdsMotion.spatial()) { -it } + fadeIn(KdsMotion.effects()),
                                 exit = slideOutVertically(animationSpec = KdsMotion.spatial()) { -it } + fadeOut(KdsMotion.effects())
                             ) {

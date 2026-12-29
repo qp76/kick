@@ -165,7 +165,7 @@ fun StreamShelfCard(
     onChannelClick: () -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = Dp.Unspecified,
-    aspect: Float = 4f / 3f,
+    aspect: Float = 16f / 9f,
     previewPlayer: ExoPlayer? = null
 ) {
     val sizeModifier = if (width != Dp.Unspecified) modifier.width(width) else modifier.fillMaxWidth()
@@ -178,7 +178,7 @@ fun StreamShelfCard(
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(aspect)) {
             AsyncImage(
-                model = stream.thumbnail?.src,
+                model = rememberLiveThumb(stream.thumbnail?.src),
                 contentDescription = stream.title,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
@@ -449,9 +449,9 @@ fun HeroCarousel(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 pressedScale = 0.98f
             ) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 11f)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
                     AsyncImage(
-                        model = stream.thumbnail?.src,
+                        model = rememberLiveThumb(stream.thumbnail?.src),
                         contentDescription = stream.title,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -558,4 +558,18 @@ fun HeroCarousel(
             }
         }
     }
+}
+
+
+/** Appends a minute-based cache-buster so live preview frames refresh while the card is on screen. */
+@androidx.compose.runtime.Composable
+internal fun rememberLiveThumb(url: String?): String? {
+    if (url.isNullOrBlank()) return url
+    val minute by androidx.compose.runtime.produceState(System.currentTimeMillis() / 60_000L) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L)
+            value = System.currentTimeMillis() / 60_000L
+        }
+    }
+    return if (url.contains("?")) "$url&t=$minute" else "$url?t=$minute"
 }

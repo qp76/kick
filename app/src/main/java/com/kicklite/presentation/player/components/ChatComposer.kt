@@ -66,6 +66,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import coil.decode.GifDecoder
@@ -89,8 +90,22 @@ import javax.inject.Inject
 @HiltViewModel
 class ChatComposerViewModel @Inject constructor(
     private val account: KickAccountRepository,
-    private val emotes: EnhancerEmotes
+    private val emotes: EnhancerEmotes,
+    @dagger.hilt.android.qualifiers.ApplicationContext appContext: android.content.Context
 ) : ViewModel() {
+    private val subPrefs = appContext.getSharedPreferences("sub_status", android.content.Context.MODE_PRIVATE)
+    private val _subKeys = MutableStateFlow<Set<String>>(subPrefs.getStringSet("keys", emptySet()) ?: emptySet())
+    val subKeys: StateFlow<Set<String>> = _subKeys.asStateFlow()
+
+    /** Kick's public API has no subscription-status endpoint, so we learn it from our own chat badge. */
+    fun markSubscribed(slug: String, name: String) {
+        val key = "${slug.lowercase()}|${name.lowercase()}"
+        if (key in _subKeys.value) return
+        val next = _subKeys.value + key
+        _subKeys.value = next
+        subPrefs.edit().putStringSet("keys", next).apply()
+    }
+
     val signedIn: StateFlow<Boolean> = account.signedIn
     val myName: StateFlow<String?> = account.profile
         .map { it?.name }
@@ -184,6 +199,9 @@ fun ChatComposer(
     var tab by remember { mutableStateOf(0) } // 0 = Channel, 1 = Global
     var query by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
+    val subKeys by vm.subKeys.collectAsState()
+    val me by vm.myName.collectAsState()
+    val isSub = me?.let { "${channelSlug.lowercase()}|${it.lowercase()}" in subKeys } == true
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(channelSlug) { vm.load(channelSlug) }
     LaunchedEffect(mentionRequest) {
@@ -314,8 +332,8 @@ fun ChatComposer(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             items(shown, key = { "${it.provider}_${it.id}" }) { e ->
-                                EmoteCell(e) {
-                                    if (e.subscribersOnly) notice = "\uD83D\uDD12 ${e.code} is a subscriber-only emote. It only works if you're subscribed to this channel."
+                                EmoteCell(e, locked = e.subscribersOnly && !isSub) {
+                                    if (e.subscribersOnly && !isSub) notice = "\uD83D\uDD12 ${e.code} is a subscriber-only emote. It only works if you're subscribed to this channel."
                                     val t = field.text
                                     val sep = if (t.isEmpty() || t.endsWith(" ")) "" else " "
                                     val next = t + sep + e.code + " "
@@ -331,6 +349,23 @@ fun ChatComposer(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+        }
+        val quick = remember(channel, global, isSub) {
+            (channel + global).filter { !it.subscribersOnly || isSub }.take(14)
+        }
+        if (!pickerOpen && quick.isNotEmpty() && field.text.isEmpty()) {
+            androidx.compose.foundation.lazy.LazyRow(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(quick, key = { "q_${it.provider}_${it.id}" }) { e ->
+                    EmoteCell(e, locked = false) {
+                        val next = e.code + " "
+                        field = TextFieldValue(next, TextRange(next.length))
                     }
                 }
             }
@@ -369,12 +404,6 @@ fun ChatComposer(
                         )
                     }
                 }
-                if (field.text.isNotBlank()) {
-                    IconButton(onClick = { submit() }, enabled = !sending, modifier = Modifier.size(40.dp)) {
-                        if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.AutoMirrored.Rounded.Send, "Send", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                    }
-                }
                 IconButton(
                     onClick = { pickerOpen = !pickerOpen; if (pickerOpen) focusManager.clearFocus() },
                     modifier = Modifier.size(40.dp)
@@ -386,12 +415,28 @@ fun ChatComposer(
                     )
                 }
             }
+            val canSend = field.text.isNotBlank() && !sending
+            Box(
+                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (canSend) KickSendGreen else MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clickable(enabled = canSend) { submit() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Icon(
+                    Icons.AutoMirrored.Rounded.Send, "Send",
+                    tint = if (canSend) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }
 
+private val KickSendGreen = Color(0xFF53FC18)
+
 @Composable
-private fun EmoteCell(emote: PickerEmote, onClick: () -> Unit) {
+private fun EmoteCell(emote: PickerEmote, locked: Boolean, onClick: () -> Unit) {
     val ctx = LocalContext.current
     val request = remember(emote.url) {
         ImageRequest.Builder(ctx)
@@ -408,10 +453,10 @@ private fun EmoteCell(emote: PickerEmote, onClick: () -> Unit) {
             model = request,
             contentDescription = emote.code,
             contentScale = ContentScale.Fit,
-            alpha = if (emote.subscribersOnly) 0.45f else 1f,
+            alpha = if (locked) 0.45f else 1f,
             modifier = Modifier.fillMaxSize()
         )
-        if (emote.subscribersOnly) {
+        if (locked) {
             Box(
                 Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center

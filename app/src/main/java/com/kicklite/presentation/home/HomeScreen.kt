@@ -147,8 +147,14 @@ fun HomeScreen(
     var heroSlug by remember { mutableStateOf<String?>(null) }
     val heroList = remember(visibleStreams) { visibleStreams.take(6) }
     val previewSlug = (heroSlug?.takeIf { s -> heroList.any { it.channel.slug == s } } ?: heroList.firstOrNull()?.channel?.slug)
-    LaunchedEffect(previewSlug, previewsEnabled, dataSaverEnabled) {
-        if (previewsEnabled && !dataSaverEnabled && !previewSlug.isNullOrBlank()) {
+    var screenActive by remember { mutableStateOf(true) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { screenActive = false }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { screenActive = true }
+    val heroOnScreen by remember(listState) {
+        derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == "hero" } }
+    }
+    LaunchedEffect(previewSlug, previewsEnabled, dataSaverEnabled, screenActive, heroOnScreen) {
+        if (previewsEnabled && !dataSaverEnabled && screenActive && heroOnScreen && !previewSlug.isNullOrBlank()) {
             previewViewModel.manager.start(previewSlug)
         } else {
             previewViewModel.manager.stop()
@@ -428,7 +434,7 @@ fun HomeScreen(
                         items(rest.chunked(cols), key = { row -> "feed_" + row.first().id }) { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 row.forEach { stream ->
-                                    StreamShelfCard(stream = stream, modifier = Modifier.weight(1f), onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                                    StreamShelfCard(stream = stream, modifier = Modifier.weight(1f), onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 9f)
                                 }
                                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                             }
@@ -447,7 +453,7 @@ fun HomeScreen(
                         items(visibleStreams.chunked(cols), key = { row -> "cat_feed_" + row.first().id }) { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 row.forEach { stream ->
-                                    StreamShelfCard(stream = stream, modifier = Modifier.weight(1f), onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 10f)
+                                    StreamShelfCard(stream = stream, modifier = Modifier.weight(1f), onClick = { onStreamClick(stream) }, onChannelClick = { onChannelClick(stream.channel.slug) }, aspect = 16f / 9f)
                                 }
                                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                             }

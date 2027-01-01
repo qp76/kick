@@ -5,7 +5,7 @@ object DebugLogger {
     
     fun log(tag: String, message: String) {
         if (DEBUG) {
-            println("DEBUG [$tag]: $message")
+            com.kicklite.util.debugLog("DEBUG [$tag]: $message")
         }
     }
     

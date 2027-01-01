@@ -5,13 +5,13 @@ import com.kicklite.data.model.StreamQuality
 object M3U8Parser {
     
     fun parseManifest(manifestContent: String, baseUrl: String): List<StreamQuality> {
-        println("DEBUG M3U8Parser: Starting to parse manifest")
-        println("DEBUG M3U8Parser: Base URL: $baseUrl")
-        println("DEBUG M3U8Parser: Manifest content length: ${manifestContent.length}")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Starting to parse manifest")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Base URL: $baseUrl")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Manifest content length: ${manifestContent.length}")
         
         val qualities = mutableListOf<StreamQuality>()
         val lines = manifestContent.lines()
-        println("DEBUG M3U8Parser: Total lines in manifest: ${lines.size}")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Total lines in manifest: ${lines.size}")
         
         // Add AUTO quality first
         qualities.add(StreamQuality.AUTO.copy(url = baseUrl))
@@ -22,18 +22,18 @@ object M3U8Parser {
             
             // Look for stream info lines
             if (line.startsWith("#EXT-X-STREAM-INF:")) {
-                println("DEBUG M3U8Parser: Found stream info line at $i: $line")
+                com.kicklite.util.debugLog("DEBUG M3U8Parser: Found stream info line at $i: $line")
                 val streamInfo = parseStreamInfo(line)
-                println("DEBUG M3U8Parser: Parsed stream info: $streamInfo")
+                com.kicklite.util.debugLog("DEBUG M3U8Parser: Parsed stream info: $streamInfo")
                 
                 // Get the next line which should be the playlist URL
                 if (i + 1 < lines.size) {
                     val playlistPath = lines[i + 1].trim()
-                    println("DEBUG M3U8Parser: Playlist path: $playlistPath")
+                    com.kicklite.util.debugLog("DEBUG M3U8Parser: Playlist path: $playlistPath")
                     
                     if (playlistPath.isNotEmpty() && !playlistPath.startsWith("#")) {
                         val fullUrl = buildQualityUrl(baseUrl, playlistPath)
-                        println("DEBUG M3U8Parser: Built full URL: $fullUrl")
+                        com.kicklite.util.debugLog("DEBUG M3U8Parser: Built full URL: $fullUrl")
                         
                         val quality = StreamQuality(
                             id = streamInfo["VIDEO"] ?: generateQualityId(streamInfo),
@@ -45,7 +45,7 @@ object M3U8Parser {
                             isDefault = false
                         )
                         
-                        println("DEBUG M3U8Parser: Created quality: ${quality.name} - ${quality.resolution}")
+                        com.kicklite.util.debugLog("DEBUG M3U8Parser: Created quality: ${quality.name} - ${quality.resolution}")
                         qualities.add(quality)
                     }
                 }
@@ -53,21 +53,21 @@ object M3U8Parser {
             i++
         }
         
-        println("DEBUG M3U8Parser: Total qualities found: ${qualities.size}")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Total qualities found: ${qualities.size}")
         return qualities.sortedByDescending { it.bandwidth }
     }
     
     private fun parseStreamInfo(streamInfoLine: String): Map<String, String> {
-        println("DEBUG M3U8Parser: Parsing stream info line: $streamInfoLine")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Parsing stream info line: $streamInfoLine")
         val attributes = mutableMapOf<String, String>()
         
         // Remove the #EXT-X-STREAM-INF: prefix
         val attributeString = streamInfoLine.substring("#EXT-X-STREAM-INF:".length)
-        println("DEBUG M3U8Parser: Attribute string: $attributeString")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Attribute string: $attributeString")
         
         // Split by comma, but handle quoted values
         val parts = splitAttributes(attributeString)
-        println("DEBUG M3U8Parser: Split parts: $parts")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Split parts: $parts")
         
         for (part in parts) {
             val keyValue = part.split("=", limit = 2)
@@ -75,11 +75,11 @@ object M3U8Parser {
                 val key = keyValue[0].trim()
                 val value = keyValue[1].trim().removePrefix("\"").removeSuffix("\"")
                 attributes[key] = value
-                println("DEBUG M3U8Parser: Added attribute: $key = $value")
+                com.kicklite.util.debugLog("DEBUG M3U8Parser: Added attribute: $key = $value")
             }
         }
         
-        println("DEBUG M3U8Parser: Final attributes: $attributes")
+        com.kicklite.util.debugLog("DEBUG M3U8Parser: Final attributes: $attributes")
         return attributes
     }
     

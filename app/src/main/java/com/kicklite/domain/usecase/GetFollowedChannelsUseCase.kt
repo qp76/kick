@@ -14,9 +14,9 @@ class GetFollowedChannelsUseCase @Inject constructor(
     
     fun getFollowedChannelsWithUsernames(): Flow<List<FollowPreferences.FollowedChannel>> {
         return followPreferences.getFollowedChannelsWithUsernames().map { channels ->
-            println("DEBUG: GetFollowedChannelsWithUsernames - found ${channels.size} channels")
+            com.kicklite.util.debugLog("DEBUG: GetFollowedChannelsWithUsernames - found ${channels.size} channels")
             channels.forEach { channel ->
-                println("DEBUG: Followed channel - ID: ${channel.channelId}, Username: ${channel.username}")
+                com.kicklite.util.debugLog("DEBUG: Followed channel - ID: ${channel.channelId}, Username: ${channel.username}")
             }
             channels
         }

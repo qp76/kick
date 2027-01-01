@@ -69,7 +69,7 @@ class ChannelProfileViewModel @Inject constructor(
     }
 
     fun loadChannelProfile(username: String) {
-        println("DEBUG: Loading channel profile for: $username")
+        com.kicklite.util.debugLog("DEBUG: Loading channel profile for: $username")
         
         // Reset follow state
         _uiState.value = _uiState.value.copy(isFollowed = false)
@@ -85,7 +85,7 @@ class ChannelProfileViewModel @Inject constructor(
                         )
                     }
                     is com.kicklite.domain.common.Resource.Success -> {
-                        println("DEBUG: Channel details loaded: ${resource.data?.slug}")
+                        com.kicklite.util.debugLog("DEBUG: Channel details loaded: ${resource.data?.slug}")
                         _uiState.value = _uiState.value.copy(
                             isLoadingChannel = false,
                             channelDetails = resource.data,
@@ -99,7 +99,7 @@ class ChannelProfileViewModel @Inject constructor(
                         }
                     }
                     is com.kicklite.domain.common.Resource.Error -> {
-                        println("DEBUG: Channel details error: ${resource.message}")
+                        com.kicklite.util.debugLog("DEBUG: Channel details error: ${resource.message}")
                         _uiState.value = _uiState.value.copy(
                             isLoadingChannel = false,
                             channelError = resource.message
@@ -117,7 +117,7 @@ class ChannelProfileViewModel @Inject constructor(
                 getChannelVideosUseCase(username).collect { result ->
                     if (result.isSuccess) {
                         val videos = result.getOrNull() ?: emptyList()
-                        println("DEBUG: Channel videos loaded: ${videos.size} videos")
+                        com.kicklite.util.debugLog("DEBUG: Channel videos loaded: ${videos.size} videos")
                         _uiState.value = _uiState.value.copy(
                             isLoadingVideos = false,
                             videos = videos,
@@ -125,7 +125,7 @@ class ChannelProfileViewModel @Inject constructor(
                         )
                     } else {
                         val exception = result.exceptionOrNull()
-                        println("DEBUG: Channel videos error: ${exception?.message}")
+                        com.kicklite.util.debugLog("DEBUG: Channel videos error: ${exception?.message}")
                         _uiState.value = _uiState.value.copy(
                             isLoadingVideos = false,
                             videosError = exception?.message ?: "Failed to load videos"
@@ -133,7 +133,7 @@ class ChannelProfileViewModel @Inject constructor(
                     }
                 }
             } catch (exception: Exception) {
-                println("DEBUG: Channel videos exception: ${exception.message}")
+                com.kicklite.util.debugLog("DEBUG: Channel videos exception: ${exception.message}")
                 _uiState.value = _uiState.value.copy(
                     isLoadingVideos = false,
                     videosError = exception.message ?: "Failed to load videos"
@@ -148,7 +148,7 @@ class ChannelProfileViewModel @Inject constructor(
                 getChannelClipsUseCase(username, sort = clipsSort, time = clipsTime, cursor = null).collect { result ->
                     if (result.isSuccess) {
                         val (clips, nextCursor) = result.getOrNull() ?: Pair(emptyList(), null)
-                        println("DEBUG: Channel clips loaded: ${clips.size} clips")
+                        com.kicklite.util.debugLog("DEBUG: Channel clips loaded: ${clips.size} clips")
                         _uiState.value = _uiState.value.copy(
                             isLoadingClips = false,
                             clips = clips,
@@ -157,7 +157,7 @@ class ChannelProfileViewModel @Inject constructor(
                         )
                     } else {
                         val exception = result.exceptionOrNull()
-                        println("DEBUG: Channel clips error: ${exception?.message}")
+                        com.kicklite.util.debugLog("DEBUG: Channel clips error: ${exception?.message}")
                         _uiState.value = _uiState.value.copy(
                             isLoadingClips = false,
                             clipsError = exception?.message ?: "Failed to load clips"
@@ -165,7 +165,7 @@ class ChannelProfileViewModel @Inject constructor(
                     }
                 }
             } catch (e: Exception) {
-                println("DEBUG: Channel clips exception: ${e.message}")
+                com.kicklite.util.debugLog("DEBUG: Channel clips exception: ${e.message}")
                 _uiState.value = _uiState.value.copy(
                     isLoadingClips = false,
                     clipsError = e.message ?: "Failed to load clips"
@@ -177,12 +177,12 @@ class ChannelProfileViewModel @Inject constructor(
     private fun checkFollowStatus(channelId: Long) {
         viewModelScope.launch {
             try {
-                println("DEBUG: Checking follow status for channelId: $channelId")
+                com.kicklite.util.debugLog("DEBUG: Checking follow status for channelId: $channelId")
                 val isFollowed = isChannelFollowedUseCase(channelId)
-                println("DEBUG: Channel $channelId follow status: $isFollowed")
+                com.kicklite.util.debugLog("DEBUG: Channel $channelId follow status: $isFollowed")
                 _uiState.value = _uiState.value.copy(isFollowed = isFollowed)
             } catch (e: Exception) {
-                println("DEBUG: Error checking follow status: ${e.message}")
+                com.kicklite.util.debugLog("DEBUG: Error checking follow status: ${e.message}")
                 // Don't show error for follow status check
             }
         }
@@ -208,10 +208,10 @@ class ChannelProfileViewModel @Inject constructor(
                     isFollowLoading = false
                 )
                 
-                println("DEBUG: Successfully ${if (isCurrentlyFollowed) "unfollowed" else "followed"} channel")
+                com.kicklite.util.debugLog("DEBUG: Successfully ${if (isCurrentlyFollowed) "unfollowed" else "followed"} channel")
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(isFollowLoading = false)
-                println("DEBUG: Exception during follow toggle: ${e.message}")
+                com.kicklite.util.debugLog("DEBUG: Exception during follow toggle: ${e.message}")
             }
         }
     }
@@ -307,22 +307,22 @@ class ChannelProfileViewModel @Inject constructor(
             if (watchHistory != null && watchHistory.totalDuration > 0) {
                 // If video is marked as completed, don't show progress bar
                 if (watchHistory.isCompleted) {
-                    println("DEBUG: Video $videoId is completed - no progress bar shown")
+                    com.kicklite.util.debugLog("DEBUG: Video $videoId is completed - no progress bar shown")
                     return 0f
                 }
                 
                 val progress = watchHistory.lastWatchedPosition.toFloat() / watchHistory.totalDuration.toFloat()
                 val clampedProgress = progress.coerceIn(0f, 1f)
                 
-                println("DEBUG: Video $videoId progress: ${(clampedProgress * 100).toInt()}% (${watchHistory.lastWatchedPosition}ms/${watchHistory.totalDuration}ms)")
+                com.kicklite.util.debugLog("DEBUG: Video $videoId progress: ${(clampedProgress * 100).toInt()}% (${watchHistory.lastWatchedPosition}ms/${watchHistory.totalDuration}ms)")
                 
                 clampedProgress
             } else {
-                println("DEBUG: No watch history for video $videoId")
+                com.kicklite.util.debugLog("DEBUG: No watch history for video $videoId")
                 0f
             }
         } catch (e: Exception) {
-            println("DEBUG: Error getting watch progress for video $videoId: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Error getting watch progress for video $videoId: ${e.message}")
             0f
         }
     }
@@ -333,10 +333,10 @@ class ChannelProfileViewModel @Inject constructor(
     fun isVideoCompleted(videoId: String, username: String): Boolean {
         return try {
             val isCompleted = watchHistoryManager.isVideoCompleted(videoId, username)
-            println("DEBUG: Video $videoId completion status: $isCompleted")
+            com.kicklite.util.debugLog("DEBUG: Video $videoId completion status: $isCompleted")
             isCompleted
         } catch (e: Exception) {
-            println("DEBUG: Error checking completion for video $videoId: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Error checking completion for video $videoId: ${e.message}")
             false
         }
     }

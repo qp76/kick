@@ -129,17 +129,17 @@ class PlayerViewModel @Inject constructor(
 
     private fun loadChannelDetails(channelSlug: String) {
         viewModelScope.launch {
-            println("DEBUG: Loading channel details for slug: $channelSlug")
+            com.kicklite.util.debugLog("DEBUG: Loading channel details for slug: $channelSlug")
             getChannelDetailsUseCase(channelSlug).collect { resource ->
                 when (resource) {
                     is Resource.Loading -> {
-                        println("DEBUG: Channel details loading...")
+                        com.kicklite.util.debugLog("DEBUG: Channel details loading...")
                         _state.value = _state.value.copy(isLoading = true, error = null)
                     }
                     is Resource.Success -> {
                         resource.data?.let { channel ->
-                            println("DEBUG: Channel details loaded successfully")
-                            println("DEBUG: Playback URL: ${channel.playbackUrl}")
+                            com.kicklite.util.debugLog("DEBUG: Channel details loaded successfully")
+                            com.kicklite.util.debugLog("DEBUG: Playback URL: ${channel.playbackUrl}")
                             _state.value = _state.value.copy(
                                 isLoading = false,
                                 channelDetails = channel,
@@ -159,7 +159,7 @@ class PlayerViewModel @Inject constructor(
                                 chatroomId = roomId
                                 if (_state.value.isChatEnabled) ensureSocket()
                             }
-                            println("DEBUG: Auto-starting playback")
+                            com.kicklite.util.debugLog("DEBUG: Auto-starting playback")
                             
                             // Load available qualities
                             channel.playbackUrl?.let { url ->
@@ -170,7 +170,7 @@ class PlayerViewModel @Inject constructor(
                         }
                     }
                     is Resource.Error -> {
-                        println("DEBUG: Channel details error: ${resource.message}")
+                        com.kicklite.util.debugLog("DEBUG: Channel details error: ${resource.message}")
                         // Fallback to mock URL if API fails
                         val currentStream = _state.value.stream
                         val fallbackUrl = if (currentStream != null) {
@@ -178,7 +178,7 @@ class PlayerViewModel @Inject constructor(
                         } else {
                             null
                         }
-                        println("DEBUG: Using fallback URL: $fallbackUrl")
+                        com.kicklite.util.debugLog("DEBUG: Using fallback URL: $fallbackUrl")
                         
                         _state.value = _state.value.copy(
                             isLoading = false,
@@ -189,7 +189,7 @@ class PlayerViewModel @Inject constructor(
                         )
                         
                         if (fallbackUrl != null) {
-                            println("DEBUG: Auto-starting playback with fallback URL")
+                            com.kicklite.util.debugLog("DEBUG: Auto-starting playback with fallback URL")
                             // Load available qualities for fallback URL too
                             loadStreamQualities(fallbackUrl)
                             // Apply current playback mode after URL is set
@@ -398,12 +398,12 @@ class PlayerViewModel @Inject constructor(
                     is Resource.Success -> {
                         resource.data?.let { chatResponse ->
                             val newMessages = chatResponse.messages
-                            println("DEBUG: Chat loaded - ${newMessages.size} messages, first load: $isFirstChatLoad")
+                            com.kicklite.util.debugLog("DEBUG: Chat loaded - ${newMessages.size} messages, first load: $isFirstChatLoad")
                             
                             if (isFirstChatLoad) {
                                 // İlk yükleme - tüm mesajları created_at'e göre sırala
                                 val sortedMessages = newMessages.sortedBy { it.createdAt }
-                                println("DEBUG: First load - sorted ${sortedMessages.size} messages")
+                                com.kicklite.util.debugLog("DEBUG: First load - sorted ${sortedMessages.size} messages")
                                 _state.value = _state.value.copy(
                                     chatMessages = sortedMessages.takeLast(MAX_CHAT_MESSAGES)
                                 )
@@ -411,7 +411,7 @@ class PlayerViewModel @Inject constructor(
                                 // En son mesajın timestamp'ini kaydet
                                 latestMessageTimestamp = sortedMessages.lastOrNull()?.createdAt
                                 if (chatroomId == null) chatroomId = sortedMessages.lastOrNull()?.chatId?.takeIf { it > 0 }
-                                println("DEBUG: Latest timestamp set to: $latestMessageTimestamp")
+                                com.kicklite.util.debugLog("DEBUG: Latest timestamp set to: $latestMessageTimestamp")
                                 isFirstChatLoad = false
                             } else {
                                 appendChatMessages(newMessages.sortedBy { it.createdAt })
@@ -421,7 +421,7 @@ class PlayerViewModel @Inject constructor(
                         }
                     }
                     is Resource.Error -> {
-                        println("DEBUG: Chat loading error: ${resource.message}")
+                        com.kicklite.util.debugLog("DEBUG: Chat loading error: ${resource.message}")
                         // Chat errors are not critical, don't show to user
                     }
                     is Resource.Loading -> {
@@ -621,7 +621,7 @@ class PlayerViewModel @Inject constructor(
                 // State will be updated automatically through the flow from checkFollowStatus
             } catch (e: Exception) {
                 // Handle error if needed
-                println("DEBUG: Error toggling follow: ${e.message}")
+                com.kicklite.util.debugLog("DEBUG: Error toggling follow: ${e.message}")
             }
         }
     }
@@ -697,8 +697,8 @@ class PlayerViewModel @Inject constructor(
                     selectedQuality = selectedQuality,
                     isLoadingQualities = false
                 )
-                println("DEBUG: Loaded ${streamManifest.qualities.size} stream qualities")
-                println("DEBUG: Selected quality: ${selectedQuality.name} (from preferences)")
+                com.kicklite.util.debugLog("DEBUG: Loaded ${streamManifest.qualities.size} stream qualities")
+                com.kicklite.util.debugLog("DEBUG: Selected quality: ${selectedQuality.name} (from preferences)")
                 
                 // If mode is non-normal, adjust behavior now that we know qualities
                 when (_state.value.playbackMode) {
@@ -725,7 +725,7 @@ class PlayerViewModel @Inject constructor(
                     else -> Unit
                 }
             } catch (e: Exception) {
-                println("DEBUG: Failed to load stream qualities: ${e.message}")
+                com.kicklite.util.debugLog("DEBUG: Failed to load stream qualities: ${e.message}")
                 _state.value = _state.value.copy(
                     availableQualities = listOf(StreamQuality.AUTO),
                     selectedQuality = StreamQuality.AUTO,
@@ -741,7 +741,7 @@ class PlayerViewModel @Inject constructor(
             _state.value = _state.value.copy(selectedQuality = quality)
             // Save the selected quality preference
             qualityPreferences.saveSelectedQuality(quality)
-            println("DEBUG: Quality selected and saved: ${quality.name}")
+            com.kicklite.util.debugLog("DEBUG: Quality selected and saved: ${quality.name}")
             // Quality change will be handled by VideoPlayer component
         }
     }

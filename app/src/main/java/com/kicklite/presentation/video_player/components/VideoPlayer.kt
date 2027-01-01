@@ -72,7 +72,7 @@ fun VideoPlayer(
     // Set video URL when component initializes or URL changes
     LaunchedEffect(videoUrl) {
         if (!videoUrl.isNullOrEmpty() && playerManager != null) {
-            println("DEBUG: Setting video URL: $videoUrl")
+            com.kicklite.util.debugLog("DEBUG: Setting video URL: $videoUrl")
             hasAutoPlayed = false // Reset auto play flag for new video
             
             playerManager.setStreamUrl(
@@ -92,7 +92,7 @@ fun VideoPlayer(
     // Handle resume position after URL change
     LaunchedEffect(resumePosition, videoUrl) {
         if (resumePosition > 0L && !videoUrl.isNullOrEmpty() && exoPlayer != null) {
-            println("DEBUG: Waiting for player to be ready, then seeking to position: $resumePosition ms")
+            com.kicklite.util.debugLog("DEBUG: Waiting for player to be ready, then seeking to position: $resumePosition ms")
             
             // Wait for the player to be ready
             var attempts = 0
@@ -103,13 +103,13 @@ fun VideoPlayer(
             
             // Seek to the resume position and auto play
             if (exoPlayer?.playbackState == Player.STATE_READY) {
-                println("DEBUG: Player ready, seeking to position: $resumePosition ms and starting auto-play")
+                com.kicklite.util.debugLog("DEBUG: Player ready, seeking to position: $resumePosition ms and starting auto-play")
                 exoPlayer.seekTo(resumePosition)
                 hasAutoPlayed = true // Mark as auto played
                 exoPlayer.play() // Auto play after seeking
                 onResumePositionHandled()
             } else {
-                println("DEBUG: Player not ready after waiting, seeking anyway to position: $resumePosition ms")
+                com.kicklite.util.debugLog("DEBUG: Player not ready after waiting, seeking anyway to position: $resumePosition ms")
                 exoPlayer?.seekTo(resumePosition)
                 hasAutoPlayed = true // Mark as auto played
                 exoPlayer?.play() // Auto play after seeking
@@ -153,16 +153,16 @@ fun VideoPlayer(
                 when (playbackState) {
                     Player.STATE_BUFFERING -> {
                         isBuffering = true
-                        println("DEBUG: Player is buffering...")
+                        com.kicklite.util.debugLog("DEBUG: Player is buffering...")
                     }
                     Player.STATE_READY -> {
                         isBuffering = false
-                        println("DEBUG: Player is ready - checking auto-play (hasAutoPlayed: $hasAutoPlayed)")
+                        com.kicklite.util.debugLog("DEBUG: Player is ready - checking auto-play (hasAutoPlayed: $hasAutoPlayed)")
                         
                         // Auto play when player is ready (only once per video)
                         exoPlayer?.let { player ->
                             if (!hasAutoPlayed && !player.isPlaying) {
-                                println("DEBUG: Starting auto-play")
+                                com.kicklite.util.debugLog("DEBUG: Starting auto-play")
                                 hasAutoPlayed = true
                                 player.play()
                             }
@@ -170,7 +170,7 @@ fun VideoPlayer(
                     }
                     Player.STATE_ENDED -> {
                         isBuffering = false
-                        println("DEBUG: Video playback ended - marking as completed")
+                        com.kicklite.util.debugLog("DEBUG: Video playback ended - marking as completed")
                         onVideoCompleted?.invoke()
                     }
                     else -> {
@@ -266,7 +266,7 @@ fun VideoPlayer(
             onQualitySelected = { quality ->
                 // Get current position before quality change
                 val currentPos = exoPlayer?.currentPosition ?: 0L
-                println("DEBUG: Quality change requested at position: $currentPos ms")
+                com.kicklite.util.debugLog("DEBUG: Quality change requested at position: $currentPos ms")
                 onQualitySelected(quality, currentPos)
             },
             onSpeedSelected = { speed ->

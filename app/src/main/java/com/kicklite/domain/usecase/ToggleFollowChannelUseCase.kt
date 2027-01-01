@@ -7,17 +7,17 @@ class ToggleFollowChannelUseCase @Inject constructor(
     private val followPreferences: FollowPreferences
 ) {
     suspend operator fun invoke(channelId: String, isCurrentlyFollowed: Boolean, username: String = "") {
-        println("DEBUG: ToggleFollow - channelId: $channelId, isFollowed: $isCurrentlyFollowed, username: '$username'")
+        com.kicklite.util.debugLog("DEBUG: ToggleFollow - channelId: $channelId, isFollowed: $isCurrentlyFollowed, username: '$username'")
         
         if (isCurrentlyFollowed) {
-            println("DEBUG: Unfollowing channel $channelId")
+            com.kicklite.util.debugLog("DEBUG: Unfollowing channel $channelId")
             followPreferences.unfollowChannel(channelId)
         } else {
             if (username.isNotEmpty()) {
-                println("DEBUG: Following channel $channelId with username '$username'")
+                com.kicklite.util.debugLog("DEBUG: Following channel $channelId with username '$username'")
                 followPreferences.followChannel(channelId, username)
             } else {
-                println("DEBUG: Following channel $channelId without username (fallback)")
+                com.kicklite.util.debugLog("DEBUG: Following channel $channelId without username (fallback)")
                 followPreferences.followChannel(channelId)
             }
         }

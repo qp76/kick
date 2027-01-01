@@ -51,7 +51,7 @@ class VideoPlayerViewModel @Inject constructor(
     private var originalVideoUrl: String? = null
 
     fun loadVideo(videoId: String, username: String) {
-        println("DEBUG: Loading video with ID: $videoId from channel: $username")
+        com.kicklite.util.debugLog("DEBUG: Loading video with ID: $videoId from channel: $username")
         
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -67,9 +67,9 @@ class VideoPlayerViewModel @Inject constructor(
                 getChannelVideosUseCase(channelUsername).collect { result ->
                     result.fold(
                         onSuccess = { videos ->
-                            println("DEBUG: Received ${videos.size} videos from API")
+                            com.kicklite.util.debugLog("DEBUG: Received ${videos.size} videos from API")
                             videos.forEach { video ->
-                                println("DEBUG: Available video ID: ${video.id}, title: ${video.sessionTitle}")
+                                com.kicklite.util.debugLog("DEBUG: Available video ID: ${video.id}, title: ${video.sessionTitle}")
                             }
                             
                             val video = videos.find { it.id.toString() == videoId }
@@ -80,7 +80,7 @@ class VideoPlayerViewModel @Inject constructor(
                                     errorMessageRes = null,
                                     errorMessageArgs = emptyList()
                                 )
-                                println("DEBUG: Video loaded successfully: ${video.sessionTitle}")
+                                com.kicklite.util.debugLog("DEBUG: Video loaded successfully: ${video.sessionTitle}")
                                 
                                 // Initialize video qualities for this specific video
                                 initializeVideoQualities(video)
@@ -93,7 +93,7 @@ class VideoPlayerViewModel @Inject constructor(
                                     errorMessageRes = R.string.error_video_not_found,
                                     errorMessageArgs = listOf(videoId)
                                 )
-                                println("DEBUG: Video not found with ID: $videoId")
+                                com.kicklite.util.debugLog("DEBUG: Video not found with ID: $videoId")
                             }
                         },
                         onFailure = { exception ->
@@ -102,12 +102,12 @@ class VideoPlayerViewModel @Inject constructor(
                                 errorMessageRes = R.string.error_loading_video,
                                 errorMessageArgs = emptyList()
                             )
-                            println("DEBUG: Video loading error: ${exception.message}")
+                            com.kicklite.util.debugLog("DEBUG: Video loading error: ${exception.message}")
                         }
                     )
                 }
             } catch (exception: Exception) {
-                println("DEBUG: Video loading exception: ${exception.message}")
+                com.kicklite.util.debugLog("DEBUG: Video loading exception: ${exception.message}")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessageRes = R.string.error_failed_to_load_video,
@@ -124,7 +124,7 @@ class VideoPlayerViewModel @Inject constructor(
             quality
         }
         _selectedQuality.value = normalizedQuality
-        println("DEBUG: Quality selected: ${normalizedQuality.name} at position: $currentPosition ms")
+        com.kicklite.util.debugLog("DEBUG: Quality selected: ${normalizedQuality.name} at position: $currentPosition ms")
         
         // Store current position for resuming playback
         val resumePosition = currentPosition
@@ -141,8 +141,8 @@ class VideoPlayerViewModel @Inject constructor(
         // Trigger position restoration after URL change
         _resumePosition.value = resumePosition
         
-        println("DEBUG: Video URL changed to: ${_currentVideoUrl.value}")
-        println("DEBUG: Will resume at position: $resumePosition ms")
+        com.kicklite.util.debugLog("DEBUG: Video URL changed to: ${_currentVideoUrl.value}")
+        com.kicklite.util.debugLog("DEBUG: Will resume at position: $resumePosition ms")
 
         qualityPreferences.saveSelectedQuality(normalizedQuality)
     }
@@ -170,11 +170,11 @@ class VideoPlayerViewModel @Inject constructor(
             val watchHistory = watchHistoryManager.getWatchPosition(videoId, username)
             if (watchHistory != null) {
                 _resumePosition.value = watchHistory.lastWatchedPosition
-                println("DEBUG: Found resume position: ${watchHistory.lastWatchedPosition}ms for video $videoId")
-                println("DEBUG: Video was ${(watchHistory.lastWatchedPosition / 1000)} seconds in when last watched")
+                com.kicklite.util.debugLog("DEBUG: Found resume position: ${watchHistory.lastWatchedPosition}ms for video $videoId")
+                com.kicklite.util.debugLog("DEBUG: Video was ${(watchHistory.lastWatchedPosition / 1000)} seconds in when last watched")
             } else {
                 _resumePosition.value = 0L
-                println("DEBUG: No resume position found for video $videoId")
+                com.kicklite.util.debugLog("DEBUG: No resume position found for video $videoId")
             }
         }
     }
@@ -267,7 +267,7 @@ class VideoPlayerViewModel @Inject constructor(
         originalVideoUrl = videoUrl
         _currentVideoUrl.value = videoUrl
         
-        println("DEBUG: Initializing video qualities for URL: $videoUrl")
+        com.kicklite.util.debugLog("DEBUG: Initializing video qualities for URL: $videoUrl")
         
         viewModelScope.launch {
             try {
@@ -280,16 +280,16 @@ class VideoPlayerViewModel @Inject constructor(
                 
                 for (testUrl in testUrls) {
                     if (testUrl.contains(".m3u8") || testUrl.contains("master")) {
-                        println("DEBUG: Testing URL: $testUrl")
+                        com.kicklite.util.debugLog("DEBUG: Testing URL: $testUrl")
                         
                         val realQualities = fetchVideoQualities(testUrl)
                         if (realQualities.isNotEmpty()) {
                             _availableQualities.value = realQualities
                             applySavedQualitySelection(realQualities)
-                            println("DEBUG: Successfully loaded ${realQualities.size} qualities from: $testUrl")
+                            com.kicklite.util.debugLog("DEBUG: Successfully loaded ${realQualities.size} qualities from: $testUrl")
                             return@launch
                         } else {
-                            println("DEBUG: No qualities found from: $testUrl")
+                            com.kicklite.util.debugLog("DEBUG: No qualities found from: $testUrl")
                         }
                     }
                 }
@@ -297,28 +297,28 @@ class VideoPlayerViewModel @Inject constructor(
                 // Fallback: Try to convert regular video URL to M3U8 master URL
                 val possibleMasterUrl = convertToMasterUrl(videoUrl)
                 if (possibleMasterUrl != videoUrl) {
-                    println("DEBUG: Trying converted master URL: $possibleMasterUrl")
+                    com.kicklite.util.debugLog("DEBUG: Trying converted master URL: $possibleMasterUrl")
                     try {
                         val qualities = fetchVideoQualities(possibleMasterUrl)
                         if (qualities.size > 1) {
                             _availableQualities.value = qualities
                             applySavedQualitySelection(qualities)
-                            println("DEBUG: Successfully loaded ${qualities.size} qualities from converted master URL")
+                            com.kicklite.util.debugLog("DEBUG: Successfully loaded ${qualities.size} qualities from converted master URL")
                             return@launch
                         }
                     } catch (e: Exception) {
-                        println("DEBUG: Failed to fetch from converted URL: ${e.message}")
+                        com.kicklite.util.debugLog("DEBUG: Failed to fetch from converted URL: ${e.message}")
                     }
                 }
                 
                 // Final fallback: Use default qualities with the original URL
-                println("DEBUG: Using fallback qualities")
+                com.kicklite.util.debugLog("DEBUG: Using fallback qualities")
                 val fallbackQualities = createFallbackQualities(videoUrl)
                 _availableQualities.value = fallbackQualities
                 applySavedQualitySelection(fallbackQualities)
                 
             } catch (e: Exception) {
-                println("DEBUG: Error initializing qualities: ${e.message}")
+                com.kicklite.util.debugLog("DEBUG: Error initializing qualities: ${e.message}")
                 e.printStackTrace()
                 val defaultQualities = getDefaultQualities()
                 _availableQualities.value = defaultQualities
@@ -428,7 +428,7 @@ class VideoPlayerViewModel @Inject constructor(
     
     private suspend fun fetchVideoQualities(manifestUrl: String): List<StreamQuality> = withContext(Dispatchers.IO) {
         try {
-            println("DEBUG: Fetching manifest from URL: $manifestUrl")
+            com.kicklite.util.debugLog("DEBUG: Fetching manifest from URL: $manifestUrl")
 
             val request = Request.Builder()
                 .url(manifestUrl)
@@ -439,39 +439,39 @@ class VideoPlayerViewModel @Inject constructor(
                 .build()
 
             httpClient.newCall(request).execute().use { response ->
-                println("DEBUG: HTTP Response code: ${response.code}")
-                println("DEBUG: Response headers: ${response.headers}")
+                com.kicklite.util.debugLog("DEBUG: HTTP Response code: ${response.code}")
+                com.kicklite.util.debugLog("DEBUG: Response headers: ${response.headers}")
 
                 if (response.isSuccessful) {
                     val manifestContent = response.body?.string()
-                    println("DEBUG: Manifest content length: ${manifestContent?.length}")
+                    com.kicklite.util.debugLog("DEBUG: Manifest content length: ${manifestContent?.length}")
 
                     if (!manifestContent.isNullOrEmpty()) {
-                        println("DEBUG: Manifest content preview:")
+                        com.kicklite.util.debugLog("DEBUG: Manifest content preview:")
                         manifestContent.lines().take(10).forEachIndexed { index, line ->
-                            println("DEBUG: Line $index: $line")
+                            com.kicklite.util.debugLog("DEBUG: Line $index: $line")
                         }
 
                         val qualities = SimpleM3U8Parser.parseManifest(manifestContent, manifestUrl)
-                        println("DEBUG: Successfully parsed ${qualities.size} qualities from real manifest")
+                        com.kicklite.util.debugLog("DEBUG: Successfully parsed ${qualities.size} qualities from real manifest")
 
                         qualities.forEach { quality ->
-                            println("DEBUG: Real Quality: ${quality.name} (${quality.id}) - ${quality.resolution} - ${quality.url}")
+                            com.kicklite.util.debugLog("DEBUG: Real Quality: ${quality.name} (${quality.id}) - ${quality.resolution} - ${quality.url}")
                         }
 
                         return@use qualities
                     } else {
-                        println("DEBUG: Empty manifest content")
+                        com.kicklite.util.debugLog("DEBUG: Empty manifest content")
                     }
                 } else {
-                    println("DEBUG: HTTP request failed with code: ${response.code}")
-                    println("DEBUG: Error body: ${response.body?.string()}")
+                    com.kicklite.util.debugLog("DEBUG: HTTP request failed with code: ${response.code}")
+                    com.kicklite.util.debugLog("DEBUG: Error body: ${response.body?.string()}")
                 }
 
                 emptyList()
             }
         } catch (e: Exception) {
-            println("DEBUG: Exception while fetching manifest: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Exception while fetching manifest: ${e.message}")
             e.printStackTrace()
             emptyList()
         }

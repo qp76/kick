@@ -58,7 +58,7 @@ fun VideoPlayer(
     // Update media item when stream URL or quality changes
     LaunchedEffect(streamUrl, selectedQuality) {
         if (streamUrl != null && manifestUrl != null) {
-            println("DEBUG: Setting media with quality: ${selectedQuality.name}")
+            com.kicklite.util.debugLog("DEBUG: Setting media with quality: ${selectedQuality.name}")
             playerManager?.setStreamQuality(
                 selectedQuality, 
                 manifestUrl, 
@@ -83,19 +83,19 @@ fun VideoPlayer(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_BUFFERING -> {
-                        println("DEBUG: ExoPlayer STATE_BUFFERING")
+                        com.kicklite.util.debugLog("DEBUG: ExoPlayer STATE_BUFFERING")
                         onBufferingChanged(true)
                     }
                     Player.STATE_READY -> {
-                        println("DEBUG: ExoPlayer STATE_READY")
+                        com.kicklite.util.debugLog("DEBUG: ExoPlayer STATE_READY")
                         onBufferingChanged(false)
                     }
                     Player.STATE_ENDED -> {
-                        println("DEBUG: ExoPlayer STATE_ENDED")
+                        com.kicklite.util.debugLog("DEBUG: ExoPlayer STATE_ENDED")
                         onBufferingChanged(false)
                     }
                     Player.STATE_IDLE -> {
-                        println("DEBUG: ExoPlayer STATE_IDLE")
+                        com.kicklite.util.debugLog("DEBUG: ExoPlayer STATE_IDLE")
                         onBufferingChanged(false)
                     }
                 }
@@ -103,9 +103,9 @@ fun VideoPlayer(
             }
             
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                println("DEBUG: ExoPlayer error: ${error.message}")
-                println("DEBUG: Error cause: ${error.cause}")
-                println("DEBUG: Error code: ${error.errorCode}")
+                com.kicklite.util.debugLog("DEBUG: ExoPlayer error: ${error.message}")
+                com.kicklite.util.debugLog("DEBUG: Error cause: ${error.cause}")
+                com.kicklite.util.debugLog("DEBUG: Error code: ${error.errorCode}")
                 onBufferingChanged(false)
             }
 

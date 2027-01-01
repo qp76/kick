@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include domain=["file" | "database" | "sharedpref" | "external" | "root"] path="string" />
-        <exclude domain=["file" | "database" | "sharedpref" | "external" | "root"] path="string" />
-    -->
+    <!-- Sign-in tokens and per-device state never leave the phone through backups. -->
+    <exclude domain="sharedpref" path="kick_auth.xml" />
+    <exclude domain="sharedpref" path="kick_oauth.xml" />
+    <exclude domain="sharedpref" path="sub_status.xml" />
+    <exclude domain="sharedpref" path="update_prefs.xml" />
 </full-backup-content>

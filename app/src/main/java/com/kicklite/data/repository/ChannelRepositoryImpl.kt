@@ -24,32 +24,32 @@ class ChannelRepositoryImpl @Inject constructor(
         try {
             emit(Resource.Loading())
             
-            println("DEBUG: Fetching channel details for username: $username from ${KickChannelApi.BASE_URL}")
+            com.kicklite.util.debugLog("DEBUG: Fetching channel details for username: $username from ${KickChannelApi.BASE_URL}")
             val response = channelApi.getChannelDetails(username)
-            println("DEBUG: API response code: ${response.code()}")
+            com.kicklite.util.debugLog("DEBUG: API response code: ${response.code()}")
             
             if (response.isSuccessful) {
                 response.body()?.let { channelDto ->
-                    println("DEBUG: Channel data received, playback_url: ${channelDto.playbackUrl}")
+                    com.kicklite.util.debugLog("DEBUG: Channel data received, playback_url: ${channelDto.playbackUrl}")
                     val channelDetails = channelDto.toDomainModel()
-                    println("DEBUG: Mapped playback_url: ${channelDetails.playbackUrl}")
+                    com.kicklite.util.debugLog("DEBUG: Mapped playback_url: ${channelDetails.playbackUrl}")
                     emit(Resource.Success(channelDetails))
                 } ?: run {
-                    println("DEBUG: Response body is null")
+                    com.kicklite.util.debugLog("DEBUG: Response body is null")
                     emit(Resource.Error("Response body is null"))
                 }
             } else {
-                println("DEBUG: HTTP error ${response.code()}: ${response.message()}")
+                com.kicklite.util.debugLog("DEBUG: HTTP error ${response.code()}: ${response.message()}")
                 emit(Resource.Error("HTTP ${response.code()}: ${response.message()}"))
             }
         } catch (e: HttpException) {
-            println("DEBUG: HttpException: ${e.localizedMessage}")
+            com.kicklite.util.debugLog("DEBUG: HttpException: ${e.localizedMessage}")
             emit(Resource.Error("Network error: ${e.localizedMessage ?: "Unknown error"}"))
         } catch (e: IOException) {
-            println("DEBUG: IOException: ${e.localizedMessage}")
+            com.kicklite.util.debugLog("DEBUG: IOException: ${e.localizedMessage}")
             emit(Resource.Error("IO error: ${e.localizedMessage ?: "Connection failed"}"))
         } catch (e: Exception) {
-            println("DEBUG: Exception: ${e.localizedMessage}")
+            com.kicklite.util.debugLog("DEBUG: Exception: ${e.localizedMessage}")
             emit(Resource.Error("Unexpected error: ${e.localizedMessage ?: "Unknown error"}"))
         }
     }
@@ -70,20 +70,20 @@ class ChannelRepositoryImpl @Inject constructor(
         cursor: String?
     ): Pair<List<ChannelClip>, String?> {
         return try {
-            println("DEBUG: Fetching channel clips for username: $username sort=$sort time=$time cursor=$cursor")
+            com.kicklite.util.debugLog("DEBUG: Fetching channel clips for username: $username sort=$sort time=$time cursor=$cursor")
             val response = channelApi.getChannelClips(username, sort, time, cursor)
             if (response.isSuccessful) {
                 val body = response.body()
                 val clips = body?.clips?.map { it.toDomainModel() } ?: emptyList()
                 val nextCursor = body?.nextCursor
-                println("DEBUG: Received ${clips.size} clips for $username, nextCursor=$nextCursor")
+                com.kicklite.util.debugLog("DEBUG: Received ${clips.size} clips for $username, nextCursor=$nextCursor")
                 Pair(clips, nextCursor)
             } else {
-                println("DEBUG: Clips API error ${response.code()}: ${response.message()}")
+                com.kicklite.util.debugLog("DEBUG: Clips API error ${response.code()}: ${response.message()}")
                 Pair(emptyList(), null)
             }
         } catch (e: Exception) {
-            println("DEBUG: Error fetching clips: ${e.localizedMessage}")
+            com.kicklite.util.debugLog("DEBUG: Error fetching clips: ${e.localizedMessage}")
             Pair(emptyList(), null)
         }
     }

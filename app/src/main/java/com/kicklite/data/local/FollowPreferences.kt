@@ -66,11 +66,11 @@ class FollowPreferences @Inject constructor(
     }
 
     suspend fun followChannel(channelId: String, username: String) {
-        println("DEBUG: FollowPreferences - Following channel $channelId with username '$username'")
+        com.kicklite.util.debugLog("DEBUG: FollowPreferences - Following channel $channelId with username '$username'")
         context.dataStore.edit { preferences ->
             val currentFollowed = preferences[FOLLOWED_CHANNELS_KEY] ?: emptySet()
             preferences[FOLLOWED_CHANNELS_KEY] = currentFollowed + channelId
-            println("DEBUG: Updated followed channels: ${currentFollowed + channelId}")
+            com.kicklite.util.debugLog("DEBUG: Updated followed channels: ${currentFollowed + channelId}")
             
             // Update usernames mapping
             val currentUsernames = preferences[FOLLOWED_USERNAMES_KEY] ?: ""
@@ -86,7 +86,7 @@ class FollowPreferences @Inject constructor(
             usernameMap[channelId] = username
             val newUsernamesString = usernameMap.entries.joinToString(",") { "${it.key}:${it.value}" }
             preferences[FOLLOWED_USERNAMES_KEY] = newUsernamesString
-            println("DEBUG: Updated usernames mapping: $newUsernamesString")
+            com.kicklite.util.debugLog("DEBUG: Updated usernames mapping: $newUsernamesString")
         }
     }
 
@@ -96,11 +96,11 @@ class FollowPreferences @Inject constructor(
     }
 
     suspend fun unfollowChannel(channelId: String) {
-        println("DEBUG: FollowPreferences - Unfollowing channel $channelId")
+        com.kicklite.util.debugLog("DEBUG: FollowPreferences - Unfollowing channel $channelId")
         context.dataStore.edit { preferences ->
             val currentFollowed = preferences[FOLLOWED_CHANNELS_KEY] ?: emptySet()
             preferences[FOLLOWED_CHANNELS_KEY] = currentFollowed - channelId
-            println("DEBUG: Updated followed channels: ${currentFollowed - channelId}")
+            com.kicklite.util.debugLog("DEBUG: Updated followed channels: ${currentFollowed - channelId}")
             
             // Remove from usernames mapping
             val currentUsernames = preferences[FOLLOWED_USERNAMES_KEY] ?: ""
@@ -112,18 +112,18 @@ class FollowPreferences @Inject constructor(
                 
                 val newUsernamesString = usernameMap.entries.joinToString(",") { "${it.key}:${it.value}" }
                 preferences[FOLLOWED_USERNAMES_KEY] = newUsernamesString
-                println("DEBUG: Updated usernames mapping: $newUsernamesString")
+                com.kicklite.util.debugLog("DEBUG: Updated usernames mapping: $newUsernamesString")
             }
         }
     }
 
     suspend fun isChannelFollowed(channelId: String): Boolean {
         val result = getFollowedChannels().map { followedChannels ->
-            println("DEBUG: All followed channels: $followedChannels")
-            println("DEBUG: Checking if channelId '$channelId' is in followed channels")
+            com.kicklite.util.debugLog("DEBUG: All followed channels: $followedChannels")
+            com.kicklite.util.debugLog("DEBUG: Checking if channelId '$channelId' is in followed channels")
             followedChannels.contains(channelId)
         }.first()
-        println("DEBUG: isChannelFollowed result for '$channelId': $result")
+        com.kicklite.util.debugLog("DEBUG: isChannelFollowed result for '$channelId': $result")
         return result
     }
 }

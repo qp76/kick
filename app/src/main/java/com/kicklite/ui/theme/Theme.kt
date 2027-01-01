@@ -14,6 +14,7 @@ fun KickLiteTheme(
     dynamicColor: Boolean = false,
     paletteId: String = "forest",
     amoled: Boolean = false,
+    shapeScale: Float = 1f,
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
@@ -33,6 +34,7 @@ fun KickLiteTheme(
         paletteId = paletteId,
         dynamicColor = dynamicColor,
         amoled = amoled,
+        shapeScale = shapeScale,
         content = content
     )
 }

@@ -200,7 +200,9 @@ class MainActivity : ComponentActivity() {
             val useDynamicColor by themeViewModel.dynamicColor.collectAsState()
             val amoled by themeViewModel.amoled.collectAsState()
 
+            val cardCornersPref by dataSaverPrefs.cardCorners.collectAsState()
             KickLiteTheme(
+                shapeScale = when (cardCornersPref) { 0 -> 0.55f; 2 -> 1.35f; else -> 1f },
                 darkTheme = useDarkTheme,
                 dynamicColor = useDynamicColor,
                 paletteId = paletteId,
@@ -208,9 +210,29 @@ class MainActivity : ComponentActivity() {
             ) {
                 val uiScale by dataSaverPrefs.uiScale.collectAsState()
                 val baseDensity = androidx.compose.ui.platform.LocalDensity.current
-                val glassOn by dataSaverPrefs.glass.collectAsState()
+                val glassPref by dataSaverPrefs.glass.collectAsState()
+                val reduceTransparency by dataSaverPrefs.reduceTransparency.collectAsState()
+                val batteryFallback by dataSaverPrefs.batterySaverFallback.collectAsState()
+                val powerCtx = androidx.compose.ui.platform.LocalContext.current
+                var powerSave by remember {
+                    mutableStateOf((powerCtx.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager)?.isPowerSaveMode == true)
+                }
+                androidx.compose.runtime.DisposableEffect(powerCtx) {
+                    val pm = powerCtx.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+                    val receiver = object : android.content.BroadcastReceiver() {
+                        override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+                            powerSave = pm?.isPowerSaveMode == true
+                        }
+                    }
+                    powerCtx.registerReceiver(receiver, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+                    onDispose { runCatching { powerCtx.unregisterReceiver(receiver) } }
+                }
+                val effectsPaused = batteryFallback && powerSave
+                // Solid surfaces when transparency is reduced or Battery Saver asks for it; no lens, blur or tilt sensor then.
+                val glassOn = glassPref && !reduceTransparency && !effectsPaused
                 val glassStrength by dataSaverPrefs.glassStrength.collectAsState()
-                val liquidGlassOn by dataSaverPrefs.liquidGlass.collectAsState()
+                val liquidGlassPref by dataSaverPrefs.liquidGlass.collectAsState()
+                val liquidGlassOn = liquidGlassPref && !reduceTransparency && !effectsPaused
                 val gLens by dataSaverPrefs.glassLens.collectAsState()
                 val gTilt by dataSaverPrefs.glassTilt.collectAsState()
                 val gRefraction by dataSaverPrefs.glassRefraction.collectAsState()
@@ -464,7 +486,7 @@ class MainActivity : ComponentActivity() {
                             }
                         ) {
                         val behindEffect by dataSaverPrefs.backgroundEffect.collectAsState()
-                        if (currentRoute == "home" || currentRoute == "following" || currentRoute == "search") {
+                        if (!effectsPaused && (currentRoute == "home" || currentRoute == "following" || currentRoute == "search")) {
                             com.kicklite.presentation.shared.AmbientEffect(behindEffect)
                         }
                         NavHost(
@@ -703,7 +725,7 @@ class MainActivity : ComponentActivity() {
                         }
                         val bgEffect by dataSaverPrefs.backgroundEffect.collectAsState()
                         // Only on calm pages: never over the player, chat, channel pages or the stream/video cards.
-                        if (currentRoute == "settings" || currentRoute == "about" || currentRoute == "profile") {
+                        if (!effectsPaused && (currentRoute == "settings" || currentRoute == "about" || currentRoute == "profile")) {
                             com.kicklite.presentation.shared.AmbientEffect(bgEffect)
                         }
                         // Floating mini player overlay (above content, bottom-right, above the nav bar)

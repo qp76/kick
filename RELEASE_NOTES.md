@@ -1,9 +1,8 @@
-# 1.0.29 NOVA
+# 1.0.30 ZENITH
 
-A full health check of the app.
+More ways to make Kick yours, and a smarter fallback for slower phones.
 
-- Security: your sign-in tokens are now excluded from Android backups and device transfers, and the app no longer allows unencrypted (http) connections.
-- Settings: every switch now has a fitting icon instead of reused play and gear icons.
-- New: Share button in the player card to send a stream link to friends.
-- Faster and quieter: debug logging (including a log line on every screen redraw) now only runs in debug builds.
-- Added automated tests for number formatting so future updates can't break it silently.
+- New: Reduce transparency. Turns glass into solid surfaces and stops the lens effect. Easier to read and lighter on slow phones.
+- New: Battery Saver effects. When Android Battery Saver is on, glass effects and falling snow/sakura/stars pause automatically (and come back when it's off).
+- New: Card corners. Choose Sharper, Default or Rounder for cards, menus and sheets.
+- "Reset customization" also resets these.

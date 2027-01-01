@@ -27,16 +27,16 @@ import android.os.Build
 import com.kicklite.designsystem.tokens.KdsPalettes
 import com.kicklite.designsystem.tokens.KdsTypography
 
-/** Material 3 Expressive shape scale (28dp extraLarge, 32dp extraLargeIncreased). */
-private val KdsShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    largeIncreased = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-    extraLargeIncreased = RoundedCornerShape(32.dp),
-    extraExtraLarge = RoundedCornerShape(48.dp)
+/** Material 3 Expressive shape scale (28dp extraLarge, 32dp extraLargeIncreased), scaled by the Card corners setting. */
+private fun kdsShapes(scale: Float) = Shapes(
+    extraSmall = RoundedCornerShape((8 * scale).dp),
+    small = RoundedCornerShape((12 * scale).dp),
+    medium = RoundedCornerShape((16 * scale).dp),
+    large = RoundedCornerShape((24 * scale).dp),
+    largeIncreased = RoundedCornerShape((28 * scale).dp),
+    extraLarge = RoundedCornerShape((28 * scale).dp),
+    extraLargeIncreased = RoundedCornerShape((32 * scale).dp),
+    extraExtraLarge = RoundedCornerShape((48 * scale).dp)
 )
 
 /** Lerps the scheme colours the UI actually reads, so switching palettes cross-fades. */
@@ -90,6 +90,7 @@ fun KickDesignSystemTheme(
     paletteId: String = KdsPalettes.DEFAULT_ID,
     dynamicColor: Boolean = false,
     amoled: Boolean = false,
+    shapeScale: Float = 1f,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -106,7 +107,7 @@ fun KickDesignSystemTheme(
     MaterialExpressiveTheme(
         colorScheme = animatedScheme(target),
         motionScheme = MotionScheme.expressive(),
-        shapes = KdsShapes,
+        shapes = remember(shapeScale) { kdsShapes(shapeScale) },
         typography = KdsTypography.material,
         content = content
     )

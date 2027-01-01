@@ -63,9 +63,9 @@ fun VideoPlayerScreen(
     // Handle PiP mode changes
     LaunchedEffect(uiState.isPipModeEnabled) {
         if (uiState.isPipModeEnabled) {
-            println("DEBUG: VideoPlayerScreen - PiP mode enabled")
+            com.kicklite.util.debugLog("DEBUG: VideoPlayerScreen - PiP mode enabled")
         } else {
-            println("DEBUG: VideoPlayerScreen - PiP mode disabled")
+            com.kicklite.util.debugLog("DEBUG: VideoPlayerScreen - PiP mode disabled")
         }
     }
     

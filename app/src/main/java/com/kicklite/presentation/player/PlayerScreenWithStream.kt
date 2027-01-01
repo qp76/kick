@@ -5,6 +5,7 @@ package com.kicklite.presentation.player
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -743,6 +744,21 @@ private fun PortraitControlsCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.kicklite.presentation.player.components.LivePill(isLiveBehind = isLiveBehind, liveBehindSeconds = liveBehindSeconds, onClick = onLive)
             Spacer(Modifier.weight(1f))
+            val shareContext = androidx.compose.ui.platform.LocalContext.current
+            IconButton(onClick = {
+                val slug = channel.lowercase().replace('_', '-')
+                val text = "$channel is live on Kick: https://kick.com/$slug"
+                shareContext.startActivity(
+                    android.content.Intent.createChooser(
+                        android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, text),
+                        null
+                    )
+                )
+            }) {
+                Icon(androidx.compose.material.icons.Icons.Default.Share, "Share stream", tint = scheme.onSurface)
+            }
             IconButton(onClick = onMute) {
                 Icon(if (isMuted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, if (isMuted) "Unmute" else "Mute", tint = scheme.onSurface)
             }

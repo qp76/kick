@@ -27,6 +27,19 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.DataSaverOn
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -95,7 +108,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
         if (dynamicSupported) {
             add(SwitchRow("Material You", "Use your wallpaper colours instead of a preset.", dynamicColor, { viewModel.updateDynamicColor(it) }, Icons.Default.Palette, MaterialShapes.Flower))
         }
-        add(SwitchRow("Pure black", "True black surfaces for OLED screens in dark mode.", amoled, { viewModel.updateAmoled(it) }, Icons.Default.Settings, MaterialShapes.Cookie9Sided))
+        add(SwitchRow("Pure black", "True black surfaces for OLED screens in dark mode.", amoled, { viewModel.updateAmoled(it) }, Icons.Default.DarkMode, MaterialShapes.Cookie9Sided))
     }
     val themeOptions = listOf(
         stringResource(R.string.settings_theme_option_auto_short),
@@ -114,9 +127,9 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val launchAnimation by dataSaverVm.prefs.launchAnimation.collectAsState()
     val backgroundEffect by dataSaverVm.prefs.backgroundEffect.collectAsState()
     val playerRows = listOf(
-        SwitchRow("Swipe for brightness & volume", "In fullscreen, swipe the left side for brightness and the right side for volume.", swipeGestures, { dataSaverVm.prefs.setSwipeGestures(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie9Sided),
-        SwitchRow("Picture-in-picture", "Keep the stream in a small window when you leave the app.", pipEnabled, { dataSaverVm.prefs.setPipEnabled(it) }, Icons.Default.Settings, MaterialShapes.Clover4Leaf),
-        SwitchRow("Background play", "Keep audio going when the screen is off or the app is closed.", backgroundPlay, { dataSaverVm.prefs.setBackgroundPlay(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie7Sided)
+        SwitchRow("Swipe for brightness & volume", "In fullscreen, swipe the left side for brightness and the right side for volume.", swipeGestures, { dataSaverVm.prefs.setSwipeGestures(it) }, Icons.Default.TouchApp, MaterialShapes.Cookie9Sided),
+        SwitchRow("Picture-in-picture", "Keep the stream in a small window when you leave the app.", pipEnabled, { dataSaverVm.prefs.setPipEnabled(it) }, Icons.Default.PictureInPictureAlt, MaterialShapes.Clover4Leaf),
+        SwitchRow("Background play", "Keep audio going when the screen is off or the app is closed.", backgroundPlay, { dataSaverVm.prefs.setBackgroundPlay(it) }, Icons.Default.Headphones, MaterialShapes.Cookie7Sided)
     )
     val uiScale by dataSaverVm.prefs.uiScale.collectAsState()
     val glass by dataSaverVm.prefs.glass.collectAsState()
@@ -127,24 +140,24 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val topRefresh by dataSaverVm.prefs.topRefresh.collectAsState()
     val topLanguage by dataSaverVm.prefs.topLanguage.collectAsState()
     val customizeRows = listOf(
-        SwitchRow("Glass blur", "Frosted, see-through menus and navigation bar, and the page blurs behind the account menu.", glass, { dataSaverVm.prefs.setGlass(it) }, Icons.Default.Palette, MaterialShapes.Flower),
-        SwitchRow("Liquid glass", "iOS 26 style: buttons, cards and lists turn into shiny translucent glass with light reflections.", liquidGlass, { dataSaverVm.prefs.setLiquidGlass(it) }, Icons.Default.Palette, MaterialShapes.Flower),
+        SwitchRow("Glass blur", "Frosted, see-through menus and navigation bar, and the page blurs behind the account menu.", glass, { dataSaverVm.prefs.setGlass(it) }, Icons.Default.BlurOn, MaterialShapes.Flower),
+        SwitchRow("Liquid glass", "iOS 26 style: buttons, cards and lists turn into shiny translucent glass with light reflections.", liquidGlass, { dataSaverVm.prefs.setLiquidGlass(it) }, Icons.Default.AutoAwesome, MaterialShapes.Flower),
         SwitchRow("Search tab", "Show Search in the navigation bar.", navSearch, { dataSaverVm.prefs.setNavSearch(it) }, Icons.Default.Search, MaterialShapes.Clover4Leaf),
         SwitchRow("Following tab", "Show Following in the navigation bar.", navFollowing, { dataSaverVm.prefs.setNavFollowing(it) }, Icons.Default.Favorite, MaterialShapes.Cookie9Sided),
         SwitchRow("Refresh button", "Show the refresh button at the top of Home.", topRefresh, { dataSaverVm.prefs.setTopRefresh(it) }, Icons.Default.Refresh, MaterialShapes.Cookie7Sided),
-        SwitchRow("Language filter", "Show the language filter at the top of Home.", topLanguage, { dataSaverVm.prefs.setTopLanguage(it) }, Icons.Default.Settings, MaterialShapes.Cookie6Sided)
+        SwitchRow("Language filter", "Show the language filter at the top of Home.", topLanguage, { dataSaverVm.prefs.setTopLanguage(it) }, Icons.Default.Language, MaterialShapes.Cookie6Sided)
     )
     val effectRows = listOf(
-        SwitchRow("Launch animation", "Play the particle logo animation when the app opens.", launchAnimation, { dataSaverVm.prefs.setLaunchAnimation(it) }, Icons.Default.Palette, MaterialShapes.Flower)
+        SwitchRow("Launch animation", "Play the particle logo animation when the app opens.", launchAnimation, { dataSaverVm.prefs.setLaunchAnimation(it) }, Icons.Default.PlayCircle, MaterialShapes.Flower)
     )
     val playbackRows = listOf(
-        SwitchRow("Data saver", "Use less mobile data while watching streams.", dataSaver, { dataSaverVm.prefs.setEnabled(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie9Sided),
-        SwitchRow("Live previews", "Show muted previews while exploring channels.", previews, { dataSaverVm.prefs.setPreviews(it) }, Icons.Default.Palette, MaterialShapes.Clover4Leaf)
+        SwitchRow("Data saver", "Use less mobile data while watching streams.", dataSaver, { dataSaverVm.prefs.setEnabled(it) }, Icons.Default.DataSaverOn, MaterialShapes.Cookie9Sided),
+        SwitchRow("Live previews", "Show muted previews while exploring channels.", previews, { dataSaverVm.prefs.setPreviews(it) }, Icons.Default.Videocam, MaterialShapes.Clover4Leaf)
     )
     val interfaceRows = listOf(
-        SwitchRow("Auto-hide navigation", "Keep the feed clear while scrolling down.", autoHideNavigation, { dataSaverVm.prefs.setAutoHideNavigation(it) }, Icons.Default.Settings, MaterialShapes.Cookie12Sided),
-        SwitchRow("Keep screen awake", "Prevent sleep while a stream or video is open.", keepScreenOn, { dataSaverVm.prefs.setKeepScreenOn(it) }, Icons.Default.PlayArrow, MaterialShapes.Cookie7Sided),
-        SwitchRow("Navigation haptics", "Use subtle feedback when changing tabs.", hapticsEnabled, { dataSaverVm.prefs.setHapticsEnabled(it) }, Icons.Default.Settings, MaterialShapes.Cookie6Sided)
+        SwitchRow("Auto-hide navigation", "Keep the feed clear while scrolling down.", autoHideNavigation, { dataSaverVm.prefs.setAutoHideNavigation(it) }, Icons.Default.VisibilityOff, MaterialShapes.Cookie12Sided),
+        SwitchRow("Keep screen awake", "Prevent sleep while a stream or video is open.", keepScreenOn, { dataSaverVm.prefs.setKeepScreenOn(it) }, Icons.Default.LightMode, MaterialShapes.Cookie7Sided),
+        SwitchRow("Navigation haptics", "Use subtle feedback when changing tabs.", hapticsEnabled, { dataSaverVm.prefs.setHapticsEnabled(it) }, Icons.Default.Vibration, MaterialShapes.Cookie6Sided)
     )
 
     Scaffold(

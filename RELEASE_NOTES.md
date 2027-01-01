@@ -1,5 +1,9 @@
-# 1.0.28 ALTAIR
+# 1.0.29 NOVA
 
-- Fixed: Home stream cards showed empty dark banners (the thumbnail link was being altered). Thumbnails are back, and the feed now refreshes quietly every minute so the frames stay fresh.
-- Chat typing: the screen now resizes properly with the keyboard, so the video stays in place instead of being pushed up.
-- Mini player: if the app is sent to the background and you come back, playback resumes instead of staying frozen on a still image.
+A full health check of the app.
+
+- Security: your sign-in tokens are now excluded from Android backups and device transfers, and the app no longer allows unencrypted (http) connections.
+- Settings: every switch now has a fitting icon instead of reused play and gear icons.
+- New: Share button in the player card to send a stream link to friends.
+- Faster and quieter: debug logging (including a log line on every screen redraw) now only runs in debug builds.
+- Added automated tests for number formatting so future updates can't break it silently.

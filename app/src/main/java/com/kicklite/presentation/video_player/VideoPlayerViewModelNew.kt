@@ -43,9 +43,9 @@ class VideoPlayerViewModelNew @Inject constructor(
                 getChannelVideosUseCase(channelUsername).collect { result ->
                     result.fold(
                         onSuccess = { videos ->
-                            println("DEBUG: Received ${videos.size} videos from API")
+                            com.kicklite.util.debugLog("DEBUG: Received ${videos.size} videos from API")
                             videos.forEach { video ->
-                                println("DEBUG: Available video ID: ${video.id}, title: ${video.sessionTitle}")
+                                com.kicklite.util.debugLog("DEBUG: Available video ID: ${video.id}, title: ${video.sessionTitle}")
                             }
                             
                             val video = videos.find { it.id.toString() == videoId }
@@ -56,7 +56,7 @@ class VideoPlayerViewModelNew @Inject constructor(
                                     errorMessageRes = null,
                                     errorMessageArgs = emptyList()
                                 )
-                                println("DEBUG: Video loaded successfully: ${video.sessionTitle}")
+                                com.kicklite.util.debugLog("DEBUG: Video loaded successfully: ${video.sessionTitle}")
                                 
                                 // Initialize video qualities for this specific video
                                 initializeVideoQualities(video)
@@ -66,7 +66,7 @@ class VideoPlayerViewModelNew @Inject constructor(
                                     errorMessageRes = R.string.error_video_not_found,
                                     errorMessageArgs = listOf(videoId)
                                 )
-                                println("DEBUG: Video not found with ID: $videoId")
+                                com.kicklite.util.debugLog("DEBUG: Video not found with ID: $videoId")
                             }
                         },
                         onFailure = { exception ->
@@ -75,12 +75,12 @@ class VideoPlayerViewModelNew @Inject constructor(
                                 errorMessageRes = R.string.error_loading_video,
                                 errorMessageArgs = emptyList()
                             )
-                            println("DEBUG: Video loading error: ${exception.message}")
+                            com.kicklite.util.debugLog("DEBUG: Video loading error: ${exception.message}")
                         }
                     )
                 }
             } catch (exception: Exception) {
-                println("DEBUG: Video loading exception: ${exception.message}")
+                com.kicklite.util.debugLog("DEBUG: Video loading exception: ${exception.message}")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessageRes = R.string.error_failed_to_load_video,
@@ -92,7 +92,7 @@ class VideoPlayerViewModelNew @Inject constructor(
 
     fun onQualitySelected(quality: StreamQuality) {
         _selectedQuality.value = quality
-        println("DEBUG: Quality selected: ${quality.name}")
+        com.kicklite.util.debugLog("DEBUG: Quality selected: ${quality.name}")
     }
 
     private fun initializeVideoQualities(video: ChannelVideo) {

@@ -93,7 +93,7 @@ class PlayerManager @Inject constructor(
             }
             
             if (needsStop) {
-                println("DEBUG: Stopping current ${currentStreamType.name} to play new ${streamType.name}")
+                com.kicklite.util.debugLog("DEBUG: Stopping current ${currentStreamType.name} to play new ${streamType.name}")
                 stop()
             }
             
@@ -136,7 +136,7 @@ class PlayerManager @Inject constructor(
                                 // Seek to 5 seconds before the end (live edge - 5 seconds)
                                 val seekPosition = duration - 5000
                                 exoPlayer.seekTo(seekPosition)
-                                println("DEBUG: Live stream - seeking to position: ${seekPosition}ms (${seekPosition/1000}s before live edge)")
+                                com.kicklite.util.debugLog("DEBUG: Live stream - seeking to position: ${seekPosition}ms (${seekPosition/1000}s before live edge)")
                             }
                             exoPlayer.removeListener(this)
                         }

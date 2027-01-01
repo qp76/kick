@@ -34,7 +34,7 @@ class VideoWatchHistoryManager @Inject constructor(
     ) {
         // Kaydetmeye değer mi kontrol et
         if (!VideoWatchHistory.shouldSaveProgress(currentPosition, totalDuration)) {
-            println("DEBUG: Watch position not worth saving (${currentPosition}ms/${totalDuration}ms)")
+            com.kicklite.util.debugLog("DEBUG: Watch position not worth saving (${currentPosition}ms/${totalDuration}ms)")
             return
         }
         
@@ -69,7 +69,7 @@ class VideoWatchHistoryManager @Inject constructor(
         // Kaydet
         saveWatchHistoryList(historyList)
         
-        println("DEBUG: Saved watch position: $videoId at ${currentPosition}ms (${if(isCompleted) "completed" else "in progress"})")
+        com.kicklite.util.debugLog("DEBUG: Saved watch position: $videoId at ${currentPosition}ms (${if(isCompleted) "completed" else "in progress"})")
     }
     
     /**
@@ -93,7 +93,7 @@ class VideoWatchHistoryManager @Inject constructor(
         if (index != -1) {
             historyList[index] = historyList[index].copy(isCompleted = true)
             saveWatchHistoryList(historyList)
-            println("DEBUG: Marked video as completed: $videoId")
+            com.kicklite.util.debugLog("DEBUG: Marked video as completed: $videoId")
         }
     }
     
@@ -104,7 +104,7 @@ class VideoWatchHistoryManager @Inject constructor(
         val historyList = getWatchHistoryList().toMutableList()
         historyList.removeAll { it.videoId == videoId && it.username == username }
         saveWatchHistoryList(historyList)
-        println("DEBUG: Cleared watch history for: $videoId")
+        com.kicklite.util.debugLog("DEBUG: Cleared watch history for: $videoId")
     }
     
     /**
@@ -137,7 +137,7 @@ class VideoWatchHistoryManager @Inject constructor(
         
         if (historyList.size < originalSize) {
             saveWatchHistoryList(historyList)
-            println("DEBUG: Cleaned old watch history: ${originalSize - historyList.size} entries removed")
+            com.kicklite.util.debugLog("DEBUG: Cleaned old watch history: ${originalSize - historyList.size} entries removed")
         }
     }
     
@@ -148,7 +148,7 @@ class VideoWatchHistoryManager @Inject constructor(
             val type = object : TypeToken<List<VideoWatchHistory>>() {}.type
             gson.fromJson<List<VideoWatchHistory>>(json, type) ?: emptyList()
         } catch (e: Exception) {
-            println("DEBUG: Error reading watch history: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Error reading watch history: ${e.message}")
             emptyList()
         }
     }
@@ -160,7 +160,7 @@ class VideoWatchHistoryManager @Inject constructor(
                 .putString(KEY_HISTORY, json)
                 .apply()
         } catch (e: Exception) {
-            println("DEBUG: Error saving watch history: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Error saving watch history: ${e.message}")
         }
     }
 }

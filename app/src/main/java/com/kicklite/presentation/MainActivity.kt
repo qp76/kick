@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
         notificationPermissionLauncher = registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { isGranted ->
-            println("DEBUG: POST_NOTIFICATIONS permission granted = $isGranted")
+            com.kicklite.util.debugLog("DEBUG: POST_NOTIFICATIONS permission granted = $isGranted")
         }
         enableEdgeToEdge()
         
@@ -410,7 +410,7 @@ class MainActivity : ComponentActivity() {
                     }
                     
                     // Debug messages
-                    println("DEBUG: Route='$currentRoute', isMainScreen=$isMainScreen, isPlayerScreen=$isPlayerScreen, isChannelProfile=$isChannelProfileScreen, isMiniPlayerVisible=$isMiniPlayerVisible, hasContent=${miniPlayerContent != null}, shouldShowMiniPlayer=$shouldShowMiniPlayer, shouldShowBottomBar=$shouldShowBottomBar, isPipMode=$isPipMode")
+                    com.kicklite.util.debugLog("DEBUG: Route='$currentRoute', isMainScreen=$isMainScreen, isPlayerScreen=$isPlayerScreen, isChannelProfile=$isChannelProfileScreen, isMiniPlayerVisible=$isMiniPlayerVisible, hasContent=${miniPlayerContent != null}, shouldShowMiniPlayer=$shouldShowMiniPlayer, shouldShowBottomBar=$shouldShowBottomBar, isPipMode=$isPipMode")
                     
                     if (isPipMode && !isPlayerScreen) {
                         // In PiP mode, show minimal UI - just the player content
@@ -970,14 +970,14 @@ class MainActivity : ComponentActivity() {
             val pipResult = enterPictureInPictureMode(params)
             if (pipResult) {
                 currentVideoPlayerViewModel?.onPipModeEntered()
-                println("DEBUG: Successfully entered PiP mode for video")
+                com.kicklite.util.debugLog("DEBUG: Successfully entered PiP mode for video")
             } else {
                 currentVideoPlayerViewModel?.clearPipRequest()
-                println("DEBUG: Failed to enter PiP mode for video")
+                com.kicklite.util.debugLog("DEBUG: Failed to enter PiP mode for video")
             }
         } catch (e: Exception) {
             currentVideoPlayerViewModel?.clearPipRequest()
-            println("DEBUG: Exception entering PiP mode for video: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Exception entering PiP mode for video: ${e.message}")
             e.printStackTrace()
         }
     }
@@ -992,12 +992,12 @@ class MainActivity : ComponentActivity() {
             val pipResult = enterPictureInPictureMode(builder.build())
             if (pipResult) {
                 currentPlayerViewModel?.onPipModeEnter()
-                println("DEBUG: Successfully entered PiP mode for live stream")
+                com.kicklite.util.debugLog("DEBUG: Successfully entered PiP mode for live stream")
             } else {
-                println("DEBUG: Failed to enter PiP mode for live stream")
+                com.kicklite.util.debugLog("DEBUG: Failed to enter PiP mode for live stream")
             }
         } catch (e: Exception) {
-            println("DEBUG: Exception entering PiP mode for live stream: ${e.message}")
+            com.kicklite.util.debugLog("DEBUG: Exception entering PiP mode for live stream: ${e.message}")
             e.printStackTrace()
         }
     }
@@ -1013,12 +1013,12 @@ class MainActivity : ComponentActivity() {
         
         if (isInPictureInPictureMode) {
             // Entered PiP mode
-            println("DEBUG: Entered Picture-in-Picture mode")
+            com.kicklite.util.debugLog("DEBUG: Entered Picture-in-Picture mode")
             currentVideoPlayerViewModel?.onPipModeEntered()
             currentPlayerViewModel?.onPipModeEnter()
         } else {
             // Exited PiP mode
-            println("DEBUG: Exited Picture-in-Picture mode")
+            com.kicklite.util.debugLog("DEBUG: Exited Picture-in-Picture mode")
             currentVideoPlayerViewModel?.onPipModeExited()
             currentPlayerViewModel?.onPipModeExit()
         }

@@ -139,7 +139,23 @@ class DataSaverPreferences @Inject constructor(
     val topLanguage: StateFlow<Boolean> = _topLanguage.asStateFlow()
     fun setTopLanguage(v: Boolean) { _topLanguage.value = v; prefs.edit().putBoolean("top_language", v).apply() }
 
+    /** Reduce transparency: glass surfaces become solid and the lens/tilt effects stop (adapted from MeeTube's "Disable transparency"). */
+    private val _reduceTransparency = MutableStateFlow(prefs.getBoolean("reduce_transparency", false))
+    val reduceTransparency: StateFlow<Boolean> = _reduceTransparency.asStateFlow()
+    fun setReduceTransparency(v: Boolean) { _reduceTransparency.value = v; prefs.edit().putBoolean("reduce_transparency", v).apply() }
+
+    /** With Android's Battery Saver on, glass effects and background particles pause (adapted from MeeTube's Battery Saver mode). */
+    private val _batterySaverFallback = MutableStateFlow(prefs.getBoolean("battery_saver_fallback", true))
+    val batterySaverFallback: StateFlow<Boolean> = _batterySaverFallback.asStateFlow()
+    fun setBatterySaverFallback(v: Boolean) { _batterySaverFallback.value = v; prefs.edit().putBoolean("battery_saver_fallback", v).apply() }
+
+    /** Card corners: 0 = sharper, 1 = default, 2 = rounder (adapted from MeeTube's Customization corners). */
+    private val _cardCorners = MutableStateFlow(prefs.getInt("card_corners", 1).coerceIn(0, 2))
+    val cardCorners: StateFlow<Int> = _cardCorners.asStateFlow()
+    fun setCardCorners(v: Int) { _cardCorners.value = v.coerceIn(0, 2); prefs.edit().putInt("card_corners", v.coerceIn(0, 2)).apply() }
+
     fun resetCustomization() {
         setGlass(true); setGlassStrength(60); setNavSearch(true); setNavFollowing(true); setTopRefresh(true); setTopLanguage(true)
+        setReduceTransparency(false); setBatterySaverFallback(true); setCardCorners(1)
     }
 }

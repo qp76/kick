@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.BlurOff
+import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Headphones
@@ -139,9 +141,14 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
     val navFollowing by dataSaverVm.prefs.navFollowing.collectAsState()
     val topRefresh by dataSaverVm.prefs.topRefresh.collectAsState()
     val topLanguage by dataSaverVm.prefs.topLanguage.collectAsState()
+    val reduceTransparency by dataSaverVm.prefs.reduceTransparency.collectAsState()
+    val batteryFallback by dataSaverVm.prefs.batterySaverFallback.collectAsState()
+    val cardCorners by dataSaverVm.prefs.cardCorners.collectAsState()
     val customizeRows = listOf(
         SwitchRow("Glass blur", "Frosted, see-through menus and navigation bar, and the page blurs behind the account menu.", glass, { dataSaverVm.prefs.setGlass(it) }, Icons.Default.BlurOn, MaterialShapes.Flower),
         SwitchRow("Liquid glass", "iOS 26 style: buttons, cards and lists turn into shiny translucent glass with light reflections.", liquidGlass, { dataSaverVm.prefs.setLiquidGlass(it) }, Icons.Default.AutoAwesome, MaterialShapes.Flower),
+        SwitchRow("Reduce transparency", "Solid surfaces instead of glass, with no lens effect. Easier to read and lighter on slow phones.", reduceTransparency, { dataSaverVm.prefs.setReduceTransparency(it) }, Icons.Default.BlurOff, MaterialShapes.Clover4Leaf),
+        SwitchRow("Battery Saver effects", "When Android Battery Saver is on, pause glass effects and falling particles.", batteryFallback, { dataSaverVm.prefs.setBatterySaverFallback(it) }, Icons.Default.BatterySaver, MaterialShapes.Cookie9Sided),
         SwitchRow("Search tab", "Show Search in the navigation bar.", navSearch, { dataSaverVm.prefs.setNavSearch(it) }, Icons.Default.Search, MaterialShapes.Clover4Leaf),
         SwitchRow("Following tab", "Show Following in the navigation bar.", navFollowing, { dataSaverVm.prefs.setNavFollowing(it) }, Icons.Default.Favorite, MaterialShapes.Cookie9Sided),
         SwitchRow("Refresh button", "Show the refresh button at the top of Home.", topRefresh, { dataSaverVm.prefs.setTopRefresh(it) }, Icons.Default.Refresh, MaterialShapes.Cookie7Sided),
@@ -297,6 +304,22 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: ThemeViewModel = hiltV
             item {
                 SettingsSectionHeader("CUSTOMIZE")
                 SwitchGroup(customizeRows)
+                Spacer(Modifier.height(10.dp))
+                KdsSegmentedItem(index = 0, count = 1) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Card corners", style = MaterialTheme.typography.titleMediumEmphasized)
+                        Text(
+                            "How round cards, menus and sheets are.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        KdsSegmentedControl(
+                            options = listOf("Sharper", "Default", "Rounder"),
+                            selectedIndex = cardCorners,
+                            onSelectionChanged = { dataSaverVm.prefs.setCardCorners(it) }
+                        )
+                    }
+                }
                 if (glass) {
                     Spacer(Modifier.height(10.dp))
                     KdsSegmentedItem(index = 0, count = 1) {
